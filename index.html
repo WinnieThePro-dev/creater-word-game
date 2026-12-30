@@ -3263,6 +3263,21 @@ html, body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
 }
 
+
+
+/* ═══ BLACK_NAME_INPUTS ═══ */
+input.px-input, textarea.px-input,
+#roomNameInput, #ownerNameInput, #firstNameInput, #newCreatureName, #friendSearchInput, #giftAmtInput {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  caret-color: #000000 !important;
+  opacity: 1 !important;
+}
+input.px-input::placeholder, textarea.px-input::placeholder {
+  color: #6B5D50 !important;
+  -webkit-text-fill-color: #6B5D50 !important;
+}
+
 </style>
 </head>
 <body>
@@ -6466,7 +6481,7 @@ function openEditRoomNameModal() {
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
       <div class="px-box modal-card">
         <h3 style="margin:0 0 8px;">방 이름 변경</h3>
-        <input class="px-input" id="roomNameInput" maxlength="14" value="${esc(roomName)}" placeholder="예: 조물주의 방" />
+        <input class="px-input" id="roomNameInput" maxlength="14" value="${esc(roomName)}" placeholder="예: 조물주의 방" style="color:#000000 !important;-webkit-text-fill-color:#000000 !important;caret-color:#000000 !important;" />
         <div style="display:flex;gap:8px;margin-top:10px;">
           <button class="px-btn" style="flex:1;" onclick="closeModal()">취소</button>
           <button class="px-btn good" style="flex:1;" onclick="saveRoomNameFromModal()">저장</button>
@@ -8285,7 +8300,7 @@ function openSetOwnerNameModal(openProfileAfter = false) {
         <p style="font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 10px;">
           다른 사람과 겹치지 않는 고유한 이름을 정해 주세요. (2~12자)
         </p>
-        <input id="ownerNameInput" class="px-input" maxlength="12" value="${esc(ownerProfile.name || "")}" placeholder="예: 햇살조물주" style="text-align:center;">
+        <input id="ownerNameInput" class="px-input" maxlength="12" value="${esc(ownerProfile.name || "")}" placeholder="예: 햇살조물주" style="text-align:center;color:#000000 !important;-webkit-text-fill-color:#000000 !important;caret-color:#000000 !important;">
         <div id="ownerNameErr" style="font-size:11px;color:#C0392B;min-height:16px;margin-top:5px;"></div>
         <div style="font-size:10px;color:var(--muted);margin:4px 0 10px;">
           내 고유 코드: <strong>${ownerProfile.code}</strong> · 실시간 전체 중복 확인은 서버 연결 후 지원됩니다.
@@ -9719,6 +9734,14 @@ function getDecoIcon(id, cat) {
 /* UPDATE_LOG_JS_INSTALLED */
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:05",
+    title: "방 이름 · 조물주 이름 입력 글씨 및 커서 검정색 고정",
+    items: [
+      "방 이름·조물주 이름·생명 이름 등 모든 입력창의 텍스트와 커서를 순수 검정(#000000)으로 고정",
+      "iOS WebKit에서도 흐리게 보이지 않도록 -webkit-text-fill-color: #000000 적용"
+    ]
+  },
   {
     dt: "2026-12-30 15:03",
     title: "프로필 구매/취소 버튼 영역 밝은 갈색 배경 적용",
