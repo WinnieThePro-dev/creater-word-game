@@ -2362,6 +2362,43 @@ input[type="text"], input[type="number"], input[type="search"], textarea, select
   box-shadow: none !important;
 }
 
+
+/* ═══ AUTO_CONTRAST_CSS ═══ */
+
+/* ═══ AUTO_CONTRAST_AND_ICON_POLISH ═══ */
+/* Profile stat numbers: crisp solid dark ink for instant legibility */
+.profile-stat-num, .pstat-val, .creator-stat-val, .creator-stat strong {
+  color: #1C120A !important;
+  text-shadow: none !important;
+  font-weight: 800 !important;
+}
+/* Remove boxy squares beside traits & shop items */
+.trait-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  background: rgba(255, 224, 184, 0.14);
+  border: 1px solid rgba(255, 214, 162, 0.28);
+}
+.shop-swatch {
+  border-radius: 999px !important;
+  width: 44px !important;
+  height: 44px !important;
+  border: 1px solid rgba(255, 214, 162, 0.28) !important;
+  background: rgba(255, 224, 184, 0.12) !important;
+  font-size: 20px !important;
+}
+/* Outer-theme inverted room hint label */
+.room-hint-line, .room-scroll-hint {
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+}
+
 </style>
 </head>
 <body>
@@ -6734,7 +6771,7 @@ function openShop(tabOverride) {
       return `
         <div class="shop-item">
           <div class="shop-item-left">
-            <div class="shop-swatch" style="background:linear-gradient(180deg,${t.colors[0]} 55%,${t.colors[1]} 55%);"></div>
+            <div class="shop-swatch" style="background:radial-gradient(circle at 50% 40%, ${t.colors[0]}AA, ${t.colors[1]}DD);">${getThemeIcon(t.id)}</div>
             <div>
               <div style="font-size:13px;font-weight:700;">${esc(t.name)}</div>
               <div style="font-size:10px;color:var(--muted);">${esc(t.desc)}</div>
@@ -8682,6 +8719,129 @@ function answerDecayQuiz(crisisId, isCorrect) {
 
 setInterval(() => { try { updateDecayBadge(); } catch (e) {} }, 60000);
 setTimeout(() => { try { updateDecayBadge(); } catch (e) {} }, 1200);
+
+</script>
+<script>
+/* AUTO_CONTRAST_JS_INSTALLED */
+
+// Automatic WCAG luminance-based text contrast engine + Outer-theme hint inversion
+function getLuminanceFromRgb(r, g, b) {
+  const f = (c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+
+function parseRgb(str) {
+  if (!str) return null;
+  const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+  if (m) return { r: +m[1], g: +m[2], b: +m[3], a: m[4] == null ? 1 : +m[4] };
+  const h = str.trim().match(/^#([0-9a-fA-F]{6})$/);
+  if (h) return {
+    r: parseInt(h[1].slice(0,2), 16),
+    g: parseInt(h[1].slice(2,4), 16),
+    b: parseInt(h[1].slice(4,6), 16),
+    a: 1
+  };
+  return null;
+}
+
+function contrastInkFor(colorStr) {
+  const c = parseRgb(colorStr);
+  if (!c || c.a < 0.2) return null;
+  return getLuminanceFromRgb(c.r, c.g, c.b) > 0.50 ? "#1C120A" : "#FFF8EE";
+}
+
+function applyAutoContrast() {
+  // 1. Invert the "좌우 스크롤 · 꾹 눌러 편집" hint line against outer theme color
+  const bodyBg = getComputedStyle(document.body).backgroundColor;
+  const htmlBg = getComputedStyle(document.documentElement).backgroundColor;
+  const bgObj = parseRgb(bodyBg) && parseRgb(bodyBg).a > 0.2 ? parseRgb(bodyBg) : parseRgb(htmlBg);
+  if (bgObj) {
+    const lum = getLuminanceFromRgb(bgObj.r, bgObj.g, bgObj.b);
+    const inv = lum > 0.48 ? "#1B120C" : "#FFF6E8";
+    document.querySelectorAll("div, p, span").forEach(el => {
+      if (el.children.length === 0 && /좌우\s*스크롤|꾹\s*눌러\s*편집/.test(el.textContent || "")) {
+        el.style.setProperty("color", inv, "important");
+        el.style.setProperty("opacity", "0.92", "important");
+        el.style.setProperty("text-shadow", lum > 0.48 ? "none" : "0 1px 4px rgba(0,0,0,0.65)", "important");
+      }
+    });
+  }
+
+  // 2. Auto-adjust text color inside solid buttons / badges / cards when bg is explicitly set
+  document.querySelectorAll(".px-btn, .px-box, .modal-card, .shop-item, .trait-cell, .chip-btn, .word-check-item").forEach(el => {
+    const bg = getComputedStyle(el).backgroundColor;
+    const ink = contrastInkFor(bg);
+    if (!ink) return;
+    // Skip profile stats (explicitly dark black requested by user!)
+    if (el.classList.contains("profile-stat-num") || el.classList.contains("creator-stat")) return;
+    el.style.color = ink;
+  });
+
+  // 3. Enforce profile stat numbers as crisp solid black (#1C120A)
+  document.querySelectorAll(".modal-card").forEach(m => {
+    const txt = m.textContent || "";
+    if (txt.includes("배운 단어") && txt.includes("생명") && txt.includes("친구")) {
+      m.querySelectorAll("strong, .profile-stat-num, .en-num").forEach(n => {
+        if (/^\d+$/.test((n.textContent || "").trim())) {
+          n.style.setProperty("color", "#1C120A", "important");
+          n.style.setProperty("text-shadow", "none", "important");
+          n.style.setProperty("background", "rgba(255, 245, 232, 0.88)", "important");
+          n.style.setProperty("padding", "2px 10px", "important");
+          n.style.setProperty("border-radius", "999px", "important");
+        }
+      });
+    }
+  });
+}
+
+function getTraitSummaryIcon(traitId, orderTraitId) {
+  const key = orderTraitId || traitId || "";
+  const map = {
+    eyeStyle: "👁️", eyeColor: "👀", noseStyle: "👃", mouthStyle: "👄",
+    personality: "✨", skinColor: "🎨",
+    wingColor: "🪽", legColor: "🦶", beakColor: "🔺", tailFeather: "🪶", voiceTone: "🎵",
+    finColor: "🐟", scaleColor: "💎", tailFin: "🌊", gillGlow: "🔥", wavePattern: "〰️",
+    backPattern: "🍃", bellyColor: "🫧", webColor: "🐸", skinSheen: "✨", eyelidColor: "👁️",
+    furColor: "🐾", pawColor: "🐾", earShape: "👂", tailShape: "🦊", whiskerLen: "〰️",
+    shellPattern: "🐢", clawColor: "🦎", tongueColor: "👅", bellyPlate: "🛡️"
+  };
+  return map[key] || "✨";
+}
+
+function getThemeIcon(themeId) {
+  const map = {
+    workshop: "🏠", library: "🌙", greenhouse: "🌿", observatory: "🔭", attic: "🕯️"
+  };
+  return map[themeId] || "🏛️";
+}
+
+function getDecoIcon(id, cat) {
+  const map = {
+    plant: "🪴", vine: "🌿", lantern: "🏮", lamp: "💡", shelf: "📚",
+    window: "🪟", clock: "🕰️", candle: "🕯️", rug: "🧶", crystal: "🔶",
+    potion: "🧪", globe: "🌍", mirror: "🪞", banner: "🚩", scroll: "📜"
+  };
+  if (map[id]) return map[id];
+  if (cat === "식물") return "🌱";
+  if (cat === "조명") return "🏮";
+  return "✨";
+}
+
+// Run auto-contrast whenever DOM updates (lightweight throttled observer)
+(function initAutoContrastObserver() {
+  let t = null;
+  const run = () => { t = null; try { applyAutoContrast(); } catch (e) {} };
+  const schedule = () => { if (!t) t = setTimeout(run, 40); };
+  const obs = new MutationObserver(schedule);
+  window.addEventListener("DOMContentLoaded", () => {
+    run();
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+  });
+  setTimeout(run, 300);
+})();
 
 </script>
 </body>
