@@ -2749,6 +2749,57 @@ html, body {
   background-position: 28% center !important;
 }
 
+
+/* ═══ ALIGN_AND_WIDTH_POLISH ═══ */
+
+/* ═══ ALIGN_AND_WIDTH_POLISH ═══ */
+/* 1. Perfect vertical centering of text inside every capsule button */
+.px-btn, .icon-btn, .dust-pill, .decay-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1.08 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  text-align: center !important;
+}
+.choice-btn {
+  justify-content: space-between !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+.choice-left {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+/* 2. Exact left/right width match between Title Hero frame and Title Buttons */
+.title-screen, .title-wrap {
+  box-sizing: border-box !important;
+}
+.title-hero, .title-menu {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+}
+.title-menu .px-btn.wide {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+.title-sub-row {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+}
+.title-sub-row .px-btn {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
 </style>
 </head>
 <body>
@@ -6093,7 +6144,7 @@ function renderDetail() {
           ${traitChoices.map((ch, i) => `
             <button class="px-btn choice-btn" onclick="pickTraitChoice(${i})">
               <span class="choice-left">
-                ${ch.hex ? `<span class="swatch" style="background:${ch.hex};"></span>` : `<span class="swatch" style="background:var(--surface-dark);display:inline-flex;align-items:center;justify-content:center;font-size:12px;">+</span>`}
+                <span class="trait-icon-badge" ${ch.hex ? `style="background:${ch.hex}44;border-color:${ch.hex};"` : ""}>${getTraitSummaryIcon(ch.traitId, ch.orderTraitId)}</span>
                 <span>${esc(ch.label)}</span>
               </span>
               <span style="font-size:11px;color:var(--muted);">선택 →</span>
@@ -7146,7 +7197,7 @@ function openShop(tabOverride) {
       ${filtered.map(d => `
         <div class="shop-item">
           <div class="shop-item-left">
-            <div class="shop-swatch" style="background:var(--surface);">${d.zone === "wall" ? "벽" : "바닥"}</div>
+            <div class="shop-swatch">${getDecoIcon(d.id, d.cat)}</div>
             <div>
               <div style="font-size:13px;font-weight:700;">${esc(d.name)}</div>
               <div style="font-size:10px;color:var(--muted);">${d.cat} · ${d.zone === "wall" ? "벽 전용" : "바닥 전용"}</div>
