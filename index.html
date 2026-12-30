@@ -808,7 +808,7 @@ body.magic-mode .panel-card p { color: #C9C0FF; }
   position: relative;
 }
 .word-reveal.mosaic::after {
-  content: "철자 모자이크";
+  content: "";
   position: absolute;
   inset: 0;
   display: flex;
@@ -2804,31 +2804,31 @@ html, body {
 /* ═══ PHOTO_ROUND_ICONS_AND_LOG ═══ */
 
 /* ═══ PHOTO_ROUND_ICONS_AND_LOG ═══ */
-button[onclick*="openCreatorProfile"] svg,
-button[onclick*="openFriendsModal"] svg,
-button[onclick*="openShop"] svg,
-button[onclick*="openNotebook"] svg {
+button.icon-btn[onclick*="openCreatorProfile"] svg,
+button.icon-btn[onclick*="openFriendsModal"] svg,
+button.icon-btn[onclick*="openShop"] svg,
+button.icon-btn[onclick*="openNotebook"] svg {
   display: none !important;
 }
-button[onclick*="openCreatorProfile"] {
+button.icon-btn[onclick*="openCreatorProfile"] {
   background-image: url("ico-profile.jpg") !important;
   background-size: 108% 108% !important;
   background-position: center !important;
   border-radius: 50% !important;
 }
-button[onclick*="openFriendsModal"] {
+button.icon-btn[onclick*="openFriendsModal"] {
   background-image: url("ico-friends.jpg") !important;
   background-size: 108% 108% !important;
   background-position: center !important;
   border-radius: 50% !important;
 }
-button[onclick*="openShop"] {
+button.icon-btn[onclick*="openShop"] {
   background-image: url("ico-shop.jpg") !important;
   background-size: 108% 108% !important;
   background-position: center !important;
   border-radius: 50% !important;
 }
-button[onclick*="openNotebook"] {
+button.icon-btn[onclick*="openNotebook"] {
   background-image: url("ico-book.jpg") !important;
   background-size: 108% 108% !important;
   background-position: center !important;
@@ -2848,6 +2848,118 @@ button[onclick*="openNotebook"] {
   opacity: 0.85;
 }
 .update-log-link:active { opacity: 1; }
+
+
+/* ═══ STONE_BG_AND_6_FIXES ═══ */
+
+/* ═══ STONE_BG_AND_6_FIXES ═══ */
+/* 1. Outer background = attached stone wall + orange lantern photo, color-tinted by outer theme */
+html, body {
+  background-color: #160F0B !important;
+  background-image:
+    linear-gradient(180deg, rgba(16, 10, 6, 0.28) 0%, rgba(12, 8, 5, 0.36) 100%),
+    url("bg-stone.jpg") !important;
+  background-size: cover !important;
+  background-position: center top !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+  color: #FFF6E8 !important;
+}
+/* Outer theme color tint overlay when user switches outer theme */
+body::after {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  background: var(--outer-tint, transparent) !important;
+  mix-blend-mode: color !important;
+  opacity: 0.42 !important;
+}
+#app, .app-shell, .title-screen, main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Readable light text sitting directly over the dark stone wall */
+.title-badge-row, .title-badge-row span, .room-hint-line, .room-scroll-hint, .update-log-link {
+  color: #FFF2DC !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* 2. Strict vertical centering of text & images on EVERY button */
+.px-btn, .icon-btn, .dust-pill, .decay-btn, .tab-btn, .chip-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  vertical-align: middle !important;
+}
+.px-btn > *, .icon-btn > *, .dust-pill > *, .decay-btn > * {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  line-height: 1 !important;
+}
+
+/* 3. Fix stretched shop icon bug! Limit icon-photo backgrounds strictly to circular .icon-btn ONLY */
+.px-btn:not(.primary):not(.magic):not(.danger) {
+  background-image: url("btn-silver.jpg") !important;
+  background-size: 104% 116% !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  color: #161F1C !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.80) !important;
+}
+button.icon-btn[onclick*="openCreatorProfile"] {
+  background-image: url("ico-profile.jpg") !important;
+  background-size: 108% 108% !important;
+  background-position: center !important;
+}
+button.icon-btn[onclick*="openFriendsModal"] {
+  background-image: url("ico-friends.jpg") !important;
+  background-size: 108% 108% !important;
+  background-position: center !important;
+}
+button.icon-btn[onclick*="openShop"] {
+  background-image: url("ico-shop.jpg") !important;
+  background-size: 108% 108% !important;
+  background-position: center !important;
+}
+button.icon-btn[onclick*="openNotebook"] {
+  background-image: url("ico-book.jpg") !important;
+  background-size: 108% 108% !important;
+  background-position: center !important;
+}
+
+/* 4. Remove "철자 모자이크" overlay text completely */
+.word-reveal.mosaic::after {
+  content: "" !important;
+  display: none !important;
+}
+
+/* 5. Friends modal: make ALL friend info text pure black (#000000) on clean light cards */
+.friend-row, .req-row, .friend-card {
+  background: rgba(250, 243, 232, 0.96) !important;
+  border: 1.5px solid rgba(186, 158, 124, 0.55) !important;
+  color: #000000 !important;
+}
+.friend-row div, .friend-row span, .friend-row strong,
+.req-row div, .req-row span, .req-row strong,
+.friend-card div, .friend-card span, .friend-card strong {
+  color: #000000 !important;
+  text-shadow: none !important;
+}
+.friend-row .px-btn, .req-row .px-btn {
+  color: #161F1C !important;
+}
+.friend-row .px-btn.danger, .req-row .px-btn.danger {
+  color: #FFF9F7 !important;
+}
 
 </style>
 </head>
@@ -5376,7 +5488,7 @@ function openYard() {
 function renderYard() {
   document.getElementById("main").innerHTML = `
     <div class="px-box panel-card" style="margin-top:0;text-align:center;">
-      <div style="padding:18px 12px;margin-bottom:12px;background:radial-gradient(ellipse 75% 55% at 50% 18%,rgba(255,164,74,0.34),transparent 62%),linear-gradient(180deg,#3D2D24 0%,#263628 58%,#1A271B 100%);border-radius:18px;border:3px solid var(--wood-deep);position:relative;min-height:140px;display:flex;align-items:flex-end;justify-content:center;">
+      <div style="padding:18px 12px;margin-bottom:12px;background:radial-gradient(circle at 78% 18%,#FFF6C4 0%,#FFE694 12%,transparent 32%),linear-gradient(180deg,#9AD8FF 0%,#D8F2FF 44%,#7ED36B 44%,#58AF49 100%);border-radius:20px;border:3px solid var(--wood-deep);position:relative;min-height:140px;display:flex;align-items:flex-end;justify-content:center;">
         <svg width="160" height="72" viewBox="0 0 40 18" shape-rendering="geometricPrecision">
           <rect x="2" y="10" width="36" height="2" fill="#8B5A32"/>
           <rect x="2" y="14" width="36" height="2" fill="#6E4323"/>
