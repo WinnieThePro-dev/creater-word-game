@@ -4568,6 +4568,11 @@ function renderDetail() {
         <button class="px-btn primary wide" style="min-height:54px;font-size:16px;" onclick="onGrowButton()">
           “${esc(c.name)}” 키우기
         </button>
+        ${!c.taxonClass ? `
+          <button class="px-btn magic wide" style="margin-top:8px;min-height:48px;font-size:14px;" ${coreCnt >= 3 ? "" : "disabled"} onclick="startAwaken1()">
+            “강” 각성하기${coreCnt >= 3 ? "" : ` (${coreCnt}/3)`}
+          </button>
+        ` : ""}
       </div>
     `;
   }
