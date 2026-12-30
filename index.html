@@ -11099,7 +11099,11 @@ function renderDomainJoystick() {
       const _oPid = (_row && (_row.player_id || _row.member_id || _row.owner_id)) || "";
       const _exDuel = (typeof _findExistingDuel === "function") ? _findExistingDuel(_oPid, _rName) : null;
       const _myPidD = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+      const _oppWC = (typeof _getOpponentLearnedWordCount === "function") ? _getOpponentLearnedWordCount(_oPid, _rName) : 0;
       let _btnHtml = `<button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${esc(_rid)}')">⚔️ 결투 신청</button>`;
+      if (!_exDuel && _oppWC < 1) {
+        _btnHtml = `<button class="px-btn small" disabled style="padding:6px 11px;font-size:11.5px;white-space:nowrap;opacity:0.62;">📚 단어 0개 · 불가</button>`;
+      }
       if (_exDuel) {
         if (_exDuel.status === "completed" || _exDuel.status === "captured" || _exDuel.status === "spared") {
           const _tag = _exDuel.winner_id === "draw" ? "무승부" : (_exDuel.winner_id === _myPidD ? "승리" : "패배");
@@ -13047,6 +13051,25 @@ function _findExistingDuel(opponentOwnerId, opponentCreature) {
   }) || null;
 }
 
+
+function _getOpponentLearnedWordCount(opponentOwnerId, opponentCreature) {
+  const words = new Set();
+  const rows = Array.isArray(domainRemoteCreatures) ? domainRemoteCreatures : [];
+  for (const r of rows) {
+    if (!r) continue;
+    const pid = r.player_id || r.member_id || r.owner_id || "";
+    const rc = r.creature_json || {};
+    if (opponentOwnerId && pid !== opponentOwnerId) continue;
+    if (!opponentOwnerId && opponentCreature && rc.name !== opponentCreature) continue;
+    const arr = Array.isArray(rc.learnedWords) ? rc.learnedWords : [];
+    for (const w of arr) {
+      const s = typeof w === "string" ? w.trim() : (w && w.en ? String(w.en).trim() : "");
+      if (s) words.add(s.toLowerCase());
+    }
+  }
+  return words.size;
+}
+
 function openDuelRequestForRemote(rid) {
   const row = (Array.isArray(domainRemoteCreatures) ? domainRemoteCreatures : []).find((x, idx) => getRemoteCreatureKey(x, idx) === rid);
   const rc = (row && row.creature_json) || {};
@@ -13056,8 +13079,17 @@ function openDuelRequestForRemote(rid) {
   const existing = _findExistingDuel(opponentOwnerId, opponentCreature);
   if (existing) {
     playSfx("wrong");
+    const _doneStatuses = ["completed", "captured", "spared"];
     if (typeof showTtsFallbackToastSafe === "function") {
-      showTtsFallbackToastSafe(existing.status === "completed" ? "이미 결투가 완료된 상대라 다시 신청할 수 없어요!" : "이미 결투 응답을 기다리는 중이에요!", 2400);
+      showTtsFallbackToastSafe(_doneStatuses.includes(existing.status) ? "이미 결투가 완료된 상대라 다시 신청할 수 없어요!" : "이미 결투 응답을 기다리는 중이에요!", 2400);
+    }
+    return;
+  }
+  const _oppWordCnt = _getOpponentLearnedWordCount(opponentOwnerId, opponentCreature);
+  if (_oppWordCnt < 1) {
+    playSfx("wrong");
+    if (typeof showTtsFallbackToastSafe === "function") {
+      showTtsFallbackToastSafe("상대방이 지금까지 배운 영단어가 없어 결투할 수 없어요!", 2600);
     }
     return;
   }
@@ -13285,6 +13317,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 18:20",
+    title: "배운 영단어 0개인 상대 결투 신청 원천 차단 (3중 가드)",
+    items: [
+      "_getOpponentLearnedWordCount()로 상대의 domain_creatures.creature_json.learnedWords를 중복 제거 합산해 실제 학습 단어 수 검증",
+      "하단 결투 신청 바에서 상대 배운 단어가 0개면 '📚 단어 0개 · 불가'로 버튼 비활성화",
+      "openDuelRequestForRemote()에서도 0개면 실행 차단 및 안내 토스트 표시 (+ captured/spared 상태 문구 보정)"
+    ]
+  },
   {
     dt: "2026-12-30 18:14",
     title: "패배자 방 포획 생명 즉시 삭제 버그 완전 수정 (_syncCapturedLossesFromDuels 연결)",
