@@ -6620,6 +6620,26 @@ function rejectFriendReq(requestId) {
 }
 
 function removeFriend(id, requestId) {
+  const target = friendsList.find(f => f.id === id);
+  const label = target ? `${target.name} ${target.code || ""}`.trim() : "이 친구";
+  playSfx("tap");
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) renderFriendsModalBody()">
+      <div class="px-box modal-card" style="text-align:center;">
+        <h3 style="margin:0 0 8px;">정말 삭제하시겠습니까?</h3>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;">${esc(label)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">친구 목록에서 삭제됩니다.</div>
+        <div style="display:flex;gap:7px;">
+          <button class="px-btn small" style="flex:1;" onclick="renderFriendsModalBody()">취소</button>
+          <button class="px-btn small danger" style="flex:1;" onclick="confirmRemoveFriend('${esc(id)}','${esc(requestId || "")}')">삭제</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function confirmRemoveFriend(id, requestId) {
   playSfx("tap");
   friendsList = friendsList.filter(f => f.id !== id);
   saveFriendsList();
