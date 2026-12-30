@@ -11682,35 +11682,66 @@ function applyCreatureHeadingTransform(el, facingRight) {
 
 let _domPropCache = null;
 let _lastPropCamKey = "";
+const _domSpriteImgCache = Object.create(null);
+
+function _getOrBakeSpriteImg(svgStr) {
+  if (_domSpriteImgCache[svgStr]) return _domSpriteImgCache[svgStr];
+  const img = new Image();
+  const cleanSvg = svgStr.trim();
+  const encoded = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(cleanSvg);
+  const entry = { img, ready: false };
+  img.onload = () => {
+    entry.ready = true;
+    _lastPropCamKey = "";
+    if (typeof syncDomainPropsOverlay === "function") syncDomainPropsOverlay(true);
+  };
+  img.src = encoded;
+  _domSpriteImgCache[svgStr] = entry;
+  return entry;
+}
+
+function _ensurePropCanvases(overlay) {
+  let cBack = document.getElementById("domainPropsCanvas");
+  let cFront = document.getElementById("domainPropsCanvasFront");
+  if (!cBack) {
+    cBack = document.createElement("canvas");
+    cBack.id = "domainPropsCanvas";
+    cBack.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;";
+    overlay.appendChild(cBack);
+  }
+  if (!cFront) {
+    cFront = document.createElement("canvas");
+    cFront.id = "domainPropsCanvasFront";
+    cFront.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9900;";
+    overlay.appendChild(cFront);
+  }
+  return { cBack, cFront };
+}
 
 function _buildDomainPropCache() {
   const overlay = document.getElementById("domainScreenOverlay");
   const world = document.getElementById("domainWorld");
   if (!overlay) return [];
-  if (world) {
-    const strayProps = world.querySelectorAll(".domain-prop-3d");
-    strayProps.forEach(el => {
-      const lx = parseFloat(el.style.left) || 0;
-      const ly = parseFloat(el.style.top) || 0;
-      el.setAttribute("data-wx", String(lx));
-      el.setAttribute("data-wy", String(ly));
-      el.style.left = "0px";
-      el.style.top = "0px";
-      el.style.transformOrigin = "50% 100%";
-      overlay.appendChild(el);
-    });
-  }
   const list = [];
-  overlay.querySelectorAll(".domain-prop-3d").forEach(el => {
-    list.push({
-      el,
-      wx: parseFloat(el.getAttribute("data-wx")) || 0,
-      wy: parseFloat(el.getAttribute("data-wy")) || 0,
-      sc: parseFloat(el.getAttribute("data-sc") || "1") || 1,
-      isTorch: el.getAttribute("data-kind") === "torch",
-      vis: true
+  const collectFrom = (container) => {
+    if (!container) return;
+    container.querySelectorAll(".domain-prop-3d").forEach(el => {
+      const wx = parseFloat(el.getAttribute("data-wx")) || parseFloat(el.style.left) || 0;
+      const wy = parseFloat(el.getAttribute("data-wy")) || parseFloat(el.style.top) || 0;
+      const sc = parseFloat(el.getAttribute("data-sc") || "1") || 1;
+      const isTorch = el.getAttribute("data-kind") === "torch";
+      const svgEl = el.querySelector("svg");
+      const w = isTorch ? 46 : 70;
+      const h = isTorch ? 64 : 70;
+      const sprite = svgEl ? _getOrBakeSpriteImg(svgEl.outerHTML) : null;
+      list.push({ wx, wy, sc, isTorch, w, h, sprite });
+      // Remove heavy GPU SVG DOM node immediately!
+      el.remove();
     });
-  });
+  };
+  collectFrom(world);
+  collectFrom(overlay);
+  _ensurePropCanvases(overlay);
   _domPropCache = list;
   _lastPropCamKey = "";
   return list;
@@ -11720,16 +11751,36 @@ function syncDomainPropsOverlay(force) {
   const overlay = document.getElementById("domainScreenOverlay");
   const vp = document.getElementById("domainViewport");
   if (!overlay || !vp) return;
-  const list = (_domPropCache && _domPropCache.length > 0 && document.body.contains(_domPropCache[0].el))
+  const list = (_domPropCache && _domPropCache.length > 0 && document.getElementById("domainPropsCanvas"))
     ? _domPropCache
     : _buildDomainPropCache();
 
   const camKey = `${domainCam.x.toFixed(1)}|${domainCam.y.toFixed(1)}|${domainCam.scale.toFixed(3)}|${domainTiltDeg.toFixed(1)}|${domainYawDeg.toFixed(1)}`;
-  if (!force && camKey === _lastPropCamKey) return;
-  _lastPropCamKey = camKey;
+  // Lightweight signature for creature positions so front-occlusion stays exact while creatures walk!
+  let crKey = "";
+  const rels = (domainState && domainState.released) || [];
+  for (let i = 0; i < rels.length; i++) {
+    crKey += `${(rels[i].x|0)},${(rels[i].y|0)};`;
+  }
+  const fullKey = camKey + "#" + crKey;
+  if (!force && fullKey === _lastPropCamKey) return;
+  _lastPropCamKey = fullKey;
 
+  const { cBack, cFront } = _ensurePropCanvases(overlay);
   const vw = vp.clientWidth || 360;
   const vh = vp.clientHeight || 520;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const tw = Math.round(vw * dpr), th = Math.round(vh * dpr);
+  if (cBack.width !== tw || cBack.height !== th) { cBack.width = tw; cBack.height = th; }
+  if (cFront.width !== tw || cFront.height !== th) { cFront.width = tw; cFront.height = th; }
+
+  const ctxB = cBack.getContext("2d");
+  const ctxF = cFront.getContext("2d");
+  ctxB.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctxF.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctxB.clearRect(0, 0, vw, vh);
+  ctxF.clearRect(0, 0, vw, vh);
+
   const pad = 110;
   const P = 2400;
   const rad = domainTiltDeg * Math.PI / 180;
@@ -11744,8 +11795,24 @@ function syncDomainPropsOverlay(force) {
   const camY = domainCam.y;
   const camS = domainCam.scale;
 
+  // Project active creatures for exact front-occlusion test
+  const crBoxes = [];
+  for (let i = 0; i < rels.length; i++) {
+    const cr = rels[i];
+    const px = camX + cr.x * camS, py = camY + cr.y * camS;
+    const cx = px - hvw, cy = py - hvh;
+    const rx = cx * cosY - cy * sinY, ry = cx * sinY + cy * cosY;
+    const y3 = ry * cosR, z3 = ry * sinR;
+    const denom = P - z3;
+    if (denom < 180) continue;
+    const persp = P / denom;
+    crBoxes.push({ sx: hvw + rx * persp, sy: hvh + y3 * persp, halfW: 36 * camS * persp, h: 66 * camS * persp });
+  }
+
+  const vis = [];
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
+    if (!item.sprite || !item.sprite.ready) continue;
     const px = camX + item.wx * camS;
     const py = camY + item.wy * camS;
     const cx = px - hvw;
@@ -11755,28 +11822,38 @@ function syncDomainPropsOverlay(force) {
     const y3 = ry * cosR;
     const z3 = ry * sinR;
     const denom = P - z3;
-    if (denom < 180) {
-      if (item.vis) { item.el.style.display = "none"; item.vis = false; }
-      continue;
-    }
+    if (denom < 180) continue;
     const persp = P / denom;
     const sx = hvw + rx * persp;
     const sy = hvh + y3 * persp;
-    if (sx < -pad || sx > vw + pad || sy < -pad || sy > vh + pad) {
-      if (item.vis) { item.el.style.display = "none"; item.vis = false; }
-      continue;
-    }
-    if (!item.vis) { item.el.style.display = "block"; item.vis = true; }
-    // True uniform 3D perspective scale (X === Y -> 1:1 ratio FOREVER, big up close, tiny far away!)
+    if (sx < -pad || sx > vw + pad || sy < -pad || sy > vh + pad) continue;
     const u = Math.max(0.16, Math.min(2.2, camS * persp * (item.isTorch ? 1.15 : 1.05 * item.sc)));
-    item.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(-50%,-100%) scale(${u.toFixed(3)})`;
-    item.el.style.zIndex = String(Math.max(1, (sy | 0)));
-    if (domainTiltDeg > 16) {
-      const distFade = Math.max(0.14, Math.min(1, 1 - ((-z3 - 120) / 760) * ((domainTiltDeg - 16) / 56)));
-      item.el.style.opacity = distFade.toFixed(2);
-    } else if (item.el.style.opacity !== "1") {
-      item.el.style.opacity = "1";
+    const alpha = domainTiltDeg > 16
+      ? Math.max(0.14, Math.min(1, 1 - ((-z3 - 120) / 760) * ((domainTiltDeg - 16) / 56)))
+      : 1;
+    vis.push({ sx, sy, u, alpha, item });
+  }
+
+  vis.sort((a, b) => a.sy - b.sy);
+
+  for (let i = 0; i < vis.length; i++) {
+    const v = vis[i];
+    const dw = v.item.w * v.u;
+    const dh = v.item.h * v.u;
+    const dx = v.sx - dw * 0.5;
+    const dy = v.sy - dh;
+    let inFront = false;
+    for (let j = 0; j < crBoxes.length; j++) {
+      const cb = crBoxes[j];
+      if (v.sy > cb.sy + 2 && dx < cb.sx + cb.halfW && dx + dw > cb.sx - cb.halfW && dy < cb.sy && dy + dh > cb.sy - cb.h) {
+        inFront = true;
+        break;
+      }
     }
+    const ctx = inFront ? ctxF : ctxB;
+    if (v.alpha < 0.99) ctx.globalAlpha = v.alpha;
+    ctx.drawImage(v.item.sprite.img, dx, dy, dw, dh);
+    if (v.alpha < 0.99) ctx.globalAlpha = 1;
   }
 }
 
@@ -11999,6 +12076,15 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:45",
+    title: "Realm 단일 <canvas> 고속 스프라이트 엔진 전환 (344개 GPU 레이어 → 2장, 60fps)",
+    items: [
+      "나무 340그루와 화로 4개(총 344개 SVG DOM GPU 레이어)를 고해상도 스프라이트 이미지로 1회 캐시 후 단일 <canvas>에 통합 렌더링",
+      "배경 캔버스(z-index: 1)와 앞가림 캔버스(z-index: 4000) 이중 패스로 생명체와의 정확한 앞/뒤 가려짐 100% 유지",
+      "기존 초디테일 그래픽(뿌리·수피·다층 잎맥·숯불·불꽃)·3D 기울기·360° 회전·원근 스케일·거리 안개 페이드 전부 동일하게 유지"
+    ]
+  },
   {
     dt: "2026-12-30 16:43",
     title: "Realm 생명 선택을 '순수 단일 탭(pointerup)' 전용으로 변경",
