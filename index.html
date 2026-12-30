@@ -6299,15 +6299,15 @@ function _applyCreatorOption(kind, id) {
   renderCreatorProfileModal();
 }
 
-function showTtsFallbackToastSafe(msg) {
+function showTtsFallbackToastSafe(msg, durationMs = 2600) {
   const ex = document.getElementById("profileToastBar");
   if (ex) ex.remove();
   const bar = document.createElement("div");
   bar.id = "profileToastBar";
-  bar.style.cssText = "position:fixed;left:16px;right:16px;bottom:84px;z-index:9999;background:#2A2018;color:#FFF5DE;border:2px solid #D9B066;padding:9px 12px;font-size:12px;text-align:center;border-radius:4px;";
+  bar.style.cssText = "position:fixed;left:16px;right:16px;bottom:84px;z-index:9999;background:#2A2018;color:#FFF5DE;border:2px solid #D9B066;padding:11px 14px;font-size:12.5px;line-height:1.45;text-align:center;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,0.35);";
   bar.textContent = msg;
   document.body.appendChild(bar);
-  setTimeout(() => { if (bar.parentNode) bar.remove(); }, 2200);
+  setTimeout(() => { if (bar.parentNode) bar.remove(); }, durationMs);
 }
 
 function renderCreatorProfileModal() {
@@ -6940,7 +6940,7 @@ function spawnTitleWordBurst(stageEl) {
     if (_titleTapCount >= 50) {
       writeJSON("creator_v3_easter_blackhair", true);
       playSfx("level");
-      showTtsFallbackToastSafe("✦ 비밀 해금! 프로필 [머리]에서 검은 머리를 고를 수 있어요!");
+      showTtsFallbackToastSafe("✦ 비밀 해금! 프로필 [머리]에서 검은 머리를 고를 수 있어요!", 6500);
     }
   }
   const inner = document.getElementById("titleSpriteInner");
