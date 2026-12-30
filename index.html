@@ -1586,15 +1586,25 @@ function playSoftPianoTone(ctx, dest, freq, vel = 0.2, dur = 3.2) {
   o2.stop(now + dur + 0.05);
 }
 
-function startBgm() {
+let _bgmPendingFade = false;
+function startBgm(fadeSec = 4.0) {
   if (settings.bgm === false) return;
   const ctx = ensureAudioCtx();
   if (!ctx || bgmNodes) return;
+  // If browser autoplay policy keeps AudioContext suspended, wait for first gesture so the long fade actually plays!
+  if (ctx.state === "suspended") {
+    _bgmPendingFade = true;
+    return;
+  }
+  _bgmPendingFade = false;
   try {
     const track = BGM_TRACKS.find(t => t.id === (settings.bgmTrack || "dawn")) || BGM_TRACKS[0];
+    const now = ctx.currentTime;
     const master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, ctx.currentTime);
-    master.gain.linearRampToValueAtTime(0.24, ctx.currentTime + 0.8);
+    master.gain.setValueAtTime(0.0001, now);
+    // Two-stage gentle swell: whisper in first, then blossom to full warmth
+    master.gain.linearRampToValueAtTime(0.055, now + Math.max(0.6, fadeSec * 0.42));
+    master.gain.linearRampToValueAtTime(0.24, now + fadeSec);
     master.connect(ctx.destination);
     bgmNodes = { master, trackId: track.id };
 
@@ -3637,6 +3647,8 @@ function handleBackBtn() {
 
 // ── TITLE SCREEN ──
 function renderTitle() {
+  // Attempt gentle fade-in BGM right from title entry
+  if (!bgmNodes && settings.bgm !== false) startBgm(4.0);
   const hasRoom = hasRoomData();
   const previewCreature = hasRoom ? creatures[0] : {
     skinColor: settings.starterColor || "gray",
@@ -6456,6 +6468,26 @@ function removeFriend(id) {
   openFriendsModal();
 }
 
+
+// Start BGM with a long, gentle 4-second fade as soon as the title unlocks audio
+function _unlockTitleBgmFade() {
+  if (settings.bgm === false) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  if (ctx.state === "suspended") {
+    ctx.resume().then(() => {
+      if (!bgmNodes && settings.bgm !== false) startBgm(4.0);
+    }).catch(() => {});
+  } else if (!bgmNodes) {
+    startBgm(4.0);
+  }
+}
+["pointerdown", "touchstart", "click"].forEach(ev => {
+  window.addEventListener(ev, () => {
+    if (!bgmNodes && settings.bgm !== false) _unlockTitleBgmFade();
+  }, { passive: true });
+});
+setTimeout(() => { _unlockTitleBgmFade(); }, 180);
 </script>
 </body>
 </html>
