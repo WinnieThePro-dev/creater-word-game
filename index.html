@@ -3829,6 +3829,46 @@ const BGM_TRACKS = [
       { bass: 73.42,  notes: [146.83, 220.00, 277.18, 329.63] }
     ]
   }
+,
+  {
+    id: "lofi_cafe",
+    name: "☕ 비 오는 로파이 카페",
+    type: "lofi",
+    tempo: 680,
+    chords: [
+      { bass: 174.61, notes: [261.63, 329.63, 392.00, 440.00, 392.00, 329.63] },
+      { bass: 164.81, notes: [246.94, 293.66, 392.00, 493.88, 392.00, 293.66] },
+      { bass: 146.83, notes: [220.00, 261.63, 329.63, 349.23, 329.63, 261.63] },
+      { bass: 130.81, notes: [196.00, 246.94, 329.63, 392.00, 329.63, 246.94] }
+    ]
+  },
+  {
+    id: "bossa_sunset",
+    name: "🌅 노을 보사노바",
+    type: "chord",
+    tempo: 520,
+    chords: [
+      { bass: 196.00, notes: [293.66, 369.99, 493.88, 440.00, 369.99, 329.63] },
+      { bass: 110.00, notes: [220.00, 329.63, 392.00, 440.00, 329.63, 277.18] },
+      { bass: 123.47, notes: [246.94, 293.66, 369.99, 440.00, 369.99, 293.66] },
+      { bass: 164.81, notes: [246.94, 329.63, 392.00, 493.88, 392.00, 329.63] }
+    ]
+  },
+  {
+    id: "zen_kalimba",
+    name: "🎋 고요한 대나무 칼림바",
+    type: "chord",
+    tempo: 820,
+    chords: [
+      { bass: 130.81, notes: [523.25, 659.25, 783.99, 659.25, 587.33] },
+      { bass: 146.83, notes: [587.33, 659.25, 880.00, 783.99, 659.25] },
+      { bass: 164.81, notes: [659.25, 783.99, 987.77, 783.99, 523.25] },
+      { bass: 130.81, notes: [523.25, 587.33, 659.25, 523.25, 392.00] }
+    ]
+  },
+  { id: "rain_window", name: "🌧️ 창밖 빗소리", type: "ambient_rain", tempo: 900, chords: [] },
+  { id: "campfire_night", name: "🔥 모닥불 타닥타닥", type: "ambient_fire", tempo: 700, chords: [] },
+  { id: "ocean_waves", name: "🌊 밤바다 파도소리", type: "ambient_ocean", tempo: 1200, chords: [] }
 ];
 
 let _silentAudioUnlocked = false;
@@ -3960,6 +4000,26 @@ function playSoftPianoTone(ctx, dest, freq, vel = 0.2, dur = 3.2) {
 }
 
 let _bgmPendingFade = false;
+
+function _makePinkNoiseBuffer(ctx, sec = 4) {
+  const len = Math.floor(ctx.sampleRate * sec);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + white * 0.0555179;
+    b1 = 0.99332 * b1 + white * 0.0750759;
+    b2 = 0.96900 * b2 + white * 0.1538520;
+    b3 = 0.86650 * b3 + white * 0.3104856;
+    b4 = 0.55000 * b4 + white * 0.5329522;
+    b5 = -0.7616 * b5 - white * 0.0168980;
+    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+    b6 = white * 0.115926;
+  }
+  return buf;
+}
+
 function startBgm(fadeSec = 4.0) {
   if (settings.bgm === false) return;
   const ctx = ensureAudioCtx();
@@ -3979,16 +4039,93 @@ function startBgm(fadeSec = 4.0) {
     master.gain.linearRampToValueAtTime(0.055, now + Math.max(0.6, fadeSec * 0.42));
     master.gain.linearRampToValueAtTime(0.24, now + fadeSec);
     master.connect(ctx.destination);
-    bgmNodes = { master, trackId: track.id };
+    const sources = [];
+    bgmNodes = { master, trackId: track.id, sources };
+
+    // Continuous ambient noise bed for lofi / rain / fire / ocean
+    const tType = track.type || "chord";
+    if (tType === "lofi" || tType === "ambient_rain") {
+      const nb = _makePinkNoiseBuffer(audioCtx, 4);
+      const src = audioCtx.createBufferSource();
+      src.buffer = nb; src.loop = true;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = "bandpass";
+      flt.frequency.value = tType === "lofi" ? 1350 : 1900;
+      flt.Q.value = tType === "lofi" ? 0.55 : 0.45;
+      const g = audioCtx.createGain();
+      g.gain.value = tType === "lofi" ? 0.24 : 0.85;
+      src.connect(flt); flt.connect(g); g.connect(bgmNodes.master);
+      src.start(); sources.push(src);
+    } else if (tType === "ambient_fire") {
+      const nb = _makePinkNoiseBuffer(audioCtx, 4);
+      const src = audioCtx.createBufferSource();
+      src.buffer = nb; src.loop = true;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 360;
+      const g = audioCtx.createGain(); g.gain.value = 0.72;
+      src.connect(lp); lp.connect(g); g.connect(bgmNodes.master);
+      src.start(); sources.push(src);
+    } else if (tType === "ambient_ocean") {
+      const nb = _makePinkNoiseBuffer(audioCtx, 5);
+      const src = audioCtx.createBufferSource();
+      src.buffer = nb; src.loop = true;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 480;
+      const waveG = audioCtx.createGain(); waveG.gain.value = 0.46;
+      const lfo = audioCtx.createOscillator();
+      lfo.type = "sine"; lfo.frequency.value = 0.11; // ~9s gentle surf wave
+      const lfoAmt = audioCtx.createGain(); lfoAmt.gain.value = 0.34;
+      const lfoFreq = audioCtx.createGain(); lfoFreq.gain.value = 260;
+      lfo.connect(lfoAmt); lfoAmt.connect(waveG.gain);
+      lfo.connect(lfoFreq); lfoFreq.connect(lp.frequency);
+      src.connect(lp); lp.connect(waveG); waveG.connect(bgmNodes.master);
+      src.start(); lfo.start();
+      sources.push(src, lfo);
+    }
 
     let bar = 0;
     let step = 0;
     const tick = () => {
       if (!bgmNodes || settings.bgm === false || !audioCtx) return;
+      if (tType === "ambient_rain") {
+        // Soft random glass droplet tap
+        if (Math.random() < 0.48) {
+          const osc = audioCtx.createOscillator();
+          const dg = audioCtx.createGain();
+          const tn = audioCtx.currentTime;
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(900 + Math.random() * 1400, tn);
+          osc.frequency.exponentialRampToValueAtTime(380, tn + 0.045);
+          dg.gain.setValueAtTime(0.028 * Math.random() + 0.01, tn);
+          dg.gain.exponentialRampToValueAtTime(0.0001, tn + 0.06);
+          osc.connect(dg); dg.connect(bgmNodes.master);
+          osc.start(tn); osc.stop(tn + 0.07);
+        }
+        return;
+      }
+      if (tType === "ambient_fire") {
+        // Warm cozy wood crackle pop
+        if (Math.random() < 0.62) {
+          const popLen = Math.floor(audioCtx.sampleRate * 0.018);
+          const pb = audioCtx.createBuffer(1, popLen, audioCtx.sampleRate);
+          const pd = pb.getChannelData(0);
+          for (let i = 0; i < popLen; i++) pd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / popLen, 2.6);
+          const ps = audioCtx.createBufferSource(); ps.buffer = pb;
+          const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1200 + Math.random() * 1800;
+          const pg = audioCtx.createGain(); pg.gain.value = 0.25 + Math.random() * 0.28;
+          ps.connect(hp); hp.connect(pg); pg.connect(bgmNodes.master);
+          ps.start();
+        }
+        return;
+      }
+      if (tType === "ambient_ocean") {
+        return;
+      }
       const chord = track.chords[bar % track.chords.length];
-      if (step === 0) playSoftPianoTone(audioCtx, bgmNodes.master, chord.bass, 0.24, 5.2);
+      if (!chord) return;
+      if (step === 0) playSoftPianoTone(audioCtx, bgmNodes.master, chord.bass, 0.22, 5.2);
       const nf = chord.notes[step % chord.notes.length];
-      playSoftPianoTone(audioCtx, bgmNodes.master, nf, 0.13 + Math.random() * 0.035, 3.2);
+      playSoftPianoTone(audioCtx, bgmNodes.master, nf, 0.12 + Math.random() * 0.032, tType === "lofi" ? 3.8 : 3.2);
       step++;
       if (step >= chord.notes.length) { step = 0; bar++; }
     };
@@ -4005,6 +4142,9 @@ function stopBgm() {
       if (audioCtx) {
         bgmNodes.master.gain.cancelScheduledValues(now);
         bgmNodes.master.gain.setTargetAtTime(0.0001, now, 0.12);
+      }
+      if (Array.isArray(bgmNodes.sources)) {
+        bgmNodes.sources.forEach(sn => { try { sn.stop(now + 0.35); } catch (e) {} });
       }
       bgmNodes = null;
     } catch (e) { bgmNodes = null; }
@@ -13584,6 +13724,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 21:07",
+    title: "BGM 6종 신규 추가 (감성 음악 3종 + 자연 ASMR 3종, 총 9종)",
+    items: [
+      "음악 3종: ☕ 비 오는 로파이 카페, 🌅 노을 보사노바, 🎋 고요한 대나무 칼림바",
+      "자연 ASMR 3종: 🌧️ 창밖 빗소리, 🔥 모닥불 타닥타닥, 🌊 밤바다 파도소리",
+      "stopBgm() 시 앰비언트 노이즈·LFO 오실레이터 깔끔한 완전 정지 처리로 트랙 전환 겹침 방지"
+    ]
+  },
   {
     dt: "2026-12-30 21:05",
     title: "방 장식품 16종 신규 추가 (벽 8종 + 바닥 8종, 총 24종)",
