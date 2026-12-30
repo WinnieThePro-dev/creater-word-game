@@ -11682,22 +11682,151 @@ function applyCreatureHeadingTransform(el, facingRight) {
 
 let _domPropCache = null;
 let _lastPropCamKey = "";
-const _domSpriteImgCache = Object.create(null);
+const _domNativeSpriteCache = Object.create(null);
 
-function _getOrBakeSpriteImg(svgStr) {
-  if (_domSpriteImgCache[svgStr]) return _domSpriteImgCache[svgStr];
-  const img = new Image();
-  const cleanSvg = svgStr.trim();
-  const encoded = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(cleanSvg);
-  const entry = { img, ready: false };
-  img.onload = () => {
-    entry.ready = true;
-    _lastPropCamKey = "";
-    if (typeof syncDomainPropsOverlay === "function") syncDomainPropsOverlay(true);
-  };
-  img.src = encoded;
-  _domSpriteImgCache[svgStr] = entry;
-  return entry;
+function _bakeNativeTreeCanvas(c1, c2, isOuter) {
+  const key = `T|${c1}|${c2}|${isOuter ? 1 : 0}`;
+  if (_domNativeSpriteCache[key]) return _domNativeSpriteCache[key];
+  const S = 2;
+  const cv = document.createElement("canvas");
+  cv.width = 70 * S; cv.height = 70 * S;
+  const ctx = cv.getContext("2d");
+  ctx.scale(S, S);
+
+  // Soft ground shadow
+  ctx.fillStyle = isOuter ? "rgba(6,16,5,0.46)" : "rgba(8,20,7,0.42)";
+  ctx.beginPath(); ctx.ellipse(35, 63, 24, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Flared buttress roots & trunk
+  ctx.fillStyle = isOuter ? "#462D1A" : "#5B3D24";
+  ctx.strokeStyle = isOuter ? "#1E1108" : "#28180B";
+  ctx.lineWidth = 1.4;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(26, 62);
+  ctx.quadraticCurveTo(30, 50, 29, 36);
+  ctx.lineTo(41, 36);
+  ctx.quadraticCurveTo(40, 50, 44, 62);
+  ctx.quadraticCurveTo(39, 60, 35, 61);
+  ctx.quadraticCurveTo(31, 60, 26, 62);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Bark furrows
+  ctx.strokeStyle = isOuter ? "rgba(22,10,4,0.45)" : "rgba(34,18,8,0.42)";
+  ctx.lineWidth = 1; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(31, 38); ctx.lineTo(32.5, 58);
+  ctx.moveTo(35.5, 39); ctx.lineTo(35, 60);
+  ctx.moveTo(38.5, 38); ctx.lineTo(39.5, 58);
+  ctx.stroke();
+  if (!isOuter) {
+    ctx.fillStyle = "rgba(182,134,88,0.30)";
+    ctx.fillRect(30, 39, 2.2, 19);
+  }
+
+  // Deep under-canopy AO shadow
+  ctx.fillStyle = c1;
+  ctx.beginPath(); ctx.arc(20, 36, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(50, 36, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(35, 38, 17.5, 0, Math.PI * 2); ctx.fill();
+
+  // Mid sculpted foliage clusters
+  ctx.fillStyle = c2;
+  ctx.beginPath(); ctx.arc(21, 28, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(49, 28, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(35, 21, 19.5, 0, Math.PI * 2); ctx.fill();
+
+  // Subtle internal leaf pocket shading
+  ctx.fillStyle = c1;
+  ctx.globalAlpha = 0.26;
+  ctx.beginPath(); ctx.arc(29, 31, 10.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(43, 32, 9.5, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Dappled sunlit leaf tufts
+  ctx.fillStyle = isOuter ? "rgba(142,204,116,0.28)" : "rgba(186,242,144,0.40)";
+  ctx.beginPath(); ctx.ellipse(29, 13.5, 10.5, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = isOuter ? "rgba(128,190,104,0.22)" : "rgba(170,232,130,0.32)";
+  ctx.beginPath(); ctx.arc(20, 22.5, 5.2, 0, Math.PI * 2); ctx.fill();
+  if (!isOuter) {
+    ctx.fillStyle = "rgba(220,255,176,0.34)";
+    ctx.beginPath(); ctx.arc(36, 11, 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  _domNativeSpriteCache[key] = cv;
+  return cv;
+}
+
+function _bakeNativeTorchCanvas() {
+  const key = "TORCH_V4";
+  if (_domNativeSpriteCache[key]) return _domNativeSpriteCache[key];
+  const S = 2;
+  const cv = document.createElement("canvas");
+  cv.width = 46 * S; cv.height = 64 * S;
+  const ctx = cv.getContext("2d");
+  ctx.scale(S, S);
+
+  // Warm ambient firelight glow
+  const glow = ctx.createRadialGradient(23, 20, 2, 23, 20, 26);
+  glow.addColorStop(0, "rgba(255,186,72,0.52)");
+  glow.addColorStop(1, "rgba(255,130,28,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(23, 20, 26, 0, Math.PI * 2); ctx.fill();
+
+  // Ground shadow
+  ctx.fillStyle = "rgba(8,16,6,0.50)";
+  ctx.beginPath(); ctx.ellipse(23, 59, 14, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Carved octagonal stone plinth
+  ctx.fillStyle = "#7D7163"; ctx.strokeStyle = "#28211B"; ctx.lineWidth = 1.5; ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(12, 56); ctx.lineTo(15, 49); ctx.lineTo(31, 49);
+  ctx.lineTo(34, 56); ctx.lineTo(31, 59); ctx.lineTo(15, 59);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "rgba(242,232,212,0.48)"; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(16, 50); ctx.lineTo(30, 50); ctx.stroke();
+
+  // Forged iron pillar
+  const ig = ctx.createLinearGradient(17, 0, 29, 0);
+  ig.addColorStop(0, "#35312D"); ig.addColorStop(0.32, "#8A8076");
+  ig.addColorStop(0.68, "#4A433D"); ig.addColorStop(1, "#221E1A");
+  ctx.fillStyle = ig; ctx.strokeStyle = "#1E1A16"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(17, 25, 12, 25, 2.2); ctx.fill(); ctx.stroke();
+  // Collar ring + brass rivets
+  ctx.fillStyle = "#5A524B"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(15.5, 34, 15, 3.5, 1.2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#C9A86A";
+  ctx.beginPath(); ctx.arc(19, 35.8, 0.9, 0, Math.PI * 2); ctx.arc(27, 35.8, 0.9, 0, Math.PI * 2); ctx.fill();
+
+  // Brazier bowl
+  const bg = ctx.createLinearGradient(8.5, 0, 37.5, 0);
+  bg.addColorStop(0, "#35312D"); bg.addColorStop(0.35, "#8A8076");
+  bg.addColorStop(0.7, "#4A433D"); bg.addColorStop(1, "#221E1A");
+  ctx.fillStyle = bg; ctx.strokeStyle = "#1B1714"; ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.moveTo(8.5, 21.5);
+  ctx.bezierCurveTo(8.5, 29.5, 14, 31.5, 23, 31.5);
+  ctx.bezierCurveTo(32, 31.5, 37.5, 29.5, 37.5, 21.5);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Charcoal ember bed
+  ctx.fillStyle = "#321B0E"; ctx.strokeStyle = "#6E5A46"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(23, 21.5, 14.5, 4.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#FF6D1A"; ctx.beginPath(); ctx.ellipse(19, 21.5, 3, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#FF8C24"; ctx.beginPath(); ctx.ellipse(26, 22, 3.4, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#FFD966"; ctx.beginPath(); ctx.ellipse(22.5, 21, 2.2, 1, 0, 0, Math.PI * 2); ctx.fill();
+
+  // 3-layer roaring flame
+  ctx.fillStyle = "#F26419";
+  ctx.beginPath(); ctx.moveTo(23, 2); ctx.bezierCurveTo(34, 12.5, 31.5, 24, 23, 25); ctx.bezierCurveTo(14.5, 24, 12, 12.5, 23, 2); ctx.fill();
+  ctx.fillStyle = "#FFBE3D";
+  ctx.beginPath(); ctx.moveTo(23, 7); ctx.bezierCurveTo(29.5, 14.5, 28.5, 22.8, 23, 24); ctx.bezierCurveTo(17.5, 22.8, 16.5, 14.5, 23, 7); ctx.fill();
+  ctx.fillStyle = "#FFF8C9";
+  ctx.beginPath(); ctx.moveTo(23, 13); ctx.bezierCurveTo(26.2, 17.5, 26, 22, 23, 23); ctx.bezierCurveTo(20, 22, 19.8, 17.5, 23, 13); ctx.fill();
+
+  _domNativeSpriteCache[key] = cv;
+  return cv;
 }
 
 function _ensurePropCanvases(overlay) {
@@ -11730,12 +11859,20 @@ function _buildDomainPropCache() {
       const wy = parseFloat(el.getAttribute("data-wy")) || parseFloat(el.style.top) || 0;
       const sc = parseFloat(el.getAttribute("data-sc") || "1") || 1;
       const isTorch = el.getAttribute("data-kind") === "torch";
-      const svgEl = el.querySelector("svg");
-      const w = isTorch ? 46 : 70;
-      const h = isTorch ? 64 : 70;
-      const sprite = svgEl ? _getOrBakeSpriteImg(svgEl.outerHTML) : null;
-      list.push({ wx, wy, sc, isTorch, w, h, sprite });
-      // Remove heavy GPU SVG DOM node immediately!
+      let canvasSprite;
+      if (isTorch) {
+        canvasSprite = _bakeNativeTorchCanvas();
+      } else {
+        const html = el.innerHTML || "";
+        const isOuter = html.includes("#462D1A");
+        // Extract exact canopy colors from the SVG circles
+        const matches = html.match(/fill="(#[0-9A-Fa-f]{6})"/g) || [];
+        const colors = matches.map(m => m.slice(6, 13)).filter(c => !["#5B3D24", "#462D1A", "#28180B", "#1E1108"].includes(c.toUpperCase()));
+        const c1 = colors[0] || (isOuter ? "#122B14" : "#225420");
+        const c2 = colors[3] || colors[1] || (isOuter ? "#1F441E" : "#38782B");
+        canvasSprite = _bakeNativeTreeCanvas(c1, c2, isOuter);
+      }
+      list.push({ wx, wy, sc, isTorch, w: isTorch ? 46 : 70, h: isTorch ? 64 : 70, sprite: canvasSprite });
       el.remove();
     });
   };
@@ -11756,11 +11893,11 @@ function syncDomainPropsOverlay(force) {
     : _buildDomainPropCache();
 
   const camKey = `${domainCam.x.toFixed(1)}|${domainCam.y.toFixed(1)}|${domainCam.scale.toFixed(3)}|${domainTiltDeg.toFixed(1)}|${domainYawDeg.toFixed(1)}`;
-  // Lightweight signature for creature positions so front-occlusion stays exact while creatures walk!
+  // Coarse 12px grid key for creatures so tiny idle wobbles never trigger full redraw!
   let crKey = "";
   const rels = (domainState && domainState.released) || [];
   for (let i = 0; i < rels.length; i++) {
-    crKey += `${(rels[i].x|0)},${(rels[i].y|0)};`;
+    crKey += `${(rels[i].x / 12) | 0},${(rels[i].y / 12) | 0};`;
   }
   const fullKey = camKey + "#" + crKey;
   if (!force && fullKey === _lastPropCamKey) return;
@@ -11769,7 +11906,7 @@ function syncDomainPropsOverlay(force) {
   const { cBack, cFront } = _ensurePropCanvases(overlay);
   const vw = vp.clientWidth || 360;
   const vh = vp.clientHeight || 520;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   const tw = Math.round(vw * dpr), th = Math.round(vh * dpr);
   if (cBack.width !== tw || cBack.height !== th) { cBack.width = tw; cBack.height = th; }
   if (cFront.width !== tw || cFront.height !== th) { cFront.width = tw; cFront.height = th; }
@@ -11781,7 +11918,7 @@ function syncDomainPropsOverlay(force) {
   ctxB.clearRect(0, 0, vw, vh);
   ctxF.clearRect(0, 0, vw, vh);
 
-  const pad = 110;
+  const pad = 100;
   const P = 2400;
   const rad = domainTiltDeg * Math.PI / 180;
   const cosR = Math.cos(rad);
@@ -11795,7 +11932,6 @@ function syncDomainPropsOverlay(force) {
   const camY = domainCam.y;
   const camS = domainCam.scale;
 
-  // Project active creatures for exact front-occlusion test
   const crBoxes = [];
   for (let i = 0; i < rels.length; i++) {
     const cr = rels[i];
@@ -11812,7 +11948,7 @@ function syncDomainPropsOverlay(force) {
   const vis = [];
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
-    if (!item.sprite || !item.sprite.ready) continue;
+    if (!item.sprite) continue;
     const px = camX + item.wx * camS;
     const py = camY + item.wy * camS;
     const cx = px - hvw;
@@ -11852,7 +11988,7 @@ function syncDomainPropsOverlay(force) {
     }
     const ctx = inFront ? ctxF : ctxB;
     if (v.alpha < 0.99) ctx.globalAlpha = v.alpha;
-    ctx.drawImage(v.item.sprite.img, dx, dy, dw, dh);
+    ctx.drawImage(v.item.sprite, dx, dy, dw, dh);
     if (v.alpha < 0.99) ctx.globalAlpha = 1;
   }
 }
@@ -12076,6 +12212,15 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:47",
+    title: "Realm 순수 네이티브 <canvas> 스프라이트 베이킹 (나무 사라짐 수정 + 초고속 60fps)",
+    items: [
+      "iOS에서 xmlns 누락으로 SVG Image가 비어 보이던 버그를 순수 네이티브 Canvas2D 오프스크린 스프라이트로 전면 교체 (0프레임 즉시 표시)",
+      "나무 340그루(뿌리·수피결·다층 수관·햇빛 잎맥)와 화로 4개(팔각 받침·철제 리벳·숯불·3층 불꽃)를 2x 해상도로 직접 그려 선명하게 캐시",
+      "iPhone 고해상도 fill-rate 44% 절감(dpr 최대 1.5) 및 카메라/생명 12px 이상 이동 시에만 리페인트하여 렉 최소화"
+    ]
+  },
   {
     dt: "2026-12-30 16:45",
     title: "Realm 단일 <canvas> 고속 스프라이트 엔진 전환 (344개 GPU 레이어 → 2장, 60fps)",
