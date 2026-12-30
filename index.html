@@ -5771,7 +5771,7 @@ function openNotebook() {
       <div class="px-box modal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 style="margin:0;">단어 공책 (${notebook.length})</h3>
-          <button class="px-btn small" onclick="closeModal()">닫기</button>
+          <button class="px-btn small" onclick="closeModalOrReturnProfile()">닫기</button>
         </div>
         ${listHtml}
       </div>
@@ -5789,7 +5789,7 @@ function openNotebookWord(idx) {
       <div class="px-box modal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <button class="px-btn small" onclick="openNotebook()">← 목록</button>
-          <button class="px-btn small" onclick="closeModal()">닫기</button>
+          <button class="px-btn small" onclick="closeModalOrReturnProfile()">닫기</button>
         </div>
         <div style="font-family:'Press Start 2P',monospace;font-size:15px;margin-bottom:8px;text-align:center;">${esc(n.word)}</div>
         <div class="nb-item">
@@ -6167,6 +6167,26 @@ function isCreatorItemOwned(itemKey, price) {
   return Array.isArray(ownerProfile.owned) && ownerProfile.owned.includes(itemKey);
 }
 
+
+let _returnToProfileAfterModal = false;
+function closeModalOrReturnProfile() {
+  if (_returnToProfileAfterModal) {
+    _returnToProfileAfterModal = false;
+    playSfx("tap");
+    renderCreatorProfileModal();
+    return;
+  }
+  closeModal();
+}
+function openNotebookFromProfile() {
+  _returnToProfileAfterModal = true;
+  openNotebook();
+}
+function openFriendsFromProfile() {
+  _returnToProfileAfterModal = true;
+  openFriendsModal("friends");
+}
+
 function openCreatorProfile() {
   playSfx("tap");
   loadOwnerProfile();
@@ -6311,6 +6331,7 @@ function showTtsFallbackToastSafe(msg, durationMs = 2600) {
 }
 
 function renderCreatorProfileModal() {
+  _returnToProfileAfterModal = false;
   loadFriendsList();
   const root = document.getElementById("modalRoot");
 
@@ -6387,7 +6408,7 @@ function renderCreatorProfileModal() {
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
-          <div onclick="openNotebook()" role="button" tabindex="0" style="background:#F2E5CE;border:2px solid #7C5130;border-radius:5px;padding:7px 4px;text-align:center;cursor:pointer;">
+          <div onclick="openNotebookFromProfile()" role="button" tabindex="0" style="background:#F2E5CE;border:2px solid #7C5130;border-radius:5px;padding:7px 4px;text-align:center;cursor:pointer;">
             <div style="font-size:10px;color:var(--muted);">배운 단어</div>
             <div style="font-size:16px;font-weight:800;">${notebook.length}</div>
           </div>
@@ -6395,7 +6416,7 @@ function renderCreatorProfileModal() {
             <div style="font-size:10px;color:var(--muted);">생명 수</div>
             <div style="font-size:16px;font-weight:800;">${creatures.length}</div>
           </div>
-          <div onclick="openFriendsModal('friends')" role="button" tabindex="0" style="background:#F2E5CE;border:2px solid #7C5130;border-radius:5px;padding:7px 4px;text-align:center;cursor:pointer;">
+          <div onclick="openFriendsFromProfile()" role="button" tabindex="0" style="background:#F2E5CE;border:2px solid #7C5130;border-radius:5px;padding:7px 4px;text-align:center;cursor:pointer;">
             <div style="font-size:10px;color:var(--muted);">친구 수</div>
             <div style="font-size:16px;font-weight:800;">${friendsList.length}</div>
           </div>
@@ -6560,13 +6581,13 @@ function renderFriendsModalBody() {
   }
 
   root.innerHTML = `
-    <div id="friendsModalMarker" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div id="friendsModalMarker" class="modal-backdrop" onclick="if(event.target===this) closeModalOrReturnProfile()">
       <div class="px-box modal-card" style="height:430px;max-height:78dvh;display:flex;flex-direction:column;">
         <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <strong style="font-size:14px;">친구</strong>
           <div style="display:flex;gap:6px;">
             <button class="px-btn small good" style="min-width:34px;font-size:15px;" onclick="openAddFriendModal()" aria-label="친구 추가">+</button>
-            <button class="px-btn small" onclick="closeModal()">닫기</button>
+            <button class="px-btn small" onclick="closeModalOrReturnProfile()">닫기</button>
           </div>
         </div>
         <div style="flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
@@ -6617,7 +6638,7 @@ function openAddFriendModal() {
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <button class="px-btn small" onclick="openFriendsModal()">&lt; 목록</button>
           <strong style="font-size:14px;">친구 검색</strong>
-          <button class="px-btn small" onclick="closeModal()">닫기</button>
+          <button class="px-btn small" onclick="closeModalOrReturnProfile()">닫기</button>
         </div>
         <input id="friendSearchInput" class="px-input" placeholder="이름 또는 #코드 입력 (이름 또는 #코드 입력)" oninput="renderFriendSearchResults()">
         <div id="friendSearchResults" style="margin-top:10px;display:flex;flex-direction:column;gap:7px;"></div>
