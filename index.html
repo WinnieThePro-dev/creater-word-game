@@ -3850,44 +3850,55 @@ const BGM_TRACKS = [
   }
 ,
   {
-    id: "lofi_cafe",
-    name: "☕ 비 오는 로파이 카페",
-    type: "lofi",
-    tempo: 680,
+    id: "rhodes_night",
+    name: "🎹 웜 로즈 피아노",
+    type: "rhodes",
+    tempo: 1150,
     chords: [
-      { bass: 174.61, notes: [261.63, 329.63, 392.00, 440.00, 392.00, 329.63] },
-      { bass: 164.81, notes: [246.94, 293.66, 392.00, 493.88, 392.00, 293.66] },
-      { bass: 146.83, notes: [220.00, 261.63, 329.63, 349.23, 329.63, 261.63] },
-      { bass: 130.81, notes: [196.00, 246.94, 329.63, 392.00, 329.63, 246.94] }
+      [174.61, 220.00, 261.63, 329.63, 392.00], // Fmaj9
+      [164.81, 196.00, 246.94, 293.66, 392.00], // Em7
+      [146.83, 174.61, 220.00, 261.63, 329.63], // Dm9
+      [130.81, 196.00, 246.94, 293.66, 329.63]  // Cmaj9
     ]
   },
   {
-    id: "bossa_sunset",
-    name: "🌅 노을 보사노바",
-    type: "chord",
-    tempo: 520,
+    id: "harp_glade",
+    name: "🪕 요정의 숲 하프",
+    type: "harp",
+    tempo: 420,
     chords: [
-      { bass: 196.00, notes: [293.66, 369.99, 493.88, 440.00, 369.99, 329.63] },
-      { bass: 110.00, notes: [220.00, 329.63, 392.00, 440.00, 329.63, 277.18] },
-      { bass: 123.47, notes: [246.94, 293.66, 369.99, 440.00, 369.99, 293.66] },
-      { bass: 164.81, notes: [246.94, 329.63, 392.00, 493.88, 392.00, 329.63] }
+      { bass: 196.00, notes: [392.00, 493.88, 587.33, 783.99, 659.25, 587.33, 493.88] },
+      { bass: 164.81, notes: [329.63, 392.00, 493.88, 659.25, 587.33, 493.88, 392.00] },
+      { bass: 130.81, notes: [261.63, 329.63, 392.00, 523.25, 659.25, 523.25, 392.00] },
+      { bass: 146.83, notes: [293.66, 369.99, 440.00, 587.33, 440.00, 369.99, 293.66] }
     ]
   },
   {
-    id: "zen_kalimba",
-    name: "🎋 고요한 대나무 칼림바",
-    type: "chord",
-    tempo: 820,
+    id: "warm_pad",
+    name: "🌌 새벽 구름 패드",
+    type: "pad",
+    tempo: 4600,
     chords: [
-      { bass: 130.81, notes: [523.25, 659.25, 783.99, 659.25, 587.33] },
-      { bass: 146.83, notes: [587.33, 659.25, 880.00, 783.99, 659.25] },
-      { bass: 164.81, notes: [659.25, 783.99, 987.77, 783.99, 523.25] },
-      { bass: 130.81, notes: [523.25, 587.33, 659.25, 523.25, 392.00] }
+      [130.81, 196.00, 246.94, 329.63], // Cmaj7
+      [110.00, 164.81, 196.00, 293.66], // Am9
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [146.83, 196.00, 246.94, 329.63]  // G13
     ]
   },
-  { id: "rain_window", name: "🌧️ 창밖 빗소리", type: "ambient_rain", tempo: 900, chords: [] },
-  { id: "campfire_night", name: "🔥 모닥불 타닥타닥", type: "ambient_fire", tempo: 700, chords: [] },
-  { id: "ocean_waves", name: "🌊 밤바다 파도소리", type: "ambient_ocean", tempo: 1200, chords: [] }
+  {
+    id: "bamboo_flute",
+    name: "🪈 대나무 피리",
+    type: "flute",
+    tempo: 1350,
+    chords: [
+      { bass: 146.83, notes: [587.33, 659.25, 783.99, 659.25, 587.33, 523.25] },
+      { bass: 130.81, notes: [523.25, 587.33, 659.25, 783.99, 880.00, 783.99] },
+      { bass: 110.00, notes: [440.00, 523.25, 587.33, 659.25, 587.33, 523.25] },
+      { bass: 146.83, notes: [587.33, 523.25, 440.00, 523.25, 587.33, 0] }
+    ]
+  },
+  { id: "forest_rain", name: "🌧️ 숲속 여우비", type: "ambient_rain", tempo: 850, chords: [] },
+  { id: "hearth_crackle", name: "🔥 벽난로 장작", type: "ambient_fire", tempo: 760, chords: [] }
 ];
 
 let _silentAudioUnlocked = false;
@@ -4039,6 +4050,95 @@ function _makePinkNoiseBuffer(ctx, sec = 4) {
   return buf;
 }
 
+
+function _playRhodesChord(ctx, dest, freqs, dur = 3.8) {
+  const now = ctx.currentTime;
+  freqs.forEach((f, i) => {
+    const car = ctx.createOscillator();
+    const mod = ctx.createOscillator();
+    const modG = ctx.createGain();
+    const env = ctx.createGain();
+    car.type = "sine"; mod.type = "sine";
+    car.frequency.value = f;
+    mod.frequency.value = f * 2;
+    modG.gain.setValueAtTime(f * 0.42, now);
+    modG.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+    const delay = i * 0.045;
+    env.gain.setValueAtTime(0.0001, now + delay);
+    env.gain.linearRampToValueAtTime(0.068, now + delay + 0.03);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+    mod.connect(modG); modG.connect(car.frequency);
+    car.connect(env); env.connect(dest);
+    car.start(now + delay); mod.start(now + delay);
+    car.stop(now + delay + dur + 0.05); mod.stop(now + delay + dur + 0.05);
+  });
+}
+
+function _playHarpPluck(ctx, dest, freq, vol = 0.095) {
+  const now = ctx.currentTime;
+  const o1 = ctx.createOscillator();
+  const o2 = ctx.createOscillator();
+  const flt = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  o1.type = "triangle"; o2.type = "sine";
+  o1.frequency.value = freq; o2.frequency.value = freq * 2;
+  flt.type = "lowpass";
+  flt.frequency.setValueAtTime(2800, now);
+  flt.frequency.exponentialRampToValueAtTime(620, now + 1.6);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(vol, now + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+  o1.connect(flt); o2.connect(flt); flt.connect(g); g.connect(dest);
+  o1.start(now); o2.start(now);
+  o1.stop(now + 2.4); o2.stop(now + 2.4);
+}
+
+function _playPadChord(ctx, dest, freqs, dur = 5.4) {
+  const now = ctx.currentTime;
+  const flt = ctx.createBiquadFilter();
+  flt.type = "lowpass";
+  flt.frequency.setValueAtTime(420, now);
+  flt.frequency.linearRampToValueAtTime(980, now + dur * 0.45);
+  flt.frequency.linearRampToValueAtTime(380, now + dur);
+  flt.connect(dest);
+  freqs.forEach(f => {
+    [-4, 4].forEach(det => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.value = f;
+      o.detune.value = det;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.028, now + 1.6);
+      g.gain.linearRampToValueAtTime(0.022, now + dur - 1.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(flt);
+      o.start(now); o.stop(now + dur + 0.08);
+    });
+  });
+}
+
+function _playBambooFlute(ctx, dest, freq, dur = 1.65) {
+  if (!freq) return;
+  const now = ctx.currentTime;
+  const o = ctx.createOscillator();
+  const lfo = ctx.createOscillator();
+  const lfoG = ctx.createGain();
+  const g = ctx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(freq * 0.97, now);
+  o.frequency.exponentialRampToValueAtTime(freq, now + 0.14);
+  lfo.type = "sine"; lfo.frequency.value = 4.6;
+  lfoG.gain.value = freq * 0.009;
+  lfo.connect(lfoG); lfoG.connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.085, now + 0.22);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g); g.connect(dest);
+  o.start(now); lfo.start(now);
+  o.stop(now + dur + 0.05); lfo.stop(now + dur + 0.05);
+}
+
 function startBgm(fadeSec = 4.0) {
   if (settings.bgm === false) return;
   const ctx = ensureAudioCtx();
@@ -4069,7 +4169,7 @@ function startBgm(fadeSec = 4.0) {
       src.buffer = nb; src.loop = true;
       const flt = audioCtx.createBiquadFilter();
       flt.type = "bandpass";
-      flt.frequency.value = tType === "lofi" ? 1350 : 1900;
+      flt.type = "lowpass"; flt.frequency.value = 1150;
       flt.Q.value = tType === "lofi" ? 0.55 : 0.45;
       const g = audioCtx.createGain();
       g.gain.value = tType === "lofi" ? 0.24 : 0.85;
@@ -4106,45 +4206,70 @@ function startBgm(fadeSec = 4.0) {
     let step = 0;
     const tick = () => {
       if (!bgmNodes || settings.bgm === false || !audioCtx) return;
+      if (tType === "rhodes") {
+        const ch = track.chords[bar % track.chords.length];
+        _playRhodesChord(audioCtx, bgmNodes.master, ch, 3.8);
+        bar++;
+        return;
+      }
+      if (tType === "harp") {
+        const chord = track.chords[bar % track.chords.length];
+        if (step === 0) _playHarpPluck(audioCtx, bgmNodes.master, chord.bass, 0.11);
+        const nf = chord.notes[step % chord.notes.length];
+        _playHarpPluck(audioCtx, bgmNodes.master, nf, 0.082 + Math.random() * 0.02);
+        step++;
+        if (step >= chord.notes.length) { step = 0; bar++; }
+        return;
+      }
+      if (tType === "pad") {
+        const ch = track.chords[bar % track.chords.length];
+        _playPadChord(audioCtx, bgmNodes.master, ch, 5.6);
+        bar++;
+        return;
+      }
+      if (tType === "flute") {
+        const chord = track.chords[bar % track.chords.length];
+        if (step === 0) _playPadChord(audioCtx, bgmNodes.master, [chord.bass, chord.bass * 1.5], 6.4);
+        const nf = chord.notes[step % chord.notes.length];
+        _playBambooFlute(audioCtx, bgmNodes.master, nf, 1.85);
+        step++;
+        if (step >= chord.notes.length) { step = 0; bar++; }
+        return;
+      }
       if (tType === "ambient_rain") {
-        // Soft random glass droplet tap
-        if (Math.random() < 0.48) {
+        if (Math.random() < 0.45) {
           const osc = audioCtx.createOscillator();
           const dg = audioCtx.createGain();
           const tn = audioCtx.currentTime;
           osc.type = "sine";
-          osc.frequency.setValueAtTime(900 + Math.random() * 1400, tn);
-          osc.frequency.exponentialRampToValueAtTime(380, tn + 0.045);
-          dg.gain.setValueAtTime(0.028 * Math.random() + 0.01, tn);
-          dg.gain.exponentialRampToValueAtTime(0.0001, tn + 0.06);
+          osc.frequency.setValueAtTime(680 + Math.random() * 900, tn);
+          osc.frequency.exponentialRampToValueAtTime(290, tn + 0.055);
+          dg.gain.setValueAtTime(0.022 * Math.random() + 0.006, tn);
+          dg.gain.exponentialRampToValueAtTime(0.0001, tn + 0.07);
           osc.connect(dg); dg.connect(bgmNodes.master);
-          osc.start(tn); osc.stop(tn + 0.07);
+          osc.start(tn); osc.stop(tn + 0.08);
         }
         return;
       }
       if (tType === "ambient_fire") {
-        // Warm cozy wood crackle pop
-        if (Math.random() < 0.62) {
-          const popLen = Math.floor(audioCtx.sampleRate * 0.018);
+        if (Math.random() < 0.50) {
+          const popLen = Math.floor(audioCtx.sampleRate * 0.024);
           const pb = audioCtx.createBuffer(1, popLen, audioCtx.sampleRate);
           const pd = pb.getChannelData(0);
-          for (let i = 0; i < popLen; i++) pd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / popLen, 2.6);
+          for (let i = 0; i < popLen; i++) pd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / popLen, 3.0);
           const ps = audioCtx.createBufferSource(); ps.buffer = pb;
-          const hp = audioCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1200 + Math.random() * 1800;
-          const pg = audioCtx.createGain(); pg.gain.value = 0.25 + Math.random() * 0.28;
-          ps.connect(hp); hp.connect(pg); pg.connect(bgmNodes.master);
+          const bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 950 + Math.random() * 1100; bp.Q.value = 0.8;
+          const pg = audioCtx.createGain(); pg.gain.value = 0.16 + Math.random() * 0.18;
+          ps.connect(bp); bp.connect(pg); pg.connect(bgmNodes.master);
           ps.start();
         }
-        return;
-      }
-      if (tType === "ambient_ocean") {
         return;
       }
       const chord = track.chords[bar % track.chords.length];
       if (!chord) return;
       if (step === 0) playSoftPianoTone(audioCtx, bgmNodes.master, chord.bass, 0.22, 5.2);
       const nf = chord.notes[step % chord.notes.length];
-      playSoftPianoTone(audioCtx, bgmNodes.master, nf, 0.12 + Math.random() * 0.032, tType === "lofi" ? 3.8 : 3.2);
+      playSoftPianoTone(audioCtx, bgmNodes.master, nf, 0.12 + Math.random() * 0.032, 3.2);
       step++;
       if (step >= chord.notes.length) { step = 0; bar++; }
     };
@@ -13743,6 +13868,14 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 21:11",
+    title: "BGM 6종 전면 재제작 (곡마다 완전히 다른 전용 악기 합성 엔진)",
+    items: [
+      "기존 6곡 삭제 후 완전히 다른 음색의 힐링 트랙 6종으로 교체",
+      "🎹 웜 로즈 피아노(FM 일렉피아노), 🪕 요정의 숲 하프(켈틱 하프), 🌌 새벽 구름 패드(느린 아날로그 신스), 🪈 대나무 피리(목관 비브라토), 🌧️ 숲속 여우비(로우패스 빗줄기), 🔥 벽난로 장작(따뜻한 장작소리)"
+    ]
+  },
   {
     dt: "2026-12-30 21:10",
     title: "설정 카드 세로 스크롤 허용 & BGM 버튼 줄바꿈 정돈",
