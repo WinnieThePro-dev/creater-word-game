@@ -12544,11 +12544,11 @@ async function _duelApiRespond(payload) {
       const rows = g.ok ? await g.json() : [];
       if (!rows.length) return null;
       const row = rows[0];
-      const cm = Number(row.challenger_mistakes || 0), ct = Number(row.challenger_total_ms || 0);
-      const om = Number(payload.opponent_mistakes || 0), ot = Number(payload.opponent_total_ms || 0);
+      const cc = Number(row.challenger_correct || 0), ct = Number(row.challenger_total_ms || 0);
+      const oc = Number(payload.opponent_correct || 0), om = Number(payload.opponent_mistakes || 0), ot = Number(payload.opponent_total_ms || 0);
       let winner = "draw";
-      if (om < cm) winner = row.opponent_id;
-      else if (cm < om) winner = row.challenger_id;
+      if (oc > cc) winner = row.opponent_id;
+      else if (cc > oc) winner = row.challenger_id;
       else if (ot < ct) winner = row.opponent_id;
       else if (ct < ot) winner = row.challenger_id;
       const u = await fetch(`${SB_URL}/rest/v1/domain_duels?id=eq.${encodeURIComponent(payload.id)}`, {
@@ -12606,7 +12606,7 @@ async function openDuelInboxModal() {
         <span>${esc(d.challenger_name)} vs ${esc(d.opponent_name)}</span>
         <span>${badge}</span>
       </div>
-      <div>도전자: 실수 ${d.challenger_mistakes} · ${(Number(d.challenger_total_ms)/1000).toFixed(1)}s / 상대: 실수 ${d.opponent_mistakes} · ${(Number(d.opponent_total_ms)/1000).toFixed(1)}s</div>
+      <div>도전자: 정답 ${d.challenger_correct}개 · ${(Number(d.challenger_total_ms)/1000).toFixed(1)}s / 상대: 정답 ${d.opponent_correct}개 · ${(Number(d.opponent_total_ms)/1000).toFixed(1)}s</div>
     </div>`;
   };
 
@@ -12885,7 +12885,7 @@ function renderRealmDuelModal() {
           <span style="color:#FFD08A;font-size:11.5px;">${esc(d.opponentName)}님이 나중에 퀴즈를 풀면 자동 비교됩니다!</span>
         </div>
         <div style="font-size:11px;color:#E6D2B5;margin-bottom:12px;line-height:1.45;">
-          판정 규칙: ① 실수 적은 쪽 승리 · ② 동점이면 더 빨리 푼 쪽 승리<br>
+          판정 규칙: ① 더 많이 맞춘 사람 승리 · ② 동점이면 더 시간 끈 사람 패배<br>
           승리자는 <b>10g</b>을 교환으로 지급하고 진 사람의 생명을 획득!
         </div>
         <button class="px-btn good small" onclick="exitRealmDuel()">Realm으로 돌아가기</button>
@@ -12916,6 +12916,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:44",
+    title: "Realm 결투 승패 판정 공식 확정 (정답 수 우선 → 동점 시 시간 비교)",
+    items: [
+      "① 문제를 더 많이 맞춘 사람이 무조건 승리 (app.py 백엔드 · 웹사이트 REST 양쪽 동일 적용)",
+      "② 정답 수가 같으면 더 시간을 많이 끈(총 소요시간이 긴) 사람이 패배",
+      "결투 완료 카드 및 결투 안내 문구에 정답 개수와 총 소요시간을 명확하게 표시"
+    ]
+  },
   {
     dt: "2026-12-30 17:40",
     title: "Realm 상대 캐릭터 매 프레임 실시간 투영 & 보간 수정",
