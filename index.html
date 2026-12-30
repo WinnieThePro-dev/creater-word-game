@@ -3587,6 +3587,71 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   transform-origin: 50% 95%;
 }
 
+
+@keyframes moveBirdFly {
+  0%   { transform: translateY(-4px) rotate(-4deg) scale(1.03, 0.94); }
+  50%  { transform: translateY(-19px) rotate(4deg) scale(0.96, 1.07); }
+  100% { transform: translateY(-4px) rotate(-4deg) scale(1.03, 0.94); }
+}
+@keyframes moveBirdShadow {
+  0%, 100% { transform: translateX(-50%) scale(0.88); opacity: 0.72; }
+  50%      { transform: translateX(-50%) scale(0.62); opacity: 0.42; }
+}
+@keyframes moveHopBounce {
+  0%   { transform: translateY(0px) scale(1.16, 0.80); }
+  22%  { transform: translateY(-18px) scale(0.88, 1.16); }
+  52%  { transform: translateY(-22px) scale(0.94, 1.08); }
+  80%  { transform: translateY(0px) scale(1.18, 0.78); }
+  100% { transform: translateY(0px) scale(1, 1); }
+}
+@keyframes moveHopShadow {
+  0%, 100% { transform: translateX(-50%) scale(1.08); opacity: 0.95; }
+  50%      { transform: translateX(-50%) scale(0.64); opacity: 0.45; }
+}
+@keyframes moveMammalTrot {
+  0%   { transform: translateY(0px) rotate(-5deg) scale(1.04, 0.95); }
+  25%  { transform: translateY(-7px) rotate(0deg) scale(0.97, 1.04); }
+  50%  { transform: translateY(0px) rotate(5deg) scale(1.04, 0.95); }
+  75%  { transform: translateY(-7px) rotate(0deg) scale(0.97, 1.04); }
+  100% { transform: translateY(0px) rotate(-5deg) scale(1.04, 0.95); }
+}
+@keyframes moveFishSwim {
+  0%   { transform: translateY(-5px) rotate(-7deg) scale(1.06, 0.95); }
+  50%  { transform: translateY(-10px) rotate(7deg) scale(0.94, 1.05); }
+  100% { transform: translateY(-5px) rotate(-7deg) scale(1.06, 0.95); }
+}
+@keyframes moveReptileCrawl {
+  0%   { transform: translateY(0px) rotate(-6deg) scale(1.06, 0.94); }
+  50%  { transform: translateY(-2px) rotate(6deg) scale(1.06, 0.94); }
+  100% { transform: translateY(0px) rotate(-6deg) scale(1.06, 0.94); }
+}
+.domain-creature.moving.anim-bird .domain-creature-dropwrap {
+  animation: moveBirdFly 0.28s ease-in-out infinite;
+  transform-origin: 50% 60%;
+}
+.domain-creature.moving.anim-bird .domain-creature-shadow {
+  animation: moveBirdShadow 0.28s ease-in-out infinite;
+}
+.domain-creature.moving.anim-hop .domain-creature-dropwrap {
+  animation: moveHopBounce 0.42s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+  transform-origin: 50% 92%;
+}
+.domain-creature.moving.anim-hop .domain-creature-shadow {
+  animation: moveHopShadow 0.42s ease-in-out infinite;
+}
+.domain-creature.moving.anim-walk .domain-creature-dropwrap {
+  animation: moveMammalTrot 0.26s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.domain-creature.moving.anim-swim .domain-creature-dropwrap {
+  animation: moveFishSwim 0.46s ease-in-out infinite;
+  transform-origin: 50% 65%;
+}
+.domain-creature.moving.anim-crawl .domain-creature-dropwrap {
+  animation: moveReptileCrawl 0.24s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
 </style>
 </head>
 <body>
@@ -10790,7 +10855,7 @@ function renderDomainRemoteCreatures() {
     const ownerLabel = c._ownerName ? `${c._ownerName} · ` : "";
     const facing = row.facing === 1 ? "scaleX(-1)" : "scaleX(1)";
     const isSel = window.domainSelectedRemoteId === rid;
-    return `<div class="domain-creature ${isSel ? "selected" : ""}" data-remote-id="${rid}" data-wx="${Number(row.x || 2200).toFixed(1)}" data-wy="${Number(row.y || 2200).toFixed(1)}" style="pointer-events:auto;">
+    return `<div class="domain-creature ${isSel ? "selected" : ""} ${getCreatureMoveAnimClass(c)}" data-anim="${getCreatureMoveAnimClass(c)}" data-remote-id="${rid}" data-wx="${Number(row.x || 2200).toFixed(1)}" data-wy="${Number(row.y || 2200).toFixed(1)}" style="pointer-events:auto;">
       <div class="domain-creature-shadow"></div>
       <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58, { noBowl: true })}</div>
       <div class="domain-creature-tag" style="background:#2A4B5C;border-color:#88D6F0;color:#E8FAFF;">${esc(ownerLabel + (c.name || "생명"))}</div>
@@ -10843,7 +10908,7 @@ function renderDomainCreatures() {
     const _ck = getDomainCreatureKey(c); const isSel = domainSelectedId === _ck;
     const facing = r.facingRight ? "scaleX(-1)" : "scaleX(1)";
     const isDropping = r._dropAt && (Date.now() - r._dropAt < 820);
-    return `<div class="domain-creature ${isSel ? "selected" : ""} ${isDropping ? "dropping" : ""}" data-did="${esc(_ck)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
+    return `<div class="domain-creature ${isSel ? "selected" : ""} ${isDropping ? "dropping" : ""} ${getCreatureMoveAnimClass(c)}" data-anim="${getCreatureMoveAnimClass(c)}" data-did="${esc(_ck)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
       <div class="domain-creature-shadow"></div>
       ${isDropping ? `<div class="realm-pour-bowl"><svg width="48" height="32" viewBox="0 0 48 32" style="overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,0.28));"><path d="M4 11 C4 23 13 28 24 28 C35 28 44 23 44 11 Z" fill="#8E5B32" stroke="#3A2210" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="24" cy="11" rx="20" ry="6" fill="#C99660" stroke="#3A2210" stroke-width="2"/><ellipse cx="24" cy="11" rx="15" ry="3.6" fill="#5D391D"/></svg></div>` : ""}
       <div class="domain-creature-dropwrap">
@@ -10966,12 +11031,16 @@ function startDomainLoop() {
       let dirty = false;
       domainState.released.forEach(r => {
         const el = document.querySelector(`.domain-creature[data-did="${CSS.escape(r.id)}"]`);
+        let isMovingNow = false;
+        let isJoyControlled = false;
         if (r.id === domainSelectedId) {
           if (domainJoyVec.active && (Math.abs(domainJoyVec.x) > 0.04 || Math.abs(domainJoyVec.y) > 0.04)) {
             const speed = 210;
             r.x = Math.max(90, Math.min(DOMAIN_SIZE - 90, r.x + domainJoyVec.x * speed * dt));
             r.y = Math.max(90, Math.min(DOMAIN_SIZE - 90, r.y + domainJoyVec.y * speed * dt));
             if (Math.abs(domainJoyVec.x) > 0.08) r.facingRight = domainJoyVec.x > 0;
+            isMovingNow = true;
+            isJoyControlled = true;
             dirty = true;
           }
         } else {
@@ -10997,6 +11066,7 @@ function startDomainLoop() {
               r.x += (dx / dist) * wanderSpeed * dt;
               r.y += (dy / dist) * wanderSpeed * dt;
               if (Math.abs(dx) > 0.25) r.facingRight = dx > 0;
+              isMovingNow = true;
             }
           }
         }
@@ -11006,6 +11076,18 @@ function startDomainLoop() {
           el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
           el.style.zIndex = String(Math.max(1, (p.sy | 0)));
           applyCreatureHeadingTransform(el, !!r.facingRight);
+          if (isMovingNow) {
+            if (!el.classList.contains("moving")) el.classList.add("moving");
+            const aCls = el.getAttribute("data-anim") || "anim-hop";
+            const cadence = aCls === "anim-bird" ? 270 : (aCls === "anim-walk" ? 230 : (aCls === "anim-hop" ? 410 : (aCls === "anim-swim" ? 360 : 250)));
+            if (!r._lastSfxAt || now - r._lastSfxAt >= cadence) {
+              r._lastSfxAt = now;
+              if (isJoyControlled) playCreatureMoveSfx(aCls, 0.90);
+              else if (domainCam.scale > 0.42) playCreatureMoveSfx(aCls, 0.22);
+            }
+          } else if (el.classList.contains("moving")) {
+            el.classList.remove("moving");
+          }
         }
       });
       if (dirty) {
@@ -11698,7 +11780,116 @@ function syncDomainScreenOverlay(force) {
 }
 
 
+
+function getCreatureMoveAnimClass(c) {
+  const tc = (c && c.taxonClass) || "";
+  if (tc.includes("조류")) return "anim-bird";
+  if (tc.includes("양서류") || !tc) return "anim-hop";
+  if (tc.includes("포유류")) return "anim-walk";
+  if (tc.includes("어류")) return "anim-swim";
+  if (tc.includes("파충류")) return "anim-crawl";
+  return "anim-hop";
+}
+
+function playCreatureMoveSfx(animClass, volScale) {
+  if (!settings || !settings.sfx) return;
+  try {
+    ensureAudioCtx();
+    if (!audioCtx || audioCtx.state !== "running") return;
+    const now = audioCtx.currentTime;
+    const v = Math.max(0.02, Math.min(1, volScale == null ? 0.85 : volScale));
+
+    if (animClass === "anim-bird") {
+      // Soft airy feather wing-flap whoosh
+      const len = Math.floor(audioCtx.sampleRate * 0.11);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(520, now);
+      bp.frequency.exponentialRampToValueAtTime(190, now + 0.10);
+      bp.Q.value = 1.4;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.14 * v, now + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+      src.start(now); src.stop(now + 0.12);
+    } else if (animClass === "anim-hop") {
+      // Bouncy playful springy hop plop
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(185, now);
+      o.frequency.exponentialRampToValueAtTime(380, now + 0.065);
+      o.frequency.exponentialRampToValueAtTime(155, now + 0.14);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11 * v, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.16);
+    } else if (animClass === "anim-walk") {
+      // Crisp soft grass footstep patter
+      const len = Math.floor(audioCtx.sampleRate * 0.045);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(420, now);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.12 * v, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      src.connect(lp); lp.connect(g); g.connect(audioCtx.destination);
+      src.start(now); src.stop(now + 0.05);
+    } else if (animClass === "anim-swim") {
+      // Soft bubbly water swish
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(280, now);
+      o.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.075 * v, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.11);
+    } else {
+      // Light dry grass rustle-scurry (reptile)
+      const len = Math.floor(audioCtx.sampleRate * 0.06);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(1600, now);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.05 * v, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
+      src.start(now); src.stop(now + 0.065);
+    }
+  } catch (e) {}
+}
+
+
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:26",
+    title: "Realms 종족별 이동 애니메이션 & 맞춤 효과음(SFX) 추가",
+    items: [
+      "조류(비행 퍼덕임+그림자 축소), 양서류/슬라임(폴짝폴짝 점프), 포유류(달리기 스텝), 어류(물결 유영), 파충류(좌우 기어감) 이동 애니메이션 구현",
+      "종족별 이동 효과음(날개 깃털 푸드득, 탄성 뽕, 잔디 토독토독, 물결 보글, 풀잎 사각사각) Web Audio 합성 및 스텝 주기 동기화",
+      "설정 → 효과음(SFX) 스위치 연동, 조이스틱 조종 시 선명하게 재생"
+    ]
+  },
   {
     dt: "2026-12-30 16:23",
     title: "Realms 초디테일 자연·석재 리뉴얼 & 동그라미/그림자 잘림 수정 (60fps)",
