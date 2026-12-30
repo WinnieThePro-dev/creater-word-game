@@ -2961,6 +2961,45 @@ button.icon-btn[onclick*="openNotebook"] {
   color: #FFF9F7 !important;
 }
 
+
+/* ═══ FRIEND_GREEN_AND_ICON_OVERLAY ═══ */
+
+/* ═══ FRIEND_GREEN_AND_ICON_OVERLAY ═══ */
+/* 1. Friend add / accept buttons -> crisp emerald green capsule! */
+button[onclick*="sendFriendRequest"],
+button[onclick*="respondFriendRequest("][onclick*="accept"],
+button[onclick*="openAddFriend"] {
+  background-image: none !important;
+  background: linear-gradient(178deg, #62CB6D 0%, #3E9F4A 54%, #2B7B35 100%) !important;
+  border: 1.5px solid rgba(226, 255, 228, 0.72) !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(10, 42, 14, 0.65) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 5px 12px rgba(24, 68, 30, 0.34) !important;
+}
+
+/* 2. Show crisp icons RIGHT ON TOP of the circular liquid metal photo buttons! */
+button.icon-btn[onclick*="openCreatorProfile"] svg,
+button.icon-btn[onclick*="openFriendsModal"] svg,
+button.icon-btn[onclick*="openShop"] svg,
+button.icon-btn[onclick*="openNotebook"] svg {
+  display: inline-block !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85)) !important;
+}
+button.icon-btn[onclick*="openCreatorProfile"] svg *,
+button.icon-btn[onclick*="openFriendsModal"] svg *,
+button.icon-btn[onclick*="openShop"] svg *,
+button.icon-btn[onclick*="openNotebook"] svg * {
+  stroke: #FFF6E6 !important;
+}
+
+/* 3. Stronger live stone-wall color tint controlled by applyBgTheme() */
+body::after {
+  background: var(--outer-tint, transparent) !important;
+  opacity: var(--outer-tint-op, 0) !important;
+  mix-blend-mode: color !important;
+}
+
 </style>
 </head>
 <body>
@@ -5244,6 +5283,8 @@ function applyBgTheme() {
   const t = BG_THEMES.find(x => x.id === id) || BG_THEMES[0];
   document.body.setAttribute("data-bg-theme", id);
   document.documentElement.style.backgroundColor = t.color;
+  document.documentElement.style.setProperty("--outer-tint", id === "beige" ? "transparent" : t.color);
+  document.documentElement.style.setProperty("--outer-tint-op", id === "beige" ? "0" : "0.68");
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) {
     meta = document.createElement("meta");
