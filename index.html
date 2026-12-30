@@ -6172,6 +6172,7 @@ function openCreatorProfile() {
     openSetOwnerNameModal(true);
     return;
   }
+  syncOwnerProfileToServer();
   renderCreatorProfileModal();
 }
 
@@ -6211,7 +6212,13 @@ function saveOwnerName(openProfileAfter) {
 
   ownerProfile.name = raw;
   if (raw === "윈") ownerProfile.code = "#0000";
+  _ensureOwnerId();
   saveOwnerProfile();
+  syncOwnerProfileToServer().then(res => {
+    if (res && res.duplicate && err) {
+      err.textContent = res.error || "이미 사용 중인 이름이에요.";
+    }
+  });
   playSfx("correct");
   if (openProfileAfter) renderCreatorProfileModal();
   else closeModal();
@@ -6244,6 +6251,7 @@ function selectCreatorOption(kind, id, price) {
     ownerProfile[kind] = id;
   }
   saveOwnerProfile();
+  syncOwnerProfileToServer();
   renderCreatorProfileModal();
 }
 
@@ -6386,7 +6394,7 @@ function openFriendsModal() {
           </div>
         `}
         <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:10px;">
-          ※ 실제 온라인 친구 검색·동기화는 서버 DB 연결 후 지원됩니다.
+          ※ 이름 전체 또는 숫자 4자리 #코드를 정확히 입력해 검색하세요.
         </div>
       </div>
     </div>
@@ -6412,52 +6420,168 @@ function openAddFriendModal() {
   renderFriendSearchResults();
 }
 
+
+// ── ONLINE SYNC (Direct Supabase REST API for standalone GitHub Pages) ──
+const SB_URL = "https://ocmyfqpuotvihmghpdzf.supabase.co";
+const SB_KEY = "sb_publishable_aGgfrgPRVPd_xGjoovxbuw_tIUgLy9N";
+
+function _sbHeaders(extra) {
+  return Object.assign({
+    "apikey": SB_KEY,
+    "Authorization": "Bearer " + SB_KEY,
+    "Content-Type": "application/json"
+  }, extra || {});
+}
+
+function _ensureOwnerId() {
+  if (!ownerProfile.id) {
+    ownerProfile.id = (ownerProfile.name === "윈" && ownerProfile.code === "#0000")
+      ? "creator_win_0000"
+      : ("p_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8));
+    saveOwnerProfile();
+  }
+  return ownerProfile.id;
+}
+
+async function syncOwnerProfileToServer() {
+  if (!ownerProfile || !ownerProfile.name) return { ok: true };
+  _ensureOwnerId();
+  const payload = {
+    id: ownerProfile.id,
+    name: ownerProfile.name,
+    code: ownerProfile.code,
+    base: ownerProfile.base || "grandpa",
+    skin: ownerProfile.skin || "peach",
+    hair: ownerProfile.hair || "neat",
+    beard: ownerProfile.beard || "none",
+    acc: ownerProfile.acc || "none",
+    words: notebook.length,
+    creatures: creatures.length
+  };
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/profiles`, {
+      method: "POST",
+      headers: _sbHeaders({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+      body: JSON.stringify(payload)
+    });
+    if (res.status === 409) {
+      return { ok: false, duplicate: true, error: "이미 사용 중인 이름 또는 코드예요." };
+    }
+    if (!res.ok) return { ok: false, error: "서버 저장 실패" };
+    return { ok: true, profile: payload };
+  } catch (e) {
+    return { ok: false, offline: true };
+  }
+}
+
+async function searchProfilesOnline(q) {
+  const qCode = q.startsWith("#") ? q.slice(1) : q;
+  const isCode = /^\d{4}$/.test(qCode);
+  const query = isCode
+    ? `code=eq.${encodeURIComponent("#" + qCode)}`
+    : `name=eq.${encodeURIComponent(q)}`;
+  const res = await fetch(`${SB_URL}/rest/v1/profiles?${query}&select=id,name,code,base,skin,hair,beard,acc,words,creatures&limit=5`, {
+    headers: _sbHeaders()
+  });
+  if (!res.ok) return [];
+  const rows = await res.json().catch(() => []);
+  return Array.isArray(rows) ? rows : [];
+}
+
+let _friendSearchSeq = 0;
+let _lastSearchProfiles = [];
 function renderFriendSearchResults() {
   const input = document.getElementById("friendSearchInput");
   const wrap = document.getElementById("friendSearchResults");
   if (!wrap) return;
   const q = ((input && input.value) || "").trim();
   if (!q) {
-    wrap.innerHTML = `<div style="text-align:center;padding:18px 8px;font-size:12px;color:var(--muted);line-height:1.5;">친구의 이름 또는 <strong>#코드</strong>를 입력해 검색해 주세요.</div>`;
+    wrap.innerHTML = `<div style="text-align:center;padding:18px 8px;font-size:12px;color:var(--muted);line-height:1.5;">친구의 이름 또는 <strong>#코드</strong>(숫자 4자리)를 정확히 입력해 주세요.</div>`;
     return;
   }
 
-  const ql = q.toLowerCase();
-  const qCode = ql.replace(/^#/, "");
-  const rows = [];
+  const qCode = q.startsWith("#") ? q.slice(1) : q;
+  const isCode = /^\d{4}$/.test(qCode);
+  const seq = ++_friendSearchSeq;
+  wrap.innerHTML = `<div style="text-align:center;padding:14px;font-size:12px;color:var(--muted);">검색 중...</div>`;
 
-  // Allow finding yourself by name or code (#0000 / 0000)
-  if (ownerProfile && ownerProfile.name) {
-    const myName = ownerProfile.name.toLowerCase();
-    const myCode = String(ownerProfile.code || "").toLowerCase();
-    const myCodeBare = myCode.replace(/^#/, "");
-    const exactName = (myName === ql);
-    const exactCode = (/^\d{4}$/.test(qCode) && myCodeBare === qCode);
-    if (exactName || exactCode) {
-      rows.push(`
-        <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#FBF4E6;border:2px solid #8E603A;border-radius:6px;">
-          ${renderCreatorAvatar(ownerProfile, 44)}
-          <div style="flex:1;min-width:0;">
-            <div style="font-size:13px;font-weight:700;">${esc(ownerProfile.name)} <span style="font-size:10px;color:var(--muted);">${esc(ownerProfile.code)}</span></div>
-            <div style="font-size:11px;color:var(--muted);">단어 ${notebook.length} · 생명 ${creatures.length}</div>
-          </div>
-          <span class="px-btn small" style="pointer-events:none;background:#E8D5B7;color:#4A2E1A;">나</span>
-        </div>
-      `);
+  searchProfilesOnline(q).then(remote => {
+    if (seq !== _friendSearchSeq) return;
+    const list = [];
+    const seen = new Set();
+
+    // Include self if exact match (even before first server sync)
+    if (ownerProfile && ownerProfile.name) {
+      const exactSelf = (ownerProfile.name.toLowerCase() === q.toLowerCase())
+        || (isCode && String(ownerProfile.code || "").replace(/^#/, "") === qCode);
+      if (exactSelf) {
+        const selfId = _ensureOwnerId();
+        seen.add(selfId);
+        list.push({
+          id: selfId,
+          name: ownerProfile.name,
+          code: ownerProfile.code,
+          base: ownerProfile.base,
+          skin: ownerProfile.skin,
+          hair: ownerProfile.hair,
+          beard: ownerProfile.beard,
+          acc: ownerProfile.acc,
+          words: notebook.length,
+          creatures: creatures.length,
+          isSelf: true
+        });
+      }
     }
-  }
 
-  if (rows.length > 0) {
-    wrap.innerHTML = rows.join("") + `<div style="font-size:10px;color:var(--muted);text-align:center;margin-top:6px;">다른 실제 플레이어 검색은 온라인 서버 연결 후 지원됩니다.</div>`;
-    return;
-  }
+    (remote || []).forEach(p => {
+      if (!p || !p.id || seen.has(p.id)) return;
+      seen.add(p.id);
+      const isSelf = ownerProfile && (p.id === ownerProfile.id || (p.name === ownerProfile.name && p.code === ownerProfile.code));
+      list.push(Object.assign({}, p, { isSelf }));
+    });
 
-  // No fake/sample users: real online user lookup requires backend DB (e.g., Supabase/Firebase)
-  wrap.innerHTML = `<div style="text-align:center;padding:18px 8px;font-size:12px;color:var(--muted);line-height:1.55;">
-    <strong>“${esc(q)}”</strong> 검색 결과가 없어요.<br>
-    다른 실제 플레이어 검색은 온라인 서버 연결 후 지원됩니다.
-  </div>`;
+    _lastSearchProfiles = list;
+    if (list.length === 0) {
+      wrap.innerHTML = `<div style="text-align:center;padding:18px 8px;font-size:12px;color:var(--muted);line-height:1.55;">
+        <strong>“${esc(q)}”</strong>와 정확히 일치하는 플레이어가 없어요.<br>
+        이름 전체 또는 숫자 4자리를 확인해 주세요.
+      </div>`;
+      return;
+    }
+
+    wrap.innerHTML = list.map((p, idx) => {
+      const added = friendsList.some(f => f.id === p.id || (f.name === p.name && f.code === p.code));
+      return `
+        <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#FBF4E6;border:2px solid #8E603A;border-radius:6px;">
+          ${renderCreatorAvatar(p, 44)}
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:13px;font-weight:700;">${esc(p.name)} <span style="font-size:10px;color:var(--muted);">${esc(p.code)}</span></div>
+            <div style="font-size:11px;color:var(--muted);">단어 ${p.words || 0} · 생명 ${p.creatures || 0}</div>
+          </div>
+          ${p.isSelf
+            ? `<span class="px-btn small" style="pointer-events:none;background:#E8D5B7;color:#4A2E1A;">나</span>`
+            : `<button class="px-btn small ${added ? "" : "good"}" ${added ? "disabled" : ""} onclick="addFriendByIdx(${idx})">${added ? "추가됨" : "추가"}</button>`
+          }
+        </div>
+      `;
+    }).join("");
+  }).catch(() => {
+    if (seq !== _friendSearchSeq) return;
+    wrap.innerHTML = `<div style="text-align:center;padding:16px;font-size:12px;color:#C0392B;">검색 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.</div>`;
+  });
 }
+
+function addFriendByIdx(idx) {
+  const target = _lastSearchProfiles[idx];
+  if (!target || target.isSelf) return;
+  if (!friendsList.some(f => f.id === target.id)) {
+    friendsList.push(target);
+    saveFriendsList();
+    playSfx("level");
+  }
+  renderFriendSearchResults();
+}
+
 
 function addFriend(target) {
   if (!target || !target.id) return;
