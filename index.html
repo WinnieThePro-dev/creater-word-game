@@ -6421,10 +6421,39 @@ function renderFriendSearchResults() {
     wrap.innerHTML = `<div style="text-align:center;padding:18px 8px;font-size:12px;color:var(--muted);line-height:1.5;">친구의 이름 또는 <strong>#코드</strong>를 입력해 검색해 주세요.</div>`;
     return;
   }
+
+  const ql = q.toLowerCase();
+  const qCode = ql.replace(/^#/, "");
+  const rows = [];
+
+  // Allow finding yourself by name or code (#0000 / 0000)
+  if (ownerProfile && ownerProfile.name) {
+    const myName = ownerProfile.name.toLowerCase();
+    const myCode = String(ownerProfile.code || "").toLowerCase();
+    const myCodeBare = myCode.replace(/^#/, "");
+    if (myName.includes(ql) || (qCode && myCodeBare.includes(qCode))) {
+      rows.push(`
+        <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#FBF4E6;border:2px solid #8E603A;border-radius:6px;">
+          ${renderCreatorAvatar(ownerProfile, 44)}
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:13px;font-weight:700;">${esc(ownerProfile.name)} <span style="font-size:10px;color:var(--muted);">${esc(ownerProfile.code)}</span></div>
+            <div style="font-size:11px;color:var(--muted);">단어 ${notebook.length} · 생명 ${creatures.length}</div>
+          </div>
+          <span class="px-btn small" style="pointer-events:none;background:#E8D5B7;color:#4A2E1A;">나</span>
+        </div>
+      `);
+    }
+  }
+
+  if (rows.length > 0) {
+    wrap.innerHTML = rows.join("") + `<div style="font-size:10px;color:var(--muted);text-align:center;margin-top:6px;">다른 실제 플레이어 검색은 온라인 서버 연결 후 지원됩니다.</div>`;
+    return;
+  }
+
   // No fake/sample users: real online user lookup requires backend DB (e.g., Supabase/Firebase)
   wrap.innerHTML = `<div style="text-align:center;padding:18px 8px;font-size:12px;color:var(--muted);line-height:1.55;">
     <strong>“${esc(q)}”</strong> 검색 결과가 없어요.<br>
-    실제 플레이어 검색은 온라인 서버 연결 후 지원됩니다.
+    다른 실제 플레이어 검색은 온라인 서버 연결 후 지원됩니다.
   </div>`;
 }
 
