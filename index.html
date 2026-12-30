@@ -1443,8 +1443,32 @@ const BGM_TRACKS = [
   }
 ];
 
+let _silentAudioUnlocked = false;
+function forcePlaybackAudioSession() {
+  try {
+    // iOS 17+ Safari / WebKit: route Web Audio through media (playback) channel so it plays even on silent switch
+    if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+      navigator.audioSession.type = "playback";
+    }
+  } catch (e) {}
+  if (!_silentAudioUnlocked) {
+    try {
+      const a = new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA");
+      a.setAttribute("playsinline", "");
+      a.volume = 0.01;
+      const p = a.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => { _silentAudioUnlocked = true; }).catch(() => {});
+      } else {
+        _silentAudioUnlocked = true;
+      }
+    } catch (e) {}
+  }
+}
+
 function ensureAudioCtx() {
   try {
+    forcePlaybackAudioSession();
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     if (!audioCtx) audioCtx = new AC();
