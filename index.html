@@ -11454,13 +11454,28 @@ function _renderDomainInviteModalHtml() {
     ...(domainMembersOnline || []).map(m => m.member_id)
   ]);
 
-  // Build unique member list (host + invited/accepted members)
+  // Build unique member list (actual host + invited/accepted members)
+  const _isVisiting = !!(domainActiveOwnerId && domainActiveOwnerId !== myId);
   const memberRows = [];
-  if (me) {
-    memberRows.push({ id: myId, name: me.name || "나", code: me.code || "", role: "owner", profile: me });
+  if (_isVisiting) {
+    const _hostFriend = (friendsList || []).find(x => x.id === domainActiveOwnerId);
+    memberRows.push({
+      id: domainActiveOwnerId,
+      name: (_hostFriend && _hostFriend.name) || domainActiveOwnerName || "Realm 주인",
+      code: (_hostFriend && _hostFriend.code) || "",
+      role: "owner",
+      profile: _hostFriend || null
+    });
+    if (me) {
+      memberRows.push({ id: myId, name: me.name || "나", code: me.code || "", role: "guest", profile: me });
+    }
+  } else {
+    if (me) {
+      memberRows.push({ id: myId, name: me.name || "나", code: me.code || "", role: "owner", profile: me });
+    }
   }
   memberIds.forEach(fid => {
-    if (!fid || fid === myId) return;
+    if (!fid || fid === myId || fid === domainActiveOwnerId) return;
     const f = (friendsList || []).find(x => x.id === fid);
     const om = (domainMembersOnline || []).find(x => x.member_id === fid);
     memberRows.push({
@@ -11481,15 +11496,15 @@ function _renderDomainInviteModalHtml() {
         <div style="flex:0 0 auto;">${m.profile ? renderCreatorAvatar(m.profile, 38) : `<div style="width:38px;height:38px;border-radius:50%;background:#C9A984;display:flex;align-items:center;justify-content:center;font-weight:800;color:#2B1D12;">${esc((m.name || "?").slice(0, 1))}</div>`}</div>
         <div style="flex:1;min-width:0;">
           <div style="font-size:12.5px;font-weight:800;color:#000000 !important;">${esc(m.name)} <span style="font-size:10.5px;color:#4D3A2A;">${esc(m.code)}</span></div>
-          <div style="font-size:10px;color:#5A4430;">${m.role === "owner" ? "영지 주인" : "참여 가능 멤버"}</div>
+          <div style="font-size:10px;color:#5A4430;">${m.role === "owner" ? "Realm 주인" : "참여 가능 멤버"}</div>
         </div>
         <span style="padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:${m.role === "owner" ? "#FFE49E" : "#D6EFE0"};color:${m.role === "owner" ? "#5E3B08" : "#1B5E34"};">${m.role === "owner" ? "주인" : "멤버"}</span>
       </div>`).join("")}
     ${((domainMyMemberships || []).filter(m => m.owner_id !== myId).length > 0 || (domainActiveOwnerId && domainActiveOwnerId !== myId)) ? `
       <div style="font-size:12px;font-weight:800;color:#A8E4F8 !important;margin:10px 0 4px;">참여 중인 다른 Realm</div>
       ${(domainActiveOwnerId && domainActiveOwnerId !== myId) ? `
-        <button class="px-btn primary small wide" style="margin-bottom:6px;" onclick="visitDomainOwner('${esc(myId)}','My Realm')">Realms 돌아가기</button>` : ""}
-      ${(domainMyMemberships || []).filter(m => m.owner_id !== myId).map(m => {
+        <button class="px-btn primary small wide" style="margin-bottom:6px;" onclick="closeModal();openRealmsHubModal();">Realms 허브로 돌아가기</button>` : ""}
+      ${(domainMyMemberships || []).filter(m => m.owner_id !== myId && m.owner_id !== domainActiveOwnerId).map(m => {
         const f = (friendsList || []).find(x => x.id === m.owner_id);
         const label = f ? f.name : (m.owner_id.slice(0, 6) + "님");
         return `<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#EBF6FA;border:1.5px solid #5AA3BD;border-radius:12px;">
@@ -12744,6 +12759,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:17",
+    title: "Realm 멤버 주인 표시 오류 & Realms 돌아가기 버튼 수정",
+    items: [
+      "친구 Realm에 방문 중일 때 본인(방문자)이 '주인'으로 표시되던 버그 수정 — 실제 호스트(예: 윈)가 'Realm 주인'으로, 방문자(예: 위니)는 '멤버'로 정확히 표시",
+      "'참여 중인 다른 Realm' 목록에서 현재 입장해 있는 Realm 중복 표시 제거",
+      "'Realms 돌아가기' 버튼이 잠긴 내 Realm 화면 대신 Realms 허브 목록으로 바로 이동하도록 수정"
+    ]
+  },
   {
     dt: "2026-12-30 17:14",
     title: "Realm 원격 캐릭터 터치 100% 보장 & 실시간 뽕뽕 이동 수정",
