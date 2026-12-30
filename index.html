@@ -3551,6 +3551,34 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   will-change: transform;
 }
 
+
+@keyframes realmPourBowlAnim {
+  0%   { opacity: 0; transform: translate(-50%, -12px) rotate(-18deg) scale(0.86); }
+  18%  { opacity: 1; transform: translate(-50%, 0px) rotate(-52deg) scale(1); }
+  68%  { opacity: 1; transform: translate(-50%, 2px) rotate(-58deg) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -16px) rotate(-32deg) scale(0.82); }
+}
+@keyframes realmDropBounce {
+  0%   { opacity: 0; transform: translateY(-76px) scale(0.68, 1.18); }
+  20%  { opacity: 1; transform: translateY(-54px) scale(0.88, 1.14); }
+  52%  { transform: translateY(0px) scale(1.24, 0.74); }
+  68%  { transform: translateY(-18px) scale(0.92, 1.10); }
+  84%  { transform: translateY(0px) scale(1.08, 0.93); }
+  100% { opacity: 1; transform: translateY(0px) scale(1, 1); }
+}
+.realm-pour-bowl {
+  position: absolute;
+  left: 50%;
+  top: -36px;
+  pointer-events: none;
+  z-index: 6;
+  animation: realmPourBowlAnim 0.78s cubic-bezier(0.22, 0.85, 0.3, 1) forwards;
+}
+.domain-creature.dropping .domain-creature-dropwrap {
+  animation: realmDropBounce 0.68s cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+  transform-origin: 50% 95%;
+}
+
 </style>
 </head>
 <body>
@@ -10606,7 +10634,7 @@ function renderDomainRemoteCreatures() {
     const isSel = window.domainSelectedRemoteId === rid;
     return `<div class="domain-creature ${isSel ? "selected" : ""}" data-remote-id="${rid}" data-wx="${Number(row.x || 2200).toFixed(1)}" data-wy="${Number(row.y || 2200).toFixed(1)}" style="pointer-events:auto;">
       <div class="domain-creature-shadow"></div>
-      <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58)}</div>
+      <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58, { noBowl: true })}</div>
       <div class="domain-creature-tag" style="background:#2A4B5C;border-color:#88D6F0;color:#E8FAFF;">${esc(ownerLabel + (c.name || "생명"))}</div>
     </div>`;
   }).join("");
@@ -10656,9 +10684,13 @@ function renderDomainCreatures() {
     if (!c) return "";
     const _ck = getDomainCreatureKey(c); const isSel = domainSelectedId === _ck;
     const facing = r.facingRight ? "scaleX(-1)" : "scaleX(1)";
-    return `<div class="domain-creature ${isSel ? "selected" : ""}" data-did="${esc(_ck)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
+    const isDropping = r._dropAt && (Date.now() - r._dropAt < 820);
+    return `<div class="domain-creature ${isSel ? "selected" : ""} ${isDropping ? "dropping" : ""}" data-did="${esc(_ck)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
       <div class="domain-creature-shadow"></div>
-      <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58)}</div>
+      ${isDropping ? `<div class="realm-pour-bowl">${<svg width="48" height="32" viewBox="0 0 48 32" style="overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,0.28));"><path d="M4 11 C4 23 13 28 24 28 C35 28 44 23 44 11 Z" fill="#8E5B32" stroke="#3A2210" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="24" cy="11" rx="20" ry="6" fill="#C99660" stroke="#3A2210" stroke-width="2"/><ellipse cx="24" cy="11" rx="15" ry="3.6" fill="#5D391D"/></svg>}</div>` : ""}
+      <div class="domain-creature-dropwrap">
+        <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58, { noBowl: true })}</div>
+      </div>
       <div class="domain-creature-tag">${esc(c.name)}</div>
     </div>`;
   }).join("");
@@ -10996,7 +11028,8 @@ function releaseCreatureToDomain(id) {
   playSfx("correct");
   renderDomainCreatures();
   updateDomainBowlBadge();
-  openDomainBowlModal();
+  if (typeof playSatisfyingPop === "function") playSatisfyingPop();
+  closeModal();
 }
 
 function recallCreatureFromDomain(id) {
@@ -11012,7 +11045,8 @@ function recallCreatureFromDomain(id) {
   playSfx("tap");
   renderDomainCreatures();
   updateDomainBowlBadge();
-  openDomainBowlModal();
+  if (typeof playSatisfyingPop === "function") playSatisfyingPop();
+  closeModal();
 }
 
 function updateDomainBowlBadge() {
@@ -11469,6 +11503,14 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:00",
+    title: "Realm 생명 나무 그릇 제거 & 그릇에서 떨어지는 소환 애니메이션 추가",
+    items: [
+      "Realm 내 모든 생명체(내 생명·친구 생명)에서 하단 나무 그릇(바구니)을 제거해 땅 위에서 자연스럽게 활동하도록 변경",
+      "생명체를 풀어놓을 때 기울어진 나무 그릇이 나타나고 생명체가 떨어지며 통통 튀어 착지하는 애니메이션과 뽁 사운드 추가"
+    ]
+  },
   {
     dt: "2026-12-30 15:58",
     title: "확대/축소 시 캐릭터 서 있는 위치가 밀리던 버그 수정",
