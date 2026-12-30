@@ -2421,14 +2421,24 @@ function spawnDustFlyFx(amount, prevVal, nextVal) {
   }, 930);
 }
 
+function syncAllDustDisplays() {
+  const latest = Number(readJSON(LS.dust, magicDust));
+  if (!Number.isNaN(latest)) magicDust = latest;
+  document.querySelectorAll("#dustCount, .dust-pill .en-num").forEach(el => { el.textContent = String(magicDust); });
+  const pd = document.getElementById("profileDustVal");
+  if (pd) pd.textContent = `가루 ${magicDust}g`;
+}
+
 function addDust(amount) {
   const prev = magicDust;
   magicDust = Math.max(0, magicDust + amount);
   writeJSON(LS.dust, magicDust);
+  // Immediately update every visible dust badge so header/title/profile never lag behind
+  document.querySelectorAll("#dustCount, .dust-pill .en-num").forEach(el => { el.textContent = String(magicDust); });
+  const pd = document.getElementById("profileDustVal");
+  if (pd) pd.textContent = `가루 ${magicDust}g`;
   if (amount > 0) {
     spawnDustFlyFx(amount, prev, magicDust);
-  } else {
-    document.querySelectorAll("#dustCount, .dust-pill .en-num").forEach(el => { el.textContent = String(magicDust); });
   }
 }
 let creatures = [];
@@ -3415,6 +3425,113 @@ function buildReviewQuizQuestions(c) {
 // ──────────────────────────────────────────────────────────────
 // APPEARANCE CHOICE GENERATOR (3 distinct options)
 // ──────────────────────────────────────────────────────────────
+
+// ── ORDER-SPECIFIC 5 EXTRA TRAITS & FAMILY (과) AWAKENING ──
+const ORDER_TRAITS_BY_CLASS = {
+  bird: [
+    { id: "wingColor", label: "날개색" },
+    { id: "legColor", label: "다리색" },
+    { id: "beakColor", label: "부리색" },
+    { id: "tailFeather", label: "꼬리깃" },
+    { id: "voiceTone", label: "울음소리" }
+  ],
+  fish: [
+    { id: "finColor", label: "지느러미색" },
+    { id: "scaleColor", label: "비늘색" },
+    { id: "tailFin", label: "꼬리지느러미" },
+    { id: "gillGlow", label: "아가미빛" },
+    { id: "wavePattern", label: "물결무늬" }
+  ],
+  amphibian: [
+    { id: "backPattern", label: "등무늬" },
+    { id: "bellyColor", label: "배색깔" },
+    { id: "webColor", label: "물갈퀴색" },
+    { id: "skinSheen", label: "피부광택" },
+    { id: "eyelidColor", label: "눈꺼풀색" }
+  ],
+  mammal: [
+    { id: "furColor", label: "털색" },
+    { id: "pawColor", label: "발바닥색" },
+    { id: "earShape", label: "귀모양" },
+    { id: "tailShape", label: "꼬리모양" },
+    { id: "whiskerLen", label: "수염길이" }
+  ],
+  reptile: [
+    { id: "scaleColor", label: "비늘색" },
+    { id: "shellPattern", label: "등갑무늬" },
+    { id: "clawColor", label: "발톱색" },
+    { id: "tongueColor", label: "혀색깔" },
+    { id: "bellyPlate", label: "배껍질" }
+  ]
+};
+
+const FAMILY_POOL_BY_CLASS = {
+  bird: ["참새과", "올빼미과", "매과", "까마귀과", "펭귄과", "오리과"],
+  fish: ["잉어과", "연어과", "농어과", "백상아리과", "해마과", "복어과"],
+  amphibian: ["개구리과", "도롱뇽과", "청개구리과", "두꺼비과", "영원과"],
+  mammal: ["고양이과", "개과", "토끼과", "곰과", "다람쥐과", "고래과"],
+  reptile: ["도마뱀과", "남생이과", "카멜레온과", "비단뱀과", "악어과"]
+};
+
+function getOrderTraitCount(c) {
+  if (!c || !c.taxonOrder || !c.orderTraits) return 0;
+  const defs = ORDER_TRAITS_BY_CLASS[c.taxonClass] || [];
+  return defs.filter(d => !!c.orderTraits[d.id]).length;
+}
+
+function onAwakenFamilyButton() {
+  const c = getActiveCreature();
+  if (!c || !c.taxonOrder || c.taxonFamily) return;
+  const cnt = getOrderTraitCount(c);
+  if (cnt < 3) {
+    playSfx("wrong");
+    const root = document.getElementById("modalRoot");
+    root.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+        <div class="px-box modal-card" style="text-align:center;">
+          <h3 style="margin:0 0 8px;">아직 과(Family) 각성 전이에요</h3>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 12px;">
+            새로운 고유 특성 <strong>3개 이상</strong>을 새겨야 과(Family)로 각성할 수 있어요!
+          </p>
+          <button class="px-btn primary wide" onclick="closeModal()">확인</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  playSfx("level");
+  const pool = (FAMILY_POOL_BY_CLASS[c.taxonClass] || ["고대과", "별빛과", "숲속과"]).slice();
+  pool.sort(() => Math.random() - 0.5);
+  const picks = pool.slice(0, 3);
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="px-box modal-card" style="text-align:center;">
+        <h3 style="margin:0 0 6px;">✦ 과(Family) 각성</h3>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">
+          ${esc(c.taxonOrder)}의 혈통을 이어갈 <strong>과(Family)</strong>를 골라 주세요!
+        </p>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          ${picks.map(f => `<button class="px-btn magic wide" onclick="chooseTaxonFamily('${esc(f)}')">${esc(f)}</button>`).join("")}
+        </div>
+        <button class="px-btn small" style="margin-top:8px;" onclick="closeModal()">나중에</button>
+      </div>
+    </div>
+  `;
+}
+
+function chooseTaxonFamily(famName) {
+  const c = getActiveCreature();
+  if (!c) return;
+  c.taxonFamily = famName;
+  saveCreature(c);
+  addDust(150);
+  playSfx("level");
+  closeModal();
+  showTtsFallbackToastSafe(`✦ ${c.name}이(가) ${famName}(으)로 각성했어요! (+150g)`, 5000);
+  render();
+}
+
 function generateTraitChoices(c) {
   const missing = [];
   if (!c.personality) missing.push("personality");
@@ -3424,9 +3541,13 @@ function generateTraitChoices(c) {
   if (!c.noseStyle) missing.push("noseStyle");
   if (!c.mouthStyle) missing.push("mouthStyle");
 
+  // Order-specific 5 extra traits unlock right after taxonOrder is chosen!
+  const orderDefs = (c.taxonOrder && ORDER_TRAITS_BY_CLASS[c.taxonClass]) ? ORDER_TRAITS_BY_CLASS[c.taxonClass] : [];
+  const missingOrder = orderDefs.filter(d => !(c.orderTraits && c.orderTraits[d.id])).map(d => "order:" + d.id + ":" + d.label);
+
   // skinColor is unlocked ONLY after taxonOrder is decided!
   const unlockedAll = (c.taxonOrder ? CORE_TRAITS.map(t => t.id).concat(["skinColor"]) : CORE_TRAITS.map(t => t.id)).filter(t => t !== "eyeColor" || !!c.eyeStyle);
-  const poolTraits = missing.length > 0 ? missing : unlockedAll;
+  const poolTraits = missing.length > 0 ? missing : (missingOrder.length > 0 ? missingOrder : unlockedAll);
   const picks = [];
   const usedKey = new Set();
 
@@ -3434,6 +3555,16 @@ function generateTraitChoices(c) {
   while (picks.length < 3 && guard < 120) {
     guard++;
     const traitId = poolTraits[Math.floor(Math.random() * poolTraits.length)];
+    if (traitId.startsWith("order:")) {
+      const parts = traitId.split(":");
+      const oid = parts[1], olabel = parts[2];
+      const col = ALL_COLORS[Math.floor(Math.random() * ALL_COLORS.length)];
+      const k = `ord:${oid}:${col.id}`;
+      if (usedKey.has(k)) continue;
+      usedKey.add(k);
+      picks.push({ traitId: "orderTrait", orderTraitId: oid, orderTraitLabel: olabel, value: col.name, label: `${olabel} · ${col.name}`, hex: col.hex });
+      continue;
+    }
     if (traitId === "personality") {
       const p = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
       const k = `pers:${p.id}`;
@@ -3734,7 +3865,7 @@ function renderTitle() {
       <div class="title-menu">
         ${hasRoom
           ? `<button class="px-btn primary wide" onclick="enterMyRoom()">${esc(roomName)}으로</button>`
-          : `<button class="px-btn primary wide" onclick="startNewRoomFlow()">새 방 만들기</button>`
+          : `<button class="px-btn primary wide" onclick="startNewRoomFlow()">시작하기</button>`
         }
         <button class="px-btn good wide" onclick="openYard()">
           내 마당으로
@@ -3748,7 +3879,7 @@ function renderTitle() {
       <div class="title-badge-row">
         ${hasRoom
           ? `<span>현재 레벨: <strong>${TIER_LABELS[profile.level]}</strong></span>`
-          : `<span>처음 오셨나요? “새 방 만들기”를 눌러 시작해 보세요.</span>`
+          : `<span>처음 오셨나요? “시작하기”를 눌러 시작해 보세요.</span>`
         }
       </div>
     </section>
@@ -4589,10 +4720,9 @@ function renderDetail() {
             </button>
           `).join("")}
         </div>
-        <div class="reroll-bar">
-          <span style="font-size:11px;color:var(--muted);">외형 다시 돌리기</span>
-          <button class="px-btn small" ${traitRerollsLeft <= 0 ? "disabled" : ""} onclick="rerollTraitChoices()">
-            돌리기 (${traitRerollsLeft}/3)
+        <div class="reroll-bar" style="margin-top:10px;padding-top:10px;border-top:2px dashed #C7B293;display:flex;justify-content:center;">
+          <button class="px-btn magic wide" style="min-height:44px;font-size:13px;font-weight:800;${traitRerollsLeft <= 0 ? "opacity:0.45;" : ""}" ${traitRerollsLeft <= 0 ? "disabled" : ""} onclick="rerollTraitChoices()">
+            🎲 다른 특성 랜덤 돌리기 (남은 ${traitRerollsLeft}/3회)
           </button>
         </div>
       </div>
@@ -4607,6 +4737,11 @@ function renderDetail() {
         ${!c.taxonClass ? `
           <button class="px-btn magic wide" style="margin-top:8px;min-height:48px;font-size:14px;${coreCnt >= 3 ? "" : "opacity:0.68;"}" onclick="onAwaken1Button()">
             생명의 형상 깨우기
+          </button>
+        ` : ""}
+        ${(c.taxonOrder && !c.taxonFamily) ? `
+          <button class="px-btn magic wide" style="margin-top:8px;min-height:48px;font-size:14px;${getOrderTraitCount(c) >= 3 ? "" : "opacity:0.68;"}" onclick="onAwakenFamilyButton()">
+            과(Family) 각성하기
           </button>
         ` : ""}
       </div>
@@ -4633,6 +4768,10 @@ function renderDetail() {
         <div class="trait-cell ${c.eyeColor ? "done" : ""}"><span class="tl">눈색</span><span class="tv">${esc(eyeColorName)}</span></div>
         <div class="trait-cell ${c.noseStyle ? "done" : ""}"><span class="tl">코</span><span class="tv">${esc(noseName)}</span></div>
         <div class="trait-cell ${c.mouthStyle ? "done" : ""}"><span class="tl">입</span><span class="tv">${esc(mouthName)}</span></div>
+        ${(c.taxonOrder && ORDER_TRAITS_BY_CLASS[c.taxonClass]) ? ORDER_TRAITS_BY_CLASS[c.taxonClass].map(d => {
+          const v = c.orderTraits && c.orderTraits[d.id];
+          return `<div class="trait-cell ${v ? "done" : ""}"><span class="tl">${esc(d.label)}</span><span class="tv">${esc(v || "미정")}</span></div>`;
+        }).join("") : ""}
       </div>
     </div>
     ${bodyPanel}
@@ -4678,6 +4817,38 @@ function pickSecretWord(idx) {
 }
 
 // ── MAGIC LAB: 5 Categories × 3 Tough Questions + Final 5Q Exam ──
+
+let _wordAudioEl = null;
+function speakWordAudio(word) {
+  if (!word) return;
+  try {
+    if (navigator.audioSession) {
+      try { navigator.audioSession.type = "playback"; } catch (e) {}
+    }
+    if (_wordAudioEl) { try { _wordAudioEl.pause(); } catch (e) {} }
+    const url = "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(word) + "&type=2";
+    _wordAudioEl = new Audio(url);
+    _wordAudioEl.volume = 1.0;
+    const p = _wordAudioEl.play();
+    if (p && p.catch) {
+      p.catch(() => {
+        // Fallback to Web Speech API if remote audio is blocked (e.g. offline mini-app sandbox)
+        try {
+          if (window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(word);
+            u.lang = "en-US";
+            u.rate = 0.92;
+            window.speechSynthesis.speak(u);
+          } else {
+            showTtsFallbackToastSafe("이 환경에서는 발음 오디오 재생이 제한되어 있어요.", 3000);
+          }
+        } catch (e2) {}
+      });
+    }
+  } catch (e) {}
+}
+
 function renderLab() {
   if (!activeWord) { view = "detail"; render(); return; }
   const w = activeWord;
@@ -4738,16 +4909,19 @@ function renderLab() {
   const hideWord =
     (catQuiz && catQuiz.catId === "spelling" && !catQuiz.finished && !catQuiz.answered) ||
     (finalExam && !finalExam.finished && finalExam.idx === 0 && !finalExam.answered);
+  const speakerBtn = `<button type="button" class="px-btn small" style="min-width:36px;min-height:36px;padding:4px 7px;margin-left:8px;vertical-align:middle;" onclick="speakWordAudio('${esc(w.word)}')" aria-label="단어 발음 듣기">🔊</button>`;
   const wordDisplay = hideWord
-    ? `<div style="text-align:center;"><div class="word-reveal mosaic" aria-label="가려진 단어">${"■".repeat(Math.max(5, Math.min(10, w.word.length)))}</div></div>`
-    : `<div class="word-reveal">${esc(w.word)}</div>`;
+    ? `<div style="display:flex;justify-content:center;align-items:center;"><div class="word-reveal mosaic" aria-label="가려진 단어">${"■".repeat(Math.max(5, Math.min(10, w.word.length)))}</div>${speakerBtn}</div>`
+    : `<div style="display:flex;justify-content:center;align-items:center;"><div class="word-reveal">${esc(w.word)}</div>${speakerBtn}</div>`;
 
   document.getElementById("main").innerHTML = `
     <div class="px-box panel-card" style="margin-top:0;">
       <div style="text-align:center;font-size:11px;color:#B9AEFF;">Lv.${w.tier} · ${esc(w.meaning)}</div>
       ${wordDisplay}
-      <div style="text-align:center;font-size:11px;color:#FFE47A;margin-bottom:10px;">
-        영역별 3문제 퀴즈 통과: <strong>${passedCount} / 5</strong> (3개 이상 통과 시 종합 시험 해금)
+      <div style="background:rgba(255,255,255,0.09);border:2px solid rgba(196,156,255,0.45);border-radius:7px;padding:8px 10px;margin:6px 0 10px;font-size:11.5px;line-height:1.5;color:#F3EEFF;text-align:center;">
+        <div style="color:#FFE47A;font-weight:800;margin-bottom:2px;">🎯 목표: 최종 종합 시험(5문제) 합격!</div>
+        <div>① 5개 중 <strong>3개 이상</strong> 선택해 3문제 퀴즈 통과 <strong>(${passedCount} / 5)</strong></div>
+        <div>② 3개 통과하면 열리는 <strong>마지막 종합 시험</strong>을 풀면 특성 장착!</div>
       </div>
       <div class="lab-tabs">${tabsHtml}</div>
       ${bodyHtml}
@@ -4984,7 +5158,10 @@ function completeUpgrade() {
   playSfx("level");
   burstFx("#7CE0C3");
   const c = getActiveCreature();
-  if (selectedTrait.traitId === "skinColor") {
+  if (selectedTrait.traitId === "orderTrait") {
+    if (!c.orderTraits) c.orderTraits = {};
+    c.orderTraits[selectedTrait.orderTraitId] = selectedTrait.value;
+  } else if (selectedTrait.traitId === "skinColor") {
     c.skinColor = selectedTrait.value;
     c.skinCustom = true;
   } else {
@@ -6299,7 +6476,7 @@ function confirmBuyCreatorOption(kind, id, price) {
   }
   magicDust -= price;
   writeJSON(LS.dust, magicDust);
-  const dc = document.getElementById("dustCount"); if (dc) dc.textContent = magicDust;
+  syncAllDustDisplays();
   if (!Array.isArray(ownerProfile.owned)) ownerProfile.owned = [];
   if (!ownerProfile.owned.includes(key)) ownerProfile.owned.push(key);
   playSfx("level");
@@ -6334,6 +6511,7 @@ function showTtsFallbackToastSafe(msg, durationMs = 2600) {
 
 function renderCreatorProfileModal() {
   _returnToProfileAfterModal = false;
+  syncAllDustDisplays();
   loadFriendsList();
   const root = document.getElementById("modalRoot");
 
@@ -6395,7 +6573,7 @@ function renderCreatorProfileModal() {
         <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <strong style="font-size:14px;">조물주 프로필</strong>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-size:11px;font-weight:700;color:#6B44B8;">가루 ${magicDust}g</span>
+            <span id="profileDustVal" style="font-size:11px;font-weight:700;color:#6B44B8;">가루 ${magicDust}g</span>
             <button class="px-btn small" onclick="closeModal()">닫기</button>
           </div>
         </div>
@@ -6665,8 +6843,7 @@ async function checkIncomingDustGifts() {
       if (total > 0) {
         magicDust = (Number(readJSON(LS.dust, magicDust)) || 0) + total;
         writeJSON(LS.dust, magicDust);
-        const dc = document.getElementById("dustCount");
-        if (dc) dc.textContent = magicDust;
+        syncAllDustDisplays();
         playSfx("level");
         const who = senders.length > 0 ? senders.join(", ") : "친구";
         showTtsFallbackToastSafe(`✦ ${who}님에게서 마법가루 +${total}g가 도착했어요!`, 6500);
@@ -6726,8 +6903,7 @@ function confirmSendDustGift(toId, toName, backFnName) {
     if (res && res.ok) {
       magicDust -= amt;
       writeJSON(LS.dust, magicDust);
-      const dc = document.getElementById("dustCount");
-      if (dc) dc.textContent = magicDust;
+      syncAllDustDisplays();
       playSfx("level");
       showTtsFallbackToastSafe(`✦ ${toName}님에게 마법가루 ${amt}g를 날려줬어요!`, 4500);
       openFriendProfileById(toId, backFnName);
