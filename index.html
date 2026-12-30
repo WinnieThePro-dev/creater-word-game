@@ -10924,11 +10924,21 @@ function renderDomainRemoteCreatures() {
     el.innerHTML = `<div class="domain-creature-shadow"></div>
       <div class="domain-creature-sprite" style="transform:${row.facing === 1 ? "scaleX(-1)" : "scaleX(1)"};">${renderPixelCreature(c, 58, { noBowl: true })}</div>
       <div class="domain-creature-tag" style="opacity:${isSel ? 1 : 0};visibility:${isSel ? "visible" : "hidden"};">${esc(ownerLabel + (c.name || "생명"))}</div>`;
+    const _p0 = (typeof projectDomainWorldToScreen === "function") ? projectDomainWorldToScreen(tx, ty) : null;
+    if (_p0) {
+      const _u0 = Math.max(0.22, Math.min(2.2, domainCam.scale * _p0.persp * 1.18));
+      el.style.left = "0px";
+      el.style.top = "0px";
+      el.style.transformOrigin = "50% 88%";
+      el.style.transform = `translate3d(${_p0.sx.toFixed(1)}px,${_p0.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${_u0.toFixed(3)})`;
+      el.style.zIndex = String(Math.max(1, (_p0.sy | 0)));
+    }
     layer.appendChild(el);
   });
   layer.querySelectorAll("[data-remote-id]").forEach(el => {
     if (!activeKeys.has(el.getAttribute("data-remote-id"))) el.remove();
   });
+  if (typeof syncDomainCreaturesOverlay === "function") syncDomainCreaturesOverlay();
 }
 
 function startDomainSyncPolling() {
@@ -12902,6 +12912,14 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:38",
+    title: "남의 Realm 입장 시 상대 캐릭터 좌측 상단 (0,0) 초기 점프 버그 수정",
+    items: [
+      "renderDomainRemoteCreatures()에서 원격 캐릭터 생성 즉시 현재 카메라 기준 translate3d 위치·원근 스케일을 적용",
+      "함수 끝에 syncDomainCreaturesOverlay()를 바로 호출해 손대기 전에도 0프레임부터 정확한 위치와 크기로 표시되도록 수정"
+    ]
+  },
   {
     dt: "2026-12-30 17:34",
     title: "생명체 1 Realm 전용 규칙 완전 수정 (복제/동시 삭제 원인 4곳 해결)",
