@@ -12591,7 +12591,7 @@ async function _duelApiList() {
       const r = await fetch(`api/duels/list?player_id=${encodeURIComponent(pid)}`);
       if (r.ok) {
         const j = await r.json();
-        if (j && Array.isArray(j.duels)) { _cachedDuels = j.duels; return j.duels; }
+        if (j && Array.isArray(j.duels)) { _cachedDuels = j.duels; if (typeof _syncCapturedLossesFromDuels === 'function') { await _syncCapturedLossesFromDuels(j.duels); } return j.duels; }
       }
     } else if (typeof SB_URL !== "undefined" && typeof SB_KEY !== "undefined") {
       const r = await fetch(`${SB_URL}/rest/v1/domain_duels?or=(challenger_id.eq.${encodeURIComponent(pid)},opponent_id.eq.${encodeURIComponent(pid)})&order=created_at.desc&limit=40`, {
@@ -12599,7 +12599,7 @@ async function _duelApiList() {
       });
       if (r.ok) {
         const rows = await r.json();
-        if (Array.isArray(rows)) { _cachedDuels = rows; return rows; }
+        if (Array.isArray(rows)) { _cachedDuels = rows; if (typeof _syncCapturedLossesFromDuels === 'function') { await _syncCapturedLossesFromDuels(rows); } return rows; }
       }
     }
   } catch (e) {}
@@ -12661,14 +12661,17 @@ async function _syncCapturedLossesFromDuels(duelRows) {
   for (const d of duelRows) {
     if (!d || d.status !== "captured") continue;
     const iLost = (d.challenger_id === myPid || d.opponent_id === myPid) && d.winner_id && d.winner_id !== "draw" && d.winner_id !== myPid;
-    if (!iLost || processed[d.id]) continue;
-
-    const lostName = d.challenger_id === myPid ? d.challenger_creature : d.opponent_creature;
+    if (!iLost) continue;
+    const lostName = String(d.challenger_id === myPid ? d.challenger_creature : d.opponent_creature || "").trim();
+    if (!lostName) continue;
+    const stillHasLocal = Array.isArray(creatures) && creatures.some(c => c && String(c.name || "").trim() === lostName);
+    const stillHasRealm = (typeof loadDomainState === "function") && ((loadDomainState().released || []).some(r => r && String(r.name || "").trim() === lostName));
+    if (processed[d.id] && !stillHasLocal && !stillHasRealm) continue;
     processed[d.id] = true;
 
     // 1) Remove from local creatures & localStorage slots
     if (Array.isArray(creatures)) {
-      const idx = creatures.findIndex(c => c && c.name === lostName);
+      const idx = creatures.findIndex(c => c && String(c.name || "").trim() === lostName);
       if (idx !== -1) {
         const removed = creatures.splice(idx, 1)[0];
         if (removed && removed.slot !== undefined) {
@@ -12680,7 +12683,7 @@ async function _syncCapturedLossesFromDuels(duelRows) {
     try {
       for (let i = 0; i < 30; i++) {
         const obj = readJSON(LS.cPrefix + i, null);
-        if (obj && obj.name === lostName) {
+        if (obj && String(obj.name || "").trim() === lostName) {
           localStorage.removeItem(LS.cPrefix + i);
           changed = true;
         }
@@ -12691,7 +12694,7 @@ async function _syncCapturedLossesFromDuels(duelRows) {
     if (typeof loadDomainState === "function" && typeof saveDomainState === "function") {
       const ds = loadDomainState();
       const beforeLen = (ds.released || []).length;
-      ds.released = (ds.released || []).filter(r => r && r.name !== lostName);
+      ds.released = (ds.released || []).filter(r => r && String(r.name || "").trim() !== lostName);
       if (ds.released.length !== beforeLen) {
         saveDomainState(ds);
         changed = true;
@@ -13282,6 +13285,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 18:14",
+    title: "패배자 방 포획 생명 즉시 삭제 버그 완전 수정 (_syncCapturedLossesFromDuels 연결)",
+    items: [
+      "_duelApiList()의 미니앱 API · 웹사이트 Supabase REST 두 분기 모두에서 _syncCapturedLossesFromDuels() 실제 호출 누락 수정",
+      "processed 기록 여부와 무관하게 패배한 결투의 생명이 방·localStorage·Realm에 하나라도 남아 있으면 즉시 완전 삭제하도록 강화",
+      "이름 공백 trim 비교 + 삭제 직후 화면 즉시 리렌더링으로 위니 방 2/3 → 1/3 완벽 반영"
+    ]
+  },
   {
     dt: "2026-12-30 18:07",
     title: "결투 포획 생명 4중 정밀 보정 (기존 빈 그릇·벽 좌표 자동 복구 · 방 자동 동기화)",
