@@ -11253,11 +11253,42 @@ function attachDomainGestures() {
       lastPan = null;
       window._domainPtrActive = false;
     }
-    if (wasSingleTap && domainSelectedId) {
-      domainSelectedId = null;
-      domainJoyVec.active = false;
-      renderDomainCreatures();
-      renderDomainJoystick();
+    if (wasSingleTap) {
+      // Unified tap hit-test unaffected by vp.setPointerCapture!
+      let hitLocal = null, hitRemote = null;
+      const els = document.elementsFromPoint(e.clientX, e.clientY);
+      for (let i = 0; i < els.length; i++) {
+        const cr = els[i].closest ? els[i].closest(".domain-creature") : null;
+        if (!cr) continue;
+        const did = cr.getAttribute("data-did");
+        const rid = cr.getAttribute("data-remote-id");
+        if (did) { hitLocal = did; break; }
+        if (rid) { hitRemote = rid; break; }
+      }
+      if (hitLocal) {
+        playSfx("tap");
+        window.domainSelectedRemoteId = null;
+        domainSelectedId = (domainSelectedId === hitLocal) ? null : hitLocal;
+        domainJoyVec.active = false;
+        renderDomainCreatures();
+        renderDomainJoystick();
+        if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
+      } else if (hitRemote) {
+        playSfx("tap");
+        domainSelectedId = null;
+        domainJoyVec.active = false;
+        window.domainSelectedRemoteId = (window.domainSelectedRemoteId === hitRemote) ? null : hitRemote;
+        renderDomainCreatures();
+        renderDomainJoystick();
+        if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
+      } else if (domainSelectedId || window.domainSelectedRemoteId) {
+        domainSelectedId = null;
+        window.domainSelectedRemoteId = null;
+        domainJoyVec.active = false;
+        renderDomainCreatures();
+        renderDomainJoystick();
+        if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
+      }
     }
   };
   vp.addEventListener("pointerup", endPtr);
@@ -12212,6 +12243,14 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:48",
+    title: "Realm 캐릭터 단일 탭 선택 버그 수정 (elementsFromPoint 통합 판정)",
+    items: [
+      "뷰포트의 setPointerCapture로 인해 캐릭터 pointerup이 전달되지 않던 문제 해결",
+      "맵의 순수 단일 탭(wasSingleTap) 순간에만 elementsFromPoint로 캐릭터를 정확히 판정해 선택/해제 (드래그·회전 오작동 0건)"
+    ]
+  },
   {
     dt: "2026-12-30 16:47",
     title: "Realm 순수 네이티브 <canvas> 스프라이트 베이킹 (나무 사라짐 수정 + 초고속 60fps)",
