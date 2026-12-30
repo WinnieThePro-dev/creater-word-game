@@ -8461,7 +8461,6 @@ function renderCreatorProfileModal() {
 
         <div style="text-align:center;margin-bottom:10px;">
           ${renderCreatorAvatar(pendingProfilePreview ? Object.assign({}, ownerProfile, { [pendingProfilePreview.kind]: pendingProfilePreview.id }) : ownerProfile, 108)}
-          ${pendingProfilePreview ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:1px 8px;border-radius:999px;background:#FFF0DC;border:1.5px solid #DB6D18;font-size:10px;font-weight:800;color:#B54D0A;">미리보기 착용 중</span></div>` : ""}
           <div style="margin-top:6px;display:flex;justify-content:center;align-items:center;gap:6px;">
             <strong style="font-size:15px;">${esc(ownerProfile.name)}</strong>
             <span style="font-size:11px;color:var(--muted);">${ownerProfile.code}</span>
@@ -8492,26 +8491,16 @@ function renderCreatorProfileModal() {
           <button class="px-btn small ${profileTab === "acc" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="pendingProfilePreview=null;profileTab='acc';renderCreatorProfileModal();">장식</button>
         </div>
 
-        <div style="flex:1;min-height:0;overflow-y:auto;">
+        <div style="flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:${pendingProfilePreview ? "8px" : "2px"};">
           ${tabBody}
         </div>
         ${pendingProfilePreview ? (() => {
           const pv = pendingProfilePreview;
-          const pvLabel = _getCreatorItemLabel(pv.kind, pv.id);
           const pvEnough = magicDust >= pv.price;
-          const pvAfter = magicDust - pv.price;
           return `
-          <div style="flex:0 0 auto;margin-top:8px;padding:8px 10px;background:#FFF4E3;border:2px solid #DB6D18;border-radius:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
-              <strong style="font-size:12px;color:#2B1D12;">${esc(pvLabel)}</strong>
-              <span style="font-size:11px;font-weight:800;color:${pvEnough ? "#B54D0A" : "#C0392B"};">
-                ${pvEnough ? `가루 ${pv.price}g (${magicDust}→${pvAfter}g)` : `부족해요 (${magicDust}/${pv.price}g)`}
-              </span>
-            </div>
-            <div style="display:flex;gap:7px;">
-              <button class="px-btn small" style="flex:1;padding:8px 4px;" onclick="cancelProfilePreview()">취소</button>
-              <button class="px-btn ${pvEnough ? "magic" : ""}" style="flex:1.4;padding:8px 4px;" ${pvEnough ? "" : "disabled"} onclick="confirmBuyCreatorOption('${pv.kind}','${pv.id}',${pv.price})">구매 (${pv.price}g)</button>
-            </div>
+          <div style="flex:0 0 auto;display:flex;gap:8px;padding-top:8px;">
+            <button class="px-btn small" style="flex:1;min-height:42px;padding:8px 4px;" onclick="cancelProfilePreview()">취소</button>
+            <button class="px-btn ${pvEnough ? "magic" : ""}" style="flex:1;min-height:42px;padding:8px 4px;" ${pvEnough ? "" : "disabled"} onclick="confirmBuyCreatorOption('${pv.kind}','${pv.id}',${pv.price})">구매</button>
           </div>`;
         })() : ""}
       </div>
@@ -9730,6 +9719,15 @@ function getDecoIcon(id, cat) {
 /* UPDATE_LOG_JS_INSTALLED */
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:02",
+    title: "프로필 하단 구매/취소 바 초심플 정리 & 레이아웃 고정",
+    items: [
+      "아바타 아래 미리보기 착용 중 배지 제거(항목 선택 시 화면 밀림 방지)",
+      "하단 바에서 추가 설명을 모두 빼고 취소 / 구매 버튼만 간결하게 표시",
+      "하단 버튼이 떠 있는 상태에서도 장식 목록만 끝까지 부드럽게 스크롤되도록 조정"
+    ]
+  },
   {
     dt: "2026-12-30 14:58",
     title: "프로필 유료 장식 실시간 미리보기 & 하단 구매/취소 바",
