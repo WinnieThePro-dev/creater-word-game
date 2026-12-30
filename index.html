@@ -2510,7 +2510,7 @@ html, body {
     0 2px 5px rgba(32, 28, 22, 0.14) !important;
 }
 
-/* ═══ SECONDARY / GOOD CAPSULE: Silver-Sage Liquid Chrome (Row 2: 내 마당으로!) ═══ */
+/* ═══ SECONDARY / GOOD CAPSULE: Silver-Sage Liquid Chrome (Row 2: 내 영지로!) ═══ */
 .px-btn.good {
   border: 1.5px solid #4A5450 !important;
   background:
@@ -5671,7 +5671,7 @@ function render() {
     renderDustQuiz();
   } else if (view === "yard") {
     setBodyMode("room");
-    headerTitle.textContent = "내 마당";
+    headerTitle.textContent = "내 영지";
     headerSub.textContent = "강·목·과 완성 생명 전용";
     backBtn.textContent = "< 타이틀";
     renderYard();
@@ -5780,7 +5780,7 @@ function renderTitle() {
           : `<button class="px-btn primary wide" onclick="startNewRoomFlow()">시작하기</button>`
         }
         <button class="px-btn good wide" ${hasRoom ? "" : "disabled style=\"opacity:0.42;cursor:not-allowed;\""} onclick="if(hasRoomData()) openYard()">
-          내 마당으로
+          내 영지로
         </button>
         <div class="title-sub-row">
           <button class="px-btn" onclick="openSettings()">설정</button>
@@ -5818,15 +5818,15 @@ function renderYard() {
           <rect x="33" y="6" width="3" height="12" fill="#A67141"/>
         </svg>
       </div>
-      <h2>내 마당</h2>
+      <h2>내 영지</h2>
       <p style="color:var(--ink);font-size:13px;line-height:1.6;">
-        마당은 <strong>강, 목, 과</strong> 까지 끝낸 생명이 <strong>1마리 이상</strong>이어야 열 수 있습니다.
+        영지는 <strong>강, 목, 과</strong> 까지 끝낸 생명이 <strong>1마리 이상</strong>이어야 열 수 있습니다.
       </p>
       <div style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#23180F;color:#FFE49E;border:3px solid #C89660;font-size:12px;margin-bottom:14px;">
-        마당 만드는 데 마법가루 <strong>50g</strong>
+        영지 만드는 데 마법가루 <strong>50g</strong>
       </div>
       <button class="px-btn good wide" disabled>
-        새 마당 만들기 (잠김)
+        새 영지 만들기 (잠김)
       </button>
     </div>
   `;
@@ -7795,7 +7795,7 @@ function openDustInfo() {
         </div>
         <div style="font-family:'Press Start 2P',monospace;font-size:18px;color:var(--wood-deep);margin:6px 0 8px;">${magicDust}g</div>
         <p style="font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 12px;">
-          방 테마와 장식을 구매하고, 훗날 마당을 여는 데 쓰이는 신비한 가루예요. 새 단어를 배우면 10g씩 모입니다.
+          방 테마와 장식을 구매하고, 훗날 영지를 여는 데 쓰이는 신비한 가루예요. 새 단어를 배우면 10g씩 모입니다.
         </p>
         <button class="px-btn magic wide" onclick="closeModal();startDustQuiz()">
           랜덤한 단어 복습으로 얻기 (+5g)
@@ -9734,6 +9734,13 @@ function getDecoIcon(id, cat) {
 /* UPDATE_LOG_JS_INSTALLED */
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:05",
+    title: "“마당” 명칭을 “영지”로 전체 변경",
+    items: [
+      "타이틀 버튼(내 영지로), 화면 제목(내 영지), 해금 안내·마법가루 설명 문구를 모두 영지로 통일"
+    ]
+  },
   {
     dt: "2026-12-30 15:05",
     title: "방 이름 · 조물주 이름 입력 글씨 및 커서 검정색 고정",
