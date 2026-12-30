@@ -6224,23 +6224,64 @@ function saveOwnerName(openProfileAfter) {
   else closeModal();
 }
 
+function _getCreatorItemLabel(kind, id) {
+  const pool = kind === "skin" ? CREATOR_SKIN_TONES
+    : kind === "hair" ? CREATOR_HAIRS
+    : kind === "beard" ? CREATOR_BEARDS
+    : kind === "acc" ? CREATOR_ACCS : [];
+  const found = pool.find(x => x.id === id);
+  return found ? found.name : id;
+}
+
 function selectCreatorOption(kind, id, price) {
   const key = `${kind}:${id}`;
   if (!isCreatorItemOwned(key, price)) {
-    if (magicDust < price) {
-      playSfx("wrong");
-      showTtsFallbackToastSafe(`마법가루가 부족해요! (${price}g 필요)`);
-      return;
-    }
-    magicDust -= price;
-    writeJSON(LS.dust, magicDust);
-    const dc = document.getElementById("dustCount"); if (dc) dc.textContent = magicDust;
-    if (!Array.isArray(ownerProfile.owned)) ownerProfile.owned = [];
-    ownerProfile.owned.push(key);
-    playSfx("level");
-  } else {
+    const label = _getCreatorItemLabel(kind, id);
+    const enough = magicDust >= price;
+    const after = magicDust - price;
     playSfx("tap");
+    const root = document.getElementById("modalRoot");
+    root.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) renderCreatorProfileModal()">
+        <div class="px-box modal-card" style="text-align:center;">
+          <h3 style="margin:0 0 8px;">구매하시겠습니까?</h3>
+          <div style="font-size:14px;font-weight:800;margin-bottom:8px;">${esc(label)}</div>
+          <div style="background:#EFE7FF;border:2px solid #7D4CE0;border-radius:6px;padding:9px;margin-bottom:10px;">
+            <div style="font-size:15px;font-weight:800;color:#5A30B0;">마법가루 ${price}g</div>
+            <div style="font-size:11px;color:${enough ? "#4B3B2B" : "#C0392B"};margin-top:4px;">
+              ${enough ? `보유 ${magicDust}g → 구매 후 ${after}g` : `마법가루가 부족해요 (보유 ${magicDust}g)`}
+            </div>
+          </div>
+          <div style="display:flex;gap:7px;">
+            <button class="px-btn small" style="flex:1;" onclick="renderCreatorProfileModal()">취소</button>
+            <button class="px-btn ${enough ? "magic" : ""}" style="flex:1;" ${enough ? "" : "disabled"} onclick="confirmBuyCreatorOption('${kind}','${id}',${price})">구매</button>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
   }
+  playSfx("tap");
+  _applyCreatorOption(kind, id);
+}
+
+function confirmBuyCreatorOption(kind, id, price) {
+  const key = `${kind}:${id}`;
+  if (magicDust < price) {
+    playSfx("wrong");
+    renderCreatorProfileModal();
+    return;
+  }
+  magicDust -= price;
+  writeJSON(LS.dust, magicDust);
+  const dc = document.getElementById("dustCount"); if (dc) dc.textContent = magicDust;
+  if (!Array.isArray(ownerProfile.owned)) ownerProfile.owned = [];
+  if (!ownerProfile.owned.includes(key)) ownerProfile.owned.push(key);
+  playSfx("level");
+  _applyCreatorOption(kind, id);
+}
+
+function _applyCreatorOption(kind, id) {
   if (kind === "base") {
     ownerProfile.base = id;
     if (id === "grandma" && !ownerProfile.hair) ownerProfile.hair = "bun";
@@ -6291,7 +6332,9 @@ function renderCreatorProfileModal() {
         return `<button class="px-btn small ${active ? "primary" : ""}" style="flex-direction:column;gap:3px;padding:7px 4px;" onclick="selectCreatorOption('skin','${t.id}',${t.price})">
           <span style="display:inline-block;width:22px;height:22px;background:${t.hex};border:2px solid #3C2415;border-radius:3px;"></span>
           <span style="font-size:11px;">${t.name}</span>
-          <span style="font-size:10px;opacity:0.8;">${owned ? (active ? "착용중" : "보유") : `${t.price}g`}</span>
+          ${owned
+          ? `<span style="font-size:10px;font-weight:700;color:${active ? "#FFF" : "#5D452F"};">${active ? "착용중" : "보유"}</span>`
+          : `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#EFE7FF;border:1.5px solid #7D4CE0;font-size:11px;font-weight:800;color:#5A30B0;">가루 ${t.price}g</span>`}
         </button>`;
       }).join("")}
     </div>`;
@@ -6303,7 +6346,9 @@ function renderCreatorProfileModal() {
         const active = ownerProfile[profileTab] === it.id;
         return `<button class="px-btn small ${active ? "primary" : ""}" style="flex-direction:column;gap:2px;padding:8px 6px;" onclick="selectCreatorOption('${profileTab}','${it.id}',${it.price})">
           <span style="font-size:12px;">${it.name}</span>
-          <span style="font-size:10px;opacity:0.8;">${owned ? (active ? "착용중" : "무료/보유") : `가루 ${it.price}g`}</span>
+          ${owned
+          ? `<span style="font-size:10px;font-weight:700;color:${active ? "#FFF" : "#5D452F"};">${active ? "착용중" : "무료/보유"}</span>`
+          : `<span style="display:inline-block;padding:2px 7px;border-radius:4px;background:#EFE7FF;border:1.5px solid #7D4CE0;font-size:11px;font-weight:800;color:#5A30B0;">가루 ${it.price}g</span>`}
         </button>`;
       }).join("")}
     </div>`;
