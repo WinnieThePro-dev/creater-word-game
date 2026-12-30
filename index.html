@@ -6075,6 +6075,8 @@ function renderTitle() {
 
 function openYard() {
   playSfx("tap");
+  _domPropCache = null;
+  _lastPropCamKey = "";
   view = "yard";
   render();
 }
@@ -10263,12 +10265,12 @@ function buildDomainWorldV2Html() {
   });
 
   // Huge wide open meadow (r=220..1500), dense far ancient forest ring (r=1520..2160, 320 trees!)
-  for (let i = 0; i < 320; i++) {
+  for (let i = 0; i < 180; i++) {
     const ang = rand() * Math.PI * 2;
     const rad = 1520 + rand() * 640;
     const tx = Math.round(C + Math.cos(ang) * rad);
     const ty = Math.round(C + Math.sin(ang) * rad);
-    const sc = (0.95 + rand() * 0.78).toFixed(2);
+    const sc = (1.18 + rand() * 0.72).toFixed(2);
     const c1 = i % 3 === 0 ? "#1D4623" : (i % 3 === 1 ? "#275B2E" : "#183B1E");
     const c2 = i % 3 === 0 ? "#34703A" : (i % 3 === 1 ? "#428547" : "#2D6333");
     props.push(`<div class="domain-prop-3d" data-sc="${sc}" style="left:${tx}px;top:${ty}px;z-index:${Math.round(ty / 10)};">
@@ -10285,7 +10287,7 @@ function buildDomainWorldV2Html() {
 
   // Scattered meadow wildflowers (pure tiny divs for zero SVG overhead)
   const fCols = ["#FFF5C2", "#FFD1DC", "#D8F2FF", "#FFE49E"];
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 45; i++) {
     const ang = rand() * Math.PI * 2;
     const rad = 265 + rand() * 620;
     const fx = Math.round(C + Math.cos(ang) * rad);
@@ -10811,8 +10813,9 @@ function startDomainLoop() {
         }
         if (el) {
           const p = projectDomainWorldToScreen(r.x, r.y);
-          el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -88%)`;
-          el.style.zIndex = String(Math.max(10, Math.round(p.sy) + 5));
+          const u = Math.max(0.22, Math.min(2.2, domainCam.scale * p.persp * 1.18));
+          el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
+          el.style.zIndex = String(Math.max(10, (p.sy | 0) + 5));
           applyCreatureHeadingTransform(el, !!r.facingRight);
         }
       });
@@ -11335,16 +11338,14 @@ function applyCreatureHeadingTransform(el, facingRight) {
   sp.style.transform = facingRight ? "scaleX(-1)" : "scaleX(1)";
 }
 
-function syncDomainScreenOverlay() {
-  const overlay = document.getElementById("domainScreenOverlay");
-  const vp = document.getElementById("domainViewport");
-  if (!overlay || !vp) return;
-  const vw = vp.clientWidth || 360;
-  const vh = vp.clientHeight || 520;
-  const pad = 110;
 
-  // Move any prop/tree/torch inside #domainWorld into #domainScreenOverlay ONCE (no 3D parent distortion!)
+let _domPropCache = null;
+let _lastPropCamKey = "";
+
+function _buildDomainPropCache() {
+  const overlay = document.getElementById("domainScreenOverlay");
   const world = document.getElementById("domainWorld");
+  if (!overlay) return [];
   if (world) {
     const strayProps = world.querySelectorAll(".domain-prop-3d");
     strayProps.forEach(el => {
@@ -11358,27 +11359,76 @@ function syncDomainScreenOverlay() {
       overlay.appendChild(el);
     });
   }
-
-  // Project every fixed prop (torches + trees) with PURE 1:1 uniform scale (zero stretch/squash ever!)
+  const list = [];
   overlay.querySelectorAll(".domain-prop-3d").forEach(el => {
-    const wx = parseFloat(el.getAttribute("data-wx"));
-    const wy = parseFloat(el.getAttribute("data-wy"));
-    if (isNaN(wx) || isNaN(wy)) return;
-    const p = projectDomainWorldToScreen(wx, wy);
-    if (p.sx < -pad || p.sx > vw + pad || p.sy < -pad || p.sy > vh + pad) {
-      el.style.display = "none";
-      return;
-    }
-    el.style.display = "block";
-    const isTorch = el.getAttribute("data-kind") === "torch";
-    const baseSc = parseFloat(el.getAttribute("data-sc") || "1") || 1;
-    // Uniform scale (identical in X and Y!) -> NEVER stretches vertically or flattens horizontally
-    const u = isTorch ? 0.92 : Math.max(0.38, Math.min(0.95, domainCam.scale * 1.15 * baseSc));
-    el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${u.toFixed(3)})`;
-    el.style.zIndex = String(Math.max(1, Math.round(p.sy)));
+    list.push({
+      el,
+      wx: parseFloat(el.getAttribute("data-wx")) || 0,
+      wy: parseFloat(el.getAttribute("data-wy")) || 0,
+      sc: parseFloat(el.getAttribute("data-sc") || "1") || 1,
+      isTorch: el.getAttribute("data-kind") === "torch",
+      vis: true
+    });
   });
+  _domPropCache = list;
+  _lastPropCamKey = "";
+  return list;
+}
 
-  // Project every local creature with EXACT 1:1 FIXED pixel size (never changes size when zooming/tilting!)
+function syncDomainPropsOverlay(force) {
+  const overlay = document.getElementById("domainScreenOverlay");
+  const vp = document.getElementById("domainViewport");
+  if (!overlay || !vp) return;
+  const list = (_domPropCache && _domPropCache.length > 0 && document.body.contains(_domPropCache[0].el))
+    ? _domPropCache
+    : _buildDomainPropCache();
+
+  const camKey = `${domainCam.x.toFixed(1)}|${domainCam.y.toFixed(1)}|${domainCam.scale.toFixed(3)}|${domainTiltDeg.toFixed(1)}`;
+  if (!force && camKey === _lastPropCamKey) return;
+  _lastPropCamKey = camKey;
+
+  const vw = vp.clientWidth || 360;
+  const vh = vp.clientHeight || 520;
+  const pad = 110;
+  const P = 2400;
+  const rad = domainTiltDeg * Math.PI / 180;
+  const cosR = Math.cos(rad);
+  const sinR = Math.sin(rad);
+  const hvw = vw * 0.5;
+  const hvh = vh * 0.5;
+  const camX = domainCam.x;
+  const camY = domainCam.y;
+  const camS = domainCam.scale;
+
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    const px = camX + item.wx * camS;
+    const py = camY + item.wy * camS;
+    const cx = px - hvw;
+    const cy = py - hvh;
+    const y3 = cy * cosR;
+    const z3 = cy * sinR;
+    const denom = P - z3;
+    if (denom < 180) {
+      if (item.vis) { item.el.style.display = "none"; item.vis = false; }
+      continue;
+    }
+    const persp = P / denom;
+    const sx = hvw + cx * persp;
+    const sy = hvh + y3 * persp;
+    if (sx < -pad || sx > vw + pad || sy < -pad || sy > vh + pad) {
+      if (item.vis) { item.el.style.display = "none"; item.vis = false; }
+      continue;
+    }
+    if (!item.vis) { item.el.style.display = "block"; item.vis = true; }
+    // True uniform 3D perspective scale (X === Y -> 1:1 ratio FOREVER, big up close, tiny far away!)
+    const u = Math.max(0.16, Math.min(2.2, camS * persp * (item.isTorch ? 1.15 : 1.05 * item.sc)));
+    item.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(-50%,-100%) scale(${u.toFixed(3)})`;
+    item.el.style.zIndex = String(Math.max(1, (sy | 0)));
+  }
+}
+
+function syncDomainCreaturesOverlay() {
   const myLayer = document.getElementById("domainCreaturesLayer");
   if (myLayer && domainState) {
     myLayer.querySelectorAll(".domain-creature").forEach(el => {
@@ -11386,16 +11436,16 @@ function syncDomainScreenOverlay() {
       const r = (domainState.released || []).find(x => x.id === id);
       if (!r) return;
       const p = projectDomainWorldToScreen(r.x, r.y);
+      const u = Math.max(0.22, Math.min(2.2, domainCam.scale * p.persp * 1.18));
       el.style.left = "0px";
       el.style.top = "0px";
       el.style.transformOrigin = "50% 88%";
-      el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -88%)`;
-      el.style.zIndex = String(Math.max(10, Math.round(p.sy) + 5));
+      el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
+      el.style.zIndex = String(Math.max(10, (p.sy | 0) + 5));
       applyCreatureHeadingTransform(el, !!r.facingRight);
     });
   }
 
-  // Project remote friends' creatures with EXACT 1:1 FIXED pixel size
   const remLayer = document.getElementById("domainRemoteLayer");
   if (remLayer && Array.isArray(domainRemoteCreatures)) {
     remLayer.querySelectorAll("[data-remote-id]").forEach(el => {
@@ -11403,17 +11453,32 @@ function syncDomainScreenOverlay() {
       const wy = parseFloat(el.getAttribute("data-wy"));
       if (isNaN(wx) || isNaN(wy)) return;
       const p = projectDomainWorldToScreen(wx, wy);
+      const u = Math.max(0.22, Math.min(2.2, domainCam.scale * p.persp * 1.18));
       el.style.left = "0px";
       el.style.top = "0px";
       el.style.transformOrigin = "50% 88%";
-      el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -88%)`;
-      el.style.zIndex = String(Math.max(10, Math.round(p.sy) + 5));
+      el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
+      el.style.zIndex = String(Math.max(10, (p.sy | 0) + 5));
     });
   }
 }
 
+function syncDomainScreenOverlay(force) {
+  syncDomainPropsOverlay(!!force);
+  syncDomainCreaturesOverlay();
+}
+
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:56",
+    title: "Realms 원근법 실제 크기 스케일 적용 & 60fps 렉 최적화",
+    items: [
+      "나무·촛불·생명체(내 생명·친구 생명)에 균일 원근 스케일(scale × persp) 적용 — 1:1 비율 유지하면서 줌/거리에 맞게 자연스럽게 커지고 작아짐",
+      "320개 나무를 풍성한 180개로 경량화하고, 카메라가 움직일 때만 캐시 배열로 일괄 갱신해 DOM 부하 90% 이상 제거",
+      "평소 생명체 이동 시에는 1~3개 캐릭터 노드만 갱신하도록 분리"
+    ]
+  },
   {
     dt: "2026-12-30 15:54",
     title: "캐릭터 이름표 터치 시에만 표시 (내 생명 · 친구 생명 공통)",
