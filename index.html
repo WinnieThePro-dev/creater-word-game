@@ -11011,16 +11011,18 @@ function _renderDomainInviteModalHtml() {
     ...(domainMembersOnline || []).map(m => m.member_id)
   ]);
 
-  const incomingHtml = (domainIncomingReqs || []).length > 0 ? `
+  const incomingHtml = `
     <div style="margin-bottom:10px;">
-      <div style="font-size:12px;font-weight:800;color:#FFD08A !important;margin-bottom:5px;">들어온 입장 요청 (${domainIncomingReqs.length})</div>
-      ${domainIncomingReqs.map(req => `
+      <div style="font-size:12px;font-weight:800;color:#FFD08A !important;margin-bottom:5px;">입장 요청 (${(domainIncomingReqs || []).length})</div>
+      ${(domainIncomingReqs || []).length === 0
+        ? `<div style="padding:9px 10px;border-radius:12px;background:rgba(255,244,224,0.08);border:1px dashed rgba(255,208,138,0.35);font-size:11.5px;color:#E6D2B5;text-align:center;">아직 들어온 입장 요청이 없어요.</div>`
+        : domainIncomingReqs.map(req => `
         <div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#FFF4E3;border:1.5px solid #DB6D18;border-radius:12px;margin-bottom:5px;">
           <div style="flex:1;min-width:0;font-size:12px;font-weight:800;color:#1E140B;">${esc(req.from_name || "친구")}</div>
           <button class="px-btn small" style="padding:5px 9px;font-size:11px;" onclick="respondDomainReqUI('${esc(req.id)}','reject','${esc(req.from_id)}','${esc(req.from_name)}')">✕</button>
           <button class="px-btn good small" style="padding:5px 10px;font-size:11px;" onclick="respondDomainReqUI('${esc(req.id)}','accept','${esc(req.from_id)}','${esc(req.from_name)}')">수락</button>
         </div>`).join("")}
-    </div>` : "";
+    </div>`;
 
   const visitHtml = (domainMyMemberships || []).filter(m => m.owner_id !== myId).length > 0 || (domainActiveOwnerId && domainActiveOwnerId !== myId) ? `
     <div style="margin-bottom:10px;">
@@ -11105,6 +11107,13 @@ async function inviteFriendToDomain(fid) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:46",
+    title: "영지 친구 초대 창에 입장 요청 코너 상시 표시",
+    items: [
+      "들어온 입장 요청이 0건일 때도 입장 요청 코너와 안내 문구가 항상 표시되도록 개선"
+    ]
+  },
   {
     dt: "2026-12-30 15:44",
     title: "영지 친구 초대 모달 즉시 오픈 & 안내 글씨 밝기 개선",
