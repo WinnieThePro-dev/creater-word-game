@@ -10947,6 +10947,7 @@ function renderDomainRemoteCreatures() {
 function startDomainSyncPolling() {
   stopDomainSyncPolling();
   dmFetchOverview();
+  if (typeof _duelApiList === 'function') _duelApiList();
       if (domainState && Array.isArray(domainState.released) && typeof dmPushCreature === "function") {
         const _curRO_s = _getCurRealmOwnerId();
         domainState.released.forEach(r => {
@@ -11033,7 +11034,19 @@ function renderDomainJoystick() {
       const bar = document.createElement("div");
       bar.id = "domainJoystickWrap";
       bar.style.cssText = "position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:10020;display:flex;align-items:center;gap:8px;background:rgba(28,20,14,0.92);border:1px solid rgba(255,214,138,0.52);padding:8px 12px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,0.48);";
-      bar.innerHTML = `<span style="font-size:12.5px;font-weight:800;color:#FFF9EE;white-space:nowrap;">${esc(_rName)} <small style="color:#E6D2B5;font-weight:500;">(${esc(_oName)})</small></span><button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${esc(_rid)}')">⚔️ 결투 신청</button>`;
+      const _oPid = (_row && (_row.player_id || _row.member_id || _row.owner_id)) || "";
+      const _exDuel = (typeof _findExistingDuel === "function") ? _findExistingDuel(_oPid, _rName) : null;
+      const _myPidD = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+      let _btnHtml = `<button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${esc(_rid)}')">⚔️ 결투 신청</button>`;
+      if (_exDuel) {
+        if (_exDuel.status === "completed") {
+          const _tag = _exDuel.winner_id === "draw" ? "무승부" : (_exDuel.winner_id === _myPidD ? "승리" : "패배");
+          _btnHtml = `<button class="px-btn small" disabled style="padding:6px 11px;font-size:11.5px;white-space:nowrap;opacity:0.62;">✅ 완료 (${_tag})</button>`;
+        } else {
+          _btnHtml = `<button class="px-btn small" disabled style="padding:6px 11px;font-size:11.5px;white-space:nowrap;opacity:0.68;">⏳ 응답 대기 중</button>`;
+        }
+      }
+      bar.innerHTML = `<span style="font-size:12.5px;font-weight:800;color:#FFF9EE;white-space:nowrap;">${esc(_rName)} <small style="color:#E6D2B5;font-weight:500;">(${esc(_oName)})</small></span>${_btnHtml}`;
       shell.appendChild(bar);
     }
     return;
@@ -12686,12 +12699,32 @@ function _startDuelTimer() {
   }, 100);
 }
 
+
+function _findExistingDuel(opponentOwnerId, opponentCreature) {
+  const myPid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  const list = Array.isArray(_cachedDuels) ? _cachedDuels : [];
+  return list.find(d => {
+    const samePair = (d.challenger_id === myPid && d.opponent_id === opponentOwnerId) ||
+                     (d.challenger_id === opponentOwnerId && d.opponent_id === myPid);
+    if (!samePair) return false;
+    return !opponentCreature || d.opponent_creature === opponentCreature || d.challenger_creature === opponentCreature;
+  }) || null;
+}
+
 function openDuelRequestForRemote(rid) {
   const row = (Array.isArray(domainRemoteCreatures) ? domainRemoteCreatures : []).find((x, idx) => getRemoteCreatureKey(x, idx) === rid);
   const rc = (row && row.creature_json) || {};
   const opponentName = rc._ownerName || (row && row.owner_name) || "상대 조물주";
   const opponentCreature = rc.name || "생명";
   const opponentOwnerId = (row && (row.player_id || row.member_id || row.owner_id)) || "";
+  const existing = _findExistingDuel(opponentOwnerId, opponentCreature);
+  if (existing) {
+    playSfx("wrong");
+    if (typeof showTtsFallbackToastSafe === "function") {
+      showTtsFallbackToastSafe(existing.status === "completed" ? "이미 결투가 완료된 상대라 다시 신청할 수 없어요!" : "이미 결투 응답을 기다리는 중이에요!", 2400);
+    }
+    return;
+  }
   playSfx("tap");
   startRealmDuel({ opponentName, opponentCreature, opponentOwnerId });
 }
@@ -12916,6 +12949,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:46",
+    title: "Realm 결투 1회 제한 (결과 완료·대기 중 재도전 차단) 3중 잠금",
+    items: [
+      "하단 결투 신청 바에서 이미 대기 중이면 '⏳ 응답 대기 중', 결과가 나왔으면 '✅ 결투 완료 (승/패/무)'로 버튼 비활성화",
+      "openDuelRequestForRemote()에서 _cachedDuels와 서버 최신 상태를 확인해 중복 도전 원천 차단",
+      "app.py 백엔드(/api/duels/create)에서도 동일 상대·생명의 중복 결투 생성을 409로 거부"
+    ]
+  },
   {
     dt: "2026-12-30 17:44",
     title: "Realm 결투 승패 판정 공식 확정 (정답 수 우선 → 동점 시 시간 비교)",
