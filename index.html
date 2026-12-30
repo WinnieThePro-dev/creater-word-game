@@ -6021,7 +6021,7 @@ let friendsList = [];
 let profileTab = "base"; // "base" | "skin" | "hair" | "beard" | "acc"
 
 function loadOwnerProfile() {
-  const saved = lsGet("creator_v3_owner_profile", null);
+  const saved = readJSON("creator_v3_owner_profile", null);
   if (saved && typeof saved === "object") {
     ownerProfile = Object.assign({
       name: "",
@@ -6048,16 +6048,16 @@ function loadOwnerProfile() {
 }
 
 function saveOwnerProfile() {
-  lsSet("creator_v3_owner_profile", ownerProfile);
+  writeJSON("creator_v3_owner_profile", ownerProfile);
 }
 
 function loadFriendsList() {
-  const saved = lsGet("creator_v3_friends", null);
+  const saved = readJSON("creator_v3_friends", null);
   friendsList = Array.isArray(saved) ? saved : [];
 }
 
 function saveFriendsList() {
-  lsSet("creator_v3_friends", friendsList);
+  writeJSON("creator_v3_friends", friendsList);
 }
 
 function renderCreatorAvatar(p, size = 96) {
@@ -6237,8 +6237,8 @@ function selectCreatorOption(kind, id, price) {
       return;
     }
     magicDust -= price;
-    saveDust();
-    updateDustBadge();
+    writeJSON(LS.dust, magicDust);
+    const dc = document.getElementById("dustCount"); if (dc) dc.textContent = magicDust;
     if (!Array.isArray(ownerProfile.owned)) ownerProfile.owned = [];
     ownerProfile.owned.push(key);
     playSfx("level");
