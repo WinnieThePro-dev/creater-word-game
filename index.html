@@ -1338,6 +1338,19 @@ body[data-bg-theme="charcoal"] {
   background-image: linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px) !important;
 }
 
+
+/* Prevent iOS long-press blue selection, callout ("복사하기/찾아보기"), and tap highlight across game UI */
+body, body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
 </style>
 </head>
 <body>
@@ -5868,6 +5881,18 @@ function closeModal() {
 spawnStars();
 getLegacyCheck();
 render();
+
+// Prevent iOS long-press context menu / selection popups outside form inputs
+document.addEventListener("contextmenu", (e) => {
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+  e.preventDefault();
+});
+document.addEventListener("selectstart", (e) => {
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+  e.preventDefault();
+});
 </script>
 </body>
 </html>
