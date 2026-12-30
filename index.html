@@ -1339,17 +1339,19 @@ body[data-bg-theme="charcoal"] {
 }
 
 
-/* Prevent iOS long-press blue selection, callout ("복사하기/찾아보기"), and tap highlight across game UI */
-body, body * {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
+/* Prevent iOS Safari long-press text selection, loupe, and callout everywhere except inputs */
+html, body, body *, body *::before, body *::after {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
 input, textarea, [contenteditable="true"] {
-  -webkit-user-select: text;
-  user-select: text;
-  -webkit-touch-callout: default;
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
 }
 </style>
 </head>
@@ -5882,16 +5884,29 @@ spawnStars();
 getLegacyCheck();
 render();
 
-// Prevent iOS long-press context menu / selection popups outside form inputs
+// Hard-block text selection & callout on iOS Safari everywhere except inputs (name rename / bug report)
+function _isEditableTarget(el) {
+  if (!el) return false;
+  const tag = (el.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable) return true;
+  if (el.closest && el.closest("input, textarea, [contenteditable='true']")) return true;
+  return false;
+}
 document.addEventListener("contextmenu", (e) => {
-  const t = e.target;
-  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+  if (_isEditableTarget(e.target)) return;
   e.preventDefault();
-});
+}, { capture: true });
 document.addEventListener("selectstart", (e) => {
-  const t = e.target;
-  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+  if (_isEditableTarget(e.target)) return;
   e.preventDefault();
+}, { capture: true });
+document.addEventListener("selectionchange", () => {
+  const active = document.activeElement;
+  if (_isEditableTarget(active)) return;
+  const sel = window.getSelection && window.getSelection();
+  if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+    try { sel.removeAllRanges(); } catch (err) {}
+  }
 });
 </script>
 </body>
