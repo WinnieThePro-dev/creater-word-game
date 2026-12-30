@@ -1477,143 +1477,6 @@ function ensureAudioCtx() {
   } catch (e) { return null; }
 }
 
-let _ttsTimer = null;
-function speakEnglish(text, rate = 0.86, btnEl = null) {
-  try {
-    if (typeof SpeechSynthesisUtterance === "undefined" || !window.speechSynthesis) {
-      showTtsFallbackToast(text, "이 화면은 음성 출력을 지원하지 않아요. 웹사이트(사파리)에서 열어 보세요!");
-      return false;
-    }
-    try {
-      if (navigator.audioSession && navigator.audioSession.type !== "playback") {
-        navigator.audioSession.type = "playback";
-      }
-    } catch (e) {}
-
-    const synth = window.speechSynthesis;
-    if (_ttsTimer) { clearTimeout(_ttsTimer); _ttsTimer = null; }
-    if (synth.speaking || synth.pending) {
-      try { synth.cancel(); } catch (e) {}
-    }
-    try { synth.resume(); } catch (e) {}
-
-    const utter = new SpeechSynthesisUtterance(String(text || ""));
-    utter.lang = "en-US";
-    utter.rate = rate;
-    utter.pitch = 1.0;
-    utter.volume = 1.0;
-
-    try {
-      const voices = synth.getVoices ? synth.getVoices() : [];
-      const enVoice = voices.find(v => v.lang && v.lang.toLowerCase() === "en-us")
-        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
-      if (enVoice) utter.voice = enVoice;
-    } catch (e) {}
-
-    if (btnEl) {
-      const prev = btnEl.dataset.origLabel || btnEl.textContent;
-      btnEl.dataset.origLabel = prev;
-      btnEl.textContent = "🔊 재생중";
-      utter.onend = () => { btnEl.textContent = prev; };
-      utter.onerror = () => { btnEl.textContent = prev; };
-      setTimeout(() => { if (btnEl.textContent === "🔊 재생중") btnEl.textContent = prev; }, 2200);
-    }
-
-    // Small delay avoids iOS WebKit bug where cancel()+speak() swallows audio
-    _ttsTimer = setTimeout(() => {
-      try { synth.resume(); synth.speak(utter); } catch (e) {}
-    }, 60);
-    return true;
-  } catch (e) {
-    showTtsFallbackToast(text, "소리 재생에 실패했어요. 무음 스위치 또는 브라우저를 확인해 주세요.");
-    return false;
-  }
-}
-
-function showTtsFallbackToast(word, reason) {
-  const existing = document.getElementById("ttsNoticeBar");
-  if (existing) existing.remove();
-  const bar = document.createElement("div");
-  bar.id = "ttsNoticeBar";
-  bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;background:#2A2018;color:#FFF5DE;border:2px solid #D9B066;padding:10px 12px;font-size:12px;text-align:center;border-radius:4px;";
-  bar.textContent = reason;
-  document.body.appendChild(bar);
-  setTimeout(() => { if (bar.parentNode) bar.remove(); }, 3200);
-}
-
-function makePronDistractors(word) {
-  const w = String(word || "").toLowerCase();
-  const variants = [];
-  const pushV = v => {
-    const clean = String(v || "").trim().toLowerCase();
-    if (clean && clean !== w && !variants.includes(clean)) variants.push(clean);
-  };
-  // Sound-altering vowel/consonant mutations so TTS speaks genuinely distinct wrong pronunciations
-  if (w.includes("i")) pushV(w.replace("i", "ee"));
-  if (w.includes("a")) pushV(w.replace("a", "o"));
-  if (w.includes("e")) pushV(w.replace("e", "uh"));
-  if (w.includes("o")) pushV(w.replace("o", "oo"));
-  if (w.includes("u")) pushV(w.replace("u", "ah"));
-  if (w.includes("c")) pushV(w.replace("c", "k"));
-  if (w.includes("s")) pushV(w.replace("s", "z"));
-  if (w.includes("th")) pushV(w.replace("th", "d"));
-  if (w.length > 4) pushV(w.slice(0, 2) + "uh" + w.slice(2));
-  if (w.length > 3) pushV(w.slice(0, -1) + "eh");
-  // Fallback guaranteed 3 distinct variants
-  const fallbacks = [w + "ah", "uh" + w, w + "ee", "oo" + w];
-  for (const fb of fallbacks) {
-    if (variants.length >= 3) break;
-    pushV(fb);
-  }
-  return variants.slice(0, 3);
-}
-
-function buildAudioPronOpts(w) {
-  const traps = makePronDistractors(w.word);
-  const items = shuffle([
-    { speak: w.word, rate: 0.88, ok: true },
-    { speak: traps[0], rate: 0.90, ok: false },
-    { speak: traps[1], rate: 0.84, ok: false },
-    { speak: traps[2], rate: 0.92, ok: false }
-  ]);
-  return items.map((it, idx) => ({
-    t: `발음 ${idx + 1}`,
-    speak: it.speak,
-    rate: it.rate,
-    ok: it.ok,
-    audioChoice: true
-  }));
-}
-
-function renderQuizOptionsHtml(opts, answered, pickedIdx, answerFnName) {
-  const hasAudio = opts.some(o => o.audioChoice);
-  if (!hasAudio) {
-    return opts.map((opt, i) => {
-      let cls = "";
-      if (answered) {
-        if (opt.ok) cls = "correct";
-        else if (pickedIdx === i) cls = "wrong";
-      }
-      return `<button class="px-btn quiz-opt ${cls}" ${answered ? "disabled" : ""} onclick="${answerFnName}(${i})">${esc(opt.t)}</button>`;
-    }).join("");
-  }
-  return opts.map((opt, i) => {
-    let cls = "";
-    if (answered) {
-      if (opt.ok) cls = "correct";
-      else if (pickedIdx === i) cls = "wrong";
-    }
-    const safeSpeak = String(opt.speak || "").replace(/'/g, "\\'");
-    const rate = opt.rate || 0.88;
-    return `
-      <div style="display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:stretch;">
-        <button type="button" class="px-btn small magic" style="min-height:44px;padding:0 12px;" onclick="speakEnglish('${safeSpeak}', ${rate}, this)">🔊 듣기</button>
-        <button type="button" class="px-btn quiz-opt ${cls}" style="min-height:44px;margin:0;" ${answered ? "disabled" : ""} onclick="${answerFnName}(${i})">${esc(opt.t)}</button>
-      </div>
-    `;
-  }).join("");
-}
-
 function makeNoiseBuffer(ctx, seconds = 3) {
   const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -3302,19 +3165,34 @@ function buildCategoryQuizQuestions(w, catId) {
     }
   } else if (catId === "pron") {
     qs.push({
-      prompt: `[발음 1/3] "${w.word}"\n🔊 듣기 버튼을 눌러 맞는 발음을 고르세요!`,
-      opts: buildAudioPronOpts(w),
-      explain: `원어민 발음으로 "${w.word}"를 다시 들어 보세요!`
+      prompt: `[발음 1/3] "${w.word}"의 정확한 IPA 발음기호와 강세는?`,
+      opts: shuffle([
+        { t: w.pron, ok: true },
+        { t: w.pronTraps[0], ok: false },
+        { t: w.pronTraps[1], ok: false },
+        { t: w.pronTraps[2], ok: false }
+      ]),
+      explain: `정답: ${w.pron}`
     });
     qs.push({
-      prompt: `[발음 2/3] 뜻: "${w.meaning}"\n이 단어의 진짜 영어 발음 소리는?`,
-      opts: buildAudioPronOpts(w),
-      explain: `정답 단어는 "${w.word}"입니다!`
+      prompt: `[발음 2/3] 원어민이 흔히 틀리지 않는 강세 위치는?`,
+      opts: shuffle([
+        { t: w.pron.split("·")[1] ? w.pron.split("·")[1].replace(")", "").trim() : "정확한 강세 확인", ok: true },
+        { t: w.pronTrap, ok: false },
+        { t: "모든 음절을 똑같은 강세로 읽음", ok: false },
+        { t: "무강세 약모음(schwa)을 가장 강하게 읽음", ok: false }
+      ]),
+      explain: `강세 함정 주의! ${w.pron}`
     });
     qs.push({
-      prompt: `[발음 3/3] "${w.word}"\n4가지 소리 중 가장 자연스러운 원어민 발음은?`,
-      opts: buildAudioPronOpts(w),
-      explain: `정답 소리를 눌러 "${w.word}" 발음을 익혀 두세요!`
+      prompt: `[발음 3/3] 다음 중 "${w.word}"의 발음 설명으로 틀린 것은?`,
+      opts: shuffle([
+        { t: `가장 정확한 표기는 "${w.pronTrap}"이다.`, ok: true },
+        { t: `강세 표시는 ${w.pron.split(" ")[0]} 안에 포함된다.`, ok: false },
+        { t: `단어 뜻은 "${w.meaning}"이다.`, ok: false },
+        { t: `철자는 ${w.word}로 쓴다.`, ok: false }
+      ]),
+      explain: `"${w.pronTrap}"는 흔한 오독 함정이에요!`
     });
   } else if (catId === "example") {
     // Hard same-word distractors: spelling traps + past/future tense traps!
@@ -3420,9 +3298,14 @@ function buildFinalExamQuestions(w) {
       explain: w.spelling
     },
     {
-      prompt: `[종합 2/5 · 발음] "${w.word}"\n🔊 듣기 버튼을 눌러 맞는 발음을 고르세요!`,
-      opts: buildAudioPronOpts(w),
-      explain: `정답 발음: "${w.word}"`
+      prompt: `[종합 2/5 · 발음] "${w.word}"의 정확한 발음과 강세는?`,
+      opts: shuffle([
+        { t: w.pron, ok: true },
+        { t: w.pronTraps[0], ok: false },
+        { t: w.pronTraps[1], ok: false },
+        { t: w.pronTraps[2], ok: false }
+      ]),
+      explain: w.pron
     },
     {
       prompt: `[종합 3/5 · 예문] 빈칸에 가장 적합한 단어는?\n"${w.exampleBlank}"`,
@@ -3479,8 +3362,13 @@ function buildReviewQuizQuestions(c) {
       });
     } else if (idx % 3 === 1 && w.pron) {
       qs.push({
-        prompt: `[복습] "${w.word}" — 🔊 듣고 맞는 발음을 고르세요!`,
-        opts: buildAudioPronOpts(w)
+        prompt: `[복습] "${w.word}"의 정확한 발음·강세는?`,
+        opts: shuffle([
+          { t: w.pron, ok: true },
+          { t: w.pronTraps[0], ok: false },
+          { t: w.pronTraps[1], ok: false },
+          { t: w.pronTraps[2], ok: false }
+        ])
       });
     } else {
       qs.push({
@@ -4873,7 +4761,14 @@ function renderCategoryQuizBody(w) {
       </div>
       <div class="quiz-q" style="white-space:pre-line;">${esc(q.prompt)}</div>
       <div class="choice-grid">
-        ${renderQuizOptionsHtml(q.opts, qState.answered, qState.pickedIdx, "answerCatQuiz")}
+        ${q.opts.map((opt, i) => {
+          let cls = "";
+          if (qState.answered) {
+            if (opt.ok) cls = "correct";
+            else if (qState.pickedIdx === i) cls = "wrong";
+          }
+          return `<button class="px-btn quiz-opt ${cls}" ${qState.answered ? "disabled" : ""} onclick="answerCatQuiz(${i})">${esc(opt.t)}</button>`;
+        }).join("")}
       </div>
       ${qState.answered ? `
         <div class="quiz-feedback">
@@ -4974,7 +4869,14 @@ function renderFinalExamBody(w) {
       </div>
       <div class="quiz-q" style="white-space:pre-line;">${esc(q.prompt)}</div>
       <div class="choice-grid">
-        ${renderQuizOptionsHtml(q.opts, f.answered, f.pickedIdx, "answerFinalExam")}
+        ${q.opts.map((opt, i) => {
+          let cls = "";
+          if (f.answered) {
+            if (opt.ok) cls = "correct";
+            else if (f.pickedIdx === i) cls = "wrong";
+          }
+          return `<button class="px-btn quiz-opt ${cls}" ${f.answered ? "disabled" : ""} onclick="answerFinalExam(${i})">${esc(opt.t)}</button>`;
+        }).join("")}
       </div>
       ${f.answered ? `
         <div class="quiz-feedback">
@@ -5149,7 +5051,11 @@ function renderReview() {
       </div>
       <div class="quiz-q">${esc(q.prompt)}</div>
       <div class="choice-grid">
-        ${renderQuizOptionsHtml(q.opts, r.answered, r.pickedIdx, "answerReview")}
+        ${q.opts.map((opt, i) => `
+          <button class="px-btn quiz-opt ${r.answered ? (opt.ok ? "correct" : (r.pickedIdx === i ? "wrong" : "")) : ""}" ${r.answered ? "disabled" : ""} onclick="answerReview(${i})">
+            ${esc(opt.t)}
+          </button>
+        `).join("")}
       </div>
       ${r.answered ? `
         <div class="quiz-feedback">
@@ -5884,7 +5790,14 @@ function renderDustQuiz() {
         </div>
         <div class="quiz-q" style="white-space:pre-line;">${esc(q.prompt)}</div>
         <div class="choice-grid">
-          ${renderQuizOptionsHtml(q.opts, f.answered, f.pickedIdx, "answerDustQuiz")}
+          ${q.opts.map((opt, i) => {
+            let cls = "";
+            if (f.answered) {
+              if (opt.ok) cls = "correct";
+              else if (f.pickedIdx === i) cls = "wrong";
+            }
+            return `<button class="px-btn quiz-opt ${cls}" ${f.answered ? "disabled" : ""} onclick="answerDustQuiz(${i})">${esc(opt.t)}</button>`;
+          }).join("")}
         </div>
         ${f.answered ? `
           <div class="quiz-feedback">
