@@ -2510,7 +2510,7 @@ html, body {
     0 2px 5px rgba(32, 28, 22, 0.14) !important;
 }
 
-/* ═══ SECONDARY / GOOD CAPSULE: Silver-Sage Liquid Chrome (Row 2: 내 영지로!) ═══ */
+/* ═══ SECONDARY / GOOD CAPSULE: Silver-Sage Liquid Chrome (Row 2: Realms!) ═══ */
 .px-btn.good {
   border: 1.5px solid #4A5450 !important;
   background:
@@ -5935,7 +5935,7 @@ function render() {
     renderDustQuiz();
   } else if (view === "yard") {
     setBodyMode("room");
-    headerTitle.textContent = "내 영지";
+    headerTitle.textContent = "My Realm";
     headerSub.textContent = "강·목·과 완성 생명 전용";
     backBtn.textContent = "< 타이틀";
     renderYard();
@@ -6044,7 +6044,7 @@ function renderTitle() {
           : `<button class="px-btn primary wide" onclick="startNewRoomFlow()">시작하기</button>`
         }
         <button class="px-btn good wide" ${(hasRoom || isWinCreator()) ? "" : "disabled style=\"opacity:0.42;cursor:not-allowed;\""} onclick="if(hasRoomData() || isWinCreator()) openYard()">
-          내 영지로
+          Realms
         </button>
         <div class="title-sub-row">
           <button class="px-btn" onclick="openSettings()">설정</button>
@@ -6085,7 +6085,7 @@ function renderYard() {
             <rect x="33" y="6" width="3" height="12" fill="#A67141"/>
           </svg>
         </div>
-        <h2>내 영지</h2>
+        <h2>My Realm</h2>
         <p style="color:var(--ink);font-size:13px;line-height:1.6;">
           영지는 <strong>강, 목, 과</strong> 까지 끝낸 생명이 <strong>1마리 이상</strong>이어야 열 수 있습니다.
         </p>
@@ -6093,7 +6093,7 @@ function renderYard() {
           영지 만드는 데 마법가루 <strong>50g</strong>
         </div>
         <button class="px-btn good wide" disabled>
-          새 영지 만들기 (잠김)
+          새 Realm 만들기 (잠김)
         </button>
       </div>
     `;
@@ -6109,7 +6109,7 @@ function renderYard() {
           <span class="domain-hud-badge" id="domainBowlBadge">${domainState.released.length}/${DOMAIN_MAX_PER_PLAYER}</span>
         </button>
         <button class="domain-hud-btn" id="domainInviteBtn" onclick="openDomainInviteModal()">
-          영지 멤버
+          Realm 멤버
         </button>
       </div>
 
@@ -9179,7 +9179,7 @@ function openFriendProfileById(id, backFnName) {
         </div>
         ${(ownerProfile && p.id !== ownerProfile.id)
           ? `<button class="px-btn magic wide" style="margin-top:12px;" onclick="openSendDustGiftModal('${esc(p.id)}','${esc(p.name)}','${backFnName}')">✦ 마법가루 날려주기</button>
-             <button class="px-btn good wide" style="margin-top:8px;" onclick="requestFriendDomainEntry('${esc(p.id)}','${esc(p.name)}','${backFnName}')">${hasSentDomainRequest(p.id) ? `${esc(p.name)}의 영지 입장 다시 요청하기` : `${esc(p.name)}의 영지 입장 요청하기`}</button>`
+             <button class="px-btn good wide" style="margin-top:8px;" onclick="requestFriendDomainEntry('${esc(p.id)}','${esc(p.name)}','${backFnName}')">${hasSentDomainRequest(p.id) ? `${esc(p.name)}의 Realm 입장 다시 요청하기` : `${esc(p.name)}의 Realm 입장 요청하기`}</button>`
           : ""}
       </div>
     </div>
@@ -10127,7 +10127,7 @@ async function requestFriendDomainEntry(friendId, friendName, backFnName) {
   } catch (e) {}
   playSfx("correct");
   if (typeof showTtsFallbackToastSafe === "function") {
-    showTtsFallbackToastSafe(sentOk ? `${friendName}님께 영지 입장 요청을 보냈어요!` : `요청 저장됨 (네트워크 상태를 확인해 주세요)`, 2800);
+    showTtsFallbackToastSafe(sentOk ? `${friendName}님께 Realm 입장 요청을 보냈어요!` : `요청 저장됨 (네트워크 상태를 확인해 주세요)`, 2800);
   }
   openFriendProfileById(friendId, backFnName);
 }
@@ -10519,7 +10519,7 @@ async function dmFetchOverview() {
     const invBtn = document.getElementById("domainInviteBtn");
     if (invBtn) {
       const reqCnt = domainIncomingReqs.length;
-      invBtn.textContent = reqCnt > 0 ? `영지 멤버 (${reqCnt})` : "영지 멤버";
+      invBtn.textContent = reqCnt > 0 ? `Realm 멤버 (${reqCnt})` : "Realm 멤버";
     }
   } catch (e) {}
 }
@@ -11048,7 +11048,7 @@ function _renderDomainInviteModalHtml() {
   const reqCount = (domainIncomingReqs || []).length;
 
   const membersTabHtml = `
-    <div style="font-size:12px;font-weight:800;color:#FFE8C2 !important;margin-bottom:5px;">이 영지 멤버 (${memberRows.length})</div>
+    <div style="font-size:12px;font-weight:800;color:#FFE8C2 !important;margin-bottom:5px;">이 Realm 멤버 (${memberRows.length})</div>
     ${memberRows.map(m => `
       <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#F6ECDC;border:1.5px solid rgba(124,81,48,0.38);border-radius:14px;">
         <div style="flex:0 0 auto;">${m.profile ? renderCreatorAvatar(m.profile, 38) : `<div style="width:38px;height:38px;border-radius:50%;background:#C9A984;display:flex;align-items:center;justify-content:center;font-weight:800;color:#2B1D12;">${esc((m.name || "?").slice(0, 1))}</div>`}</div>
@@ -11059,14 +11059,14 @@ function _renderDomainInviteModalHtml() {
         <span style="padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:${m.role === "owner" ? "#FFE49E" : "#D6EFE0"};color:${m.role === "owner" ? "#5E3B08" : "#1B5E34"};">${m.role === "owner" ? "주인" : "멤버"}</span>
       </div>`).join("")}
     ${((domainMyMemberships || []).filter(m => m.owner_id !== myId).length > 0 || (domainActiveOwnerId && domainActiveOwnerId !== myId)) ? `
-      <div style="font-size:12px;font-weight:800;color:#A8E4F8 !important;margin:10px 0 4px;">참여 중인 다른 영지</div>
+      <div style="font-size:12px;font-weight:800;color:#A8E4F8 !important;margin:10px 0 4px;">참여 중인 다른 Realm</div>
       ${(domainActiveOwnerId && domainActiveOwnerId !== myId) ? `
-        <button class="px-btn primary small wide" style="margin-bottom:6px;" onclick="visitDomainOwner('${esc(myId)}','내 영지')">내 영지로 돌아가기</button>` : ""}
+        <button class="px-btn primary small wide" style="margin-bottom:6px;" onclick="visitDomainOwner('${esc(myId)}','My Realm')">Realms 돌아가기</button>` : ""}
       ${(domainMyMemberships || []).filter(m => m.owner_id !== myId).map(m => {
         const f = (friendsList || []).find(x => x.id === m.owner_id);
         const label = f ? f.name : (m.owner_id.slice(0, 6) + "님");
         return `<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#EBF6FA;border:1.5px solid #5AA3BD;border-radius:12px;">
-          <div style="flex:1;min-width:0;font-size:12px;font-weight:800;color:#122E3A;">${esc(label)}의 영지</div>
+          <div style="flex:1;min-width:0;font-size:12px;font-weight:800;color:#122E3A;">${esc(label)}의 Realm</div>
           <button class="px-btn good small" style="padding:5px 10px;font-size:11px;" onclick="visitDomainOwner('${esc(m.owner_id)}','${esc(label)}')">입장</button>
         </div>`;
       }).join("")}` : ""}
@@ -11104,7 +11104,7 @@ function _renderDomainInviteModalHtml() {
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
       <div id="domainInviteModalCard" class="px-box modal-card" style="height:460px;max-height:82dvh;display:flex;flex-direction:column;">
         <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:15px;">영지 멤버</strong>
+          <strong style="font-size:15px;">Realm 멤버</strong>
           <button class="px-btn small" onclick="closeModal()">닫기</button>
         </div>
         <div style="flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
@@ -11156,7 +11156,137 @@ async function inviteFriendToDomain(fid) {
 }
 
 
+
+function openRealmsHubModal(skipBgRefresh) {
+  if (!skipBgRefresh) playSfx("tap");
+  loadFriendsList();
+  _renderRealmsHubModalHtml();
+  if (!skipBgRefresh) {
+    Promise.all([
+      (typeof refreshFriendsOverview === "function" ? refreshFriendsOverview().catch(() => {}) : Promise.resolve()),
+      (typeof dmFetchOverview === "function" ? dmFetchOverview().catch(() => {}) : Promise.resolve())
+    ]).then(() => {
+      if (document.getElementById("realmsHubModalCard")) {
+        _renderRealmsHubModalHtml();
+      }
+    });
+  }
+}
+
+function _renderRealmsHubModalHtml() {
+  const root = document.getElementById("modalRoot");
+  const me = _safeOwnerProfile();
+  const myId = _ensureOwnerId();
+  const unlocked = isWinCreator() || (typeof isDomainUnlocked === "function" && isDomainUnlocked());
+
+  // Collect friend Realms: all invited memberships + friends list
+  const memberOwnerIds = new Set((domainMyMemberships || []).map(m => m.owner_id));
+  const friendRows = [];
+  const seen = new Set();
+  (friendsList || []).forEach(f => {
+    if (!f || !f.id || f.id === myId || seen.has(f.id)) return;
+    seen.add(f.id);
+    friendRows.push({
+      id: f.id,
+      name: f.name || "친구",
+      code: f.code || "",
+      profile: f,
+      isMember: memberOwnerIds.has(f.id)
+    });
+  });
+  (domainMyMemberships || []).forEach(m => {
+    if (!m || !m.owner_id || m.owner_id === myId || seen.has(m.owner_id)) return;
+    seen.add(m.owner_id);
+    friendRows.push({
+      id: m.owner_id,
+      name: m.owner_id.slice(0, 6) + "님",
+      code: "",
+      profile: null,
+      isMember: true
+    });
+  });
+
+  const friendsHtml = friendRows.length === 0
+    ? `<div style="padding:14px 10px;border-radius:14px;background:rgba(255,244,224,0.07);border:1px dashed rgba(255,208,138,0.35);font-size:12px;color:#E6D2B5;text-align:center;">아직 친구가 없어요. 친구를 추가하면 친구들의 Realm이 여기에 보여요.</div>`
+    : friendRows.map(fr => {
+        const requested = typeof hasSentDomainRequest === "function" && hasSentDomainRequest(fr.id);
+        return `
+          <div style="display:flex;align-items:center;gap:9px;padding:9px 10px;background:#F6ECDC;border:1.5px solid rgba(124,81,48,0.4);border-radius:14px;">
+            <div style="flex:0 0 auto;">${fr.profile ? renderCreatorAvatar(fr.profile, 40) : `<div style="width:40px;height:40px;border-radius:50%;background:#C9A984;display:flex;align-items:center;justify-content:center;font-weight:800;color:#2B1D12;">${esc((fr.name || "?").slice(0, 1))}</div>`}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12.5px;font-weight:800;color:#000000 !important;">${esc(fr.name)}의 Realm <span style="font-size:10px;color:#4D3A2A;">${esc(fr.code)}</span></div>
+              <div style="font-size:10px;color:#5A4430;">${fr.isMember ? "입장 가능 멤버" : (requested ? "입장 요청 보냄" : "입장 요청 필요")}</div>
+            </div>
+            ${fr.isMember
+              ? `<button class="px-btn good small" style="flex:0 0 auto;padding:6px 12px;font-size:11px;" onclick="closeModal();visitDomainOwner('${esc(fr.id)}','${esc(fr.name)}');">입장</button>`
+              : `<button class="px-btn small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="requestFriendRealmFromHub('${esc(fr.id)}','${esc(fr.name)}');">${requested ? "다시 요청" : "입장 요청"}</button>`}
+          </div>`;
+      }).join("");
+
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div id="realmsHubModalCard" class="px-box modal-card" style="height:470px;max-height:82dvh;display:flex;flex-direction:column;">
+        <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:16px;letter-spacing:0.4px;">Realms</strong>
+          <button class="px-btn small" onclick="closeModal()">닫기</button>
+        </div>
+        <div style="flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-bottom:6px;">
+          <div style="font-size:12px;font-weight:800;color:#FFE8C2 !important;">My Realm</div>
+          <div style="display:flex;align-items:center;gap:10px;padding:11px 12px;background:linear-gradient(135deg,#FFF4DF,#F1DCBA);border:2px solid #C88A3B;border-radius:16px;">
+            <div style="flex:0 0 auto;">${me ? renderCreatorAvatar(me, 46) : `<div style="width:46px;height:46px;border-radius:50%;background:#D9A95E;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2E1B08;">R</div>`}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:14px;font-weight:900;color:#1D1208 !important;">${me ? esc(me.name) + "의 Realm" : "My Realm"}</div>
+              <div style="font-size:10.5px;color:#5C3E1C;">${unlocked ? "입장 가능 · 최대 3마리 소환" : "강 · 목 · 과 완성 시 해금"}</div>
+            </div>
+            <button class="px-btn ${unlocked ? "good" : ""} small" style="flex:0 0 auto;padding:7px 14px;font-size:11.5px;" ${unlocked ? "" : "disabled"} onclick="closeModal();domainActiveOwnerId=null;domainActiveOwnerName='';openDomain();">입장</button>
+          </div>
+
+          <div style="font-size:12px;font-weight:800;color:#A8E4F8 !important;margin-top:8px;">친구들의 Realm (${friendRows.length})</div>
+          ${friendsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function requestFriendRealmFromHub(friendId, friendName) {
+  const me = _safeOwnerProfile();
+  const list = loadDomainRequests();
+  if (!list.some(r => r && r.toId === friendId)) {
+    list.push({
+      toId: friendId,
+      toName: friendName,
+      fromId: me ? me.id : "local",
+      fromName: me ? me.name : "조물주",
+      createdAt: Date.now()
+    });
+    saveDomainRequests(list);
+  }
+  let ok = false;
+  try {
+    if (typeof dmSendRequest === "function") {
+      await dmSendRequest(friendId, friendName);
+      ok = true;
+    }
+  } catch (e) {}
+  playSfx("correct");
+  if (typeof showTtsFallbackToastSafe === "function") {
+    showTtsFallbackToastSafe(ok ? `${friendName}님의 Realm 입장 요청을 보냈어요!` : "요청 저장됨 (네트워크 상태를 확인해 주세요)", 2600);
+  }
+  if (document.getElementById("realmsHubModalCard")) _renderRealmsHubModalHtml();
+}
+
+
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:45",
+    title: "영지 → Realm 개편 & Realms 허브 화면 추가",
+    items: [
+      "타이틀 버튼을 'Realms'로 변경하고 클릭 시 맨 위 'My Realm'과 아래 '친구들의 Realm' 목록이 뜨는 허브 모달 추가",
+      "친구별 상태에 따라 바로 입장 또는 입장 요청 / 다시 요청 가능",
+      "전체 활성 UI의 '영지' 표기를 'Realm'으로 통일"
+    ]
+  },
   {
     dt: "2026-12-30 15:42",
     title: "영지 3D 눕힐 때 생명·촛불·이름표·나무 찌그러짐 완전 제거",
