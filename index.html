@@ -3656,9 +3656,10 @@ function renderTitle() {
       </div>
 
       <div class="title-menu">
-        <button class="px-btn primary wide" ${hasRoom ? "" : "disabled"} onclick="enterMyRoom()">
-          ${esc(roomName)}으로
-        </button>
+        ${hasRoom
+          ? `<button class="px-btn primary wide" onclick="enterMyRoom()">${esc(roomName)}으로</button>`
+          : `<button class="px-btn primary wide" onclick="startNewRoomFlow()">새 방 만들기</button>`
+        }
         <button class="px-btn good wide" onclick="openYard()">
           내 마당으로
         </button>
@@ -3671,7 +3672,7 @@ function renderTitle() {
       <div class="title-badge-row">
         ${hasRoom
           ? `<span>현재 레벨: <strong>${TIER_LABELS[profile.level]}</strong></span>`
-          : `<span>처음 오셨나요? 설정의 “새 방 만들기”를 눌러 주세요.</span>`
+          : `<span>처음 오셨나요? “새 방 만들기”를 눌러 시작해 보세요.</span>`
         }
       </div>
     </section>
@@ -5237,7 +5238,7 @@ function renderSettings() {
 
       <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
         <button class="px-btn wide" onclick="view='title';render();">타이틀 화면으로</button>
-        <button class="px-btn danger wide" onclick="startNewRoomFlow()">새 방 만들기</button>
+        ${hasRoomData() ? `<button class="px-btn danger wide" onclick="startNewRoomFlow()">새 방 만들기</button>` : ""}
       </div>
     </div>
   `;
