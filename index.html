@@ -10938,7 +10938,10 @@ function renderDomainRemoteCreatures() {
   layer.querySelectorAll("[data-remote-id]").forEach(el => {
     if (!activeKeys.has(el.getAttribute("data-remote-id"))) el.remove();
   });
-  if (typeof syncDomainCreaturesOverlay === "function") syncDomainCreaturesOverlay();
+  if (typeof syncDomainCreaturesOverlay === "function") {
+    syncDomainCreaturesOverlay();
+    requestAnimationFrame(() => syncDomainCreaturesOverlay());
+  }
 }
 
 function startDomainSyncPolling() {
@@ -11219,6 +11222,7 @@ function startDomainLoop() {
         }
       }
     }
+    if (typeof syncDomainCreaturesOverlay === "function") syncDomainCreaturesOverlay();
     domainRafId = requestAnimationFrame(step);
   };
   domainRafId = requestAnimationFrame(step);
@@ -12912,6 +12916,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:40",
+    title: "Realm 상대 캐릭터 매 프레임 실시간 투영 & 보간 수정",
+    items: [
+      "startDomainLoop() 안에서 syncDomainCreaturesOverlay()가 0회 호출되어 손을 대야만 위치/크기가 갱신되던 근본 원인 해결",
+      "매 프레임 상대 캐릭터 투영·보간(lerp)·뽕뽕 애니메이션이 손대지 않아도 부드럽게 작동하도록 수정",
+      "첫 렌더링 직후 requestAnimationFrame으로 한 번 더 재투영해 초기 좌표 오차 0 보장"
+    ]
+  },
   {
     dt: "2026-12-30 17:38",
     title: "남의 Realm 입장 시 상대 캐릭터 좌측 상단 (0,0) 초기 점프 버그 수정",
