@@ -3717,6 +3717,25 @@ body.is-standalone .app {
   box-sizing: border-box !important;
 }
 
+
+/* Allow smooth vertical scrolling inside Settings/long panel cards even when page outer shell is fixed */
+.panel-card {
+  max-height: calc(100dvh - 112px) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+  padding-bottom: 24px !important;
+}
+.bgm-grid-btn {
+  font-size: 11px !important;
+  line-height: 1.22 !important;
+  padding: 8px 5px !important;
+  white-space: normal !important;
+  word-break: keep-all !important;
+  min-height: 38px !important;
+}
+
 </style>
 
 <style id="SAFE_REALM_VIEWPORT_FIX">
@@ -8272,7 +8291,7 @@ function renderSettings() {
         </div>
         ${bgmPickerOpen ? `
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-            ${BGM_TRACKS.map(t => `<button class="px-btn small ${(settings.bgmTrack || 'dawn') === t.id ? 'primary' : ''}" onclick="settings.bgmTrack='${t.id}';saveSettings();syncBgm();playSfx('tap');renderSettings();">${t.name}</button>`).join("")}
+            ${BGM_TRACKS.map(t => `<button class="px-btn small bgm-grid-btn ${(settings.bgmTrack || 'dawn') === t.id ? 'primary' : ''}" onclick="settings.bgmTrack='${t.id}';saveSettings();syncBgm();playSfx('tap');renderSettings();">${t.name}</button>`).join("")}
           </div>
         ` : ""}
       </div>
@@ -13724,6 +13743,14 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 21:10",
+    title: "설정 카드 세로 스크롤 허용 & BGM 버튼 줄바꿈 정돈",
+    items: [
+      "바깥 화면 고정 상태에서도 .panel-card 내부가 부드럽게 위아래 스크롤되도록 max-height·overflow-y: auto·pan-y 적용",
+      "BGM 9종 버튼에 word-break: keep-all 적용해 '모닥불 타닥타닥'·'밤바다 파도소리' 한 글자 줄바꿈 현상 해결"
+    ]
+  },
   {
     dt: "2026-12-30 21:07",
     title: "BGM 6종 신규 추가 (감성 음악 3종 + 자연 ASMR 3종, 총 9종)",
