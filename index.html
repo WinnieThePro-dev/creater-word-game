@@ -7589,6 +7589,17 @@ function confirmMoveItem() {
       pr.rot = movingItem.curRot ?? 0;
       saveProps();
     }
+    if (movingItem.mode !== "pick") {
+      movingItem.origX = movingItem.curX;
+      movingItem.origY = movingItem.curY;
+      movingItem.origScale = movingItem.curScale ?? 1;
+      movingItem.origRot = movingItem.curRot ?? 0;
+      movingItem.history = [];
+      movingItem.needsCenter = false;
+      movingItem.mode = "pick";
+      renderRoom();
+      return;
+    }
   }
   movingItem = null;
   renderRoom();
@@ -13961,6 +13972,7 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  { date: "2026-12-30 23:48", title: "장식 편집 체크 시 3가지 옵션 화면 복귀", body: "장식 편집에서 이동·크기·회전 중 하나를 수정하고 체크(✓)를 누르면 방으로 완전히 빠져나가지 않고 저장 후 바로 3가지 옵션 선택('편집하기') 화면으로 돌아가 이어서 편집할 수 있게 개선했습니다." },
   { date: "2026-12-30 23:46", title: "좌측 상단 뒤로가기 버튼도 방 시점 복귀", body: "강화하기 창뿐 아니라 좌측 상단 '< 방' 버튼으로 나올 때도(각성·복습 화면 포함) 방 시작점이 아닌 캐릭터를 눌렀던 스크롤 위치로 돌아가도록 통일했습니다." },
   { date: "2026-12-30 23:44", title: "강화하기 창 하단 뒤로가기 버튼 & 시점 복귀", body: "방에서 캐릭터를 눌러 강화하기 창으로 들어갈 때 현재 방 스크롤 위치를 기억하고, 하단 '← 뒤로가기' 버튼을 누르면 방 시작이 아닌 눌렀던 그 위치로 정확히 돌아가도록 추가했습니다." },
   { date: "2026-12-30 23:38", title: "방 캐릭터 '뽁!' 공중부양 직관 이동", body: "방에서 캐릭터를 꾹 누르면 편집 창·체크 버튼 없이 바로 '뽁!' 소리와 함께 공중으로 붕 떠오르며 1.22배 커지고, 원하는 위치로 끌어다 손을 떼면 탄력 있게 안착하면서 즉시 저장·고정되도록 개편했습니다." },
