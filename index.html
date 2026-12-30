@@ -41,8 +41,8 @@
   --ink: #2B1D12;
   --muted: #6C513D;
   --accent: #D96D18;
-  --accent-hi: #7379F0;
-  --accent-dark: #2F3388;
+  --accent-hi: #E6822A;
+  --accent-dark: #6B3510;
   --warm: #C46F1D;
   --warm-hi: #E38B30;
   --warm-dark: #7A420D;
@@ -88,7 +88,7 @@ body.magic-mode {
     linear-gradient(rgba(255,255,255,0.03) 2px, transparent 2px);
   background-size: 16px 16px;
   color: #FFF6E8;
-  --border-col: #8B7CE8;
+  --border-col: #EB8A32;
 }
 
 body.mist-mode {
@@ -118,7 +118,7 @@ body.magic-mode .stars { opacity: 1; }
   background: #FFF2A6;
   animation: pxTwinkle 2.2s steps(2) infinite;
 }
-.star.big { width: 4px; height: 4px; background: #B8C4FF; }
+.star.big { width: 4px; height: 4px; background: #FFD5A3; }
 @keyframes pxTwinkle {
   0%, 100% { opacity: 0.2; }
   50% { opacity: 1; }
@@ -195,7 +195,7 @@ body.mist-mode .mist-layer {
 }
 body.magic-mode .px-box {
   background: #231B4B;
-  border-color: #887CF0;
+  border-color: #ED8E34;
   box-shadow:
     inset 2px 2px 0 rgba(160,150,255,0.25),
     inset -2px -2px 0 rgba(10,6,28,0.6),
@@ -301,7 +301,7 @@ body.mist-mode .px-box {
 body.magic-mode .px-btn:not(.primary):not(.magic):not(.good):not(.danger):not(.dev) {
   background: #2D235C;
   color: #F4F0FF;
-  border-color: #887CF0;
+  border-color: #ED8E34;
   box-shadow:
     inset 2px 2px 0 rgba(190,180,255,0.22),
     0 3px 0 #0E0926;
@@ -329,7 +329,7 @@ body.magic-mode .px-btn:not(.primary):not(.magic):not(.good):not(.danger):not(.d
   color: var(--muted);
   margin-top: 2px;
 }
-body.magic-mode .title-sub { color: #B9AEFF; }
+body.magic-mode .title-sub { color: #FFCFA0; }
 .top-actions {
   display: flex;
   gap: 6px;
@@ -798,7 +798,7 @@ body.magic-mode .panel-card p { color: #C9C0FF; }
   padding: 6px 14px;
   color: transparent;
   user-select: none;
-  border: 2px solid #887CF0;
+  border: 2px solid #ED8E34;
   background-color: #2A2156;
   background-image:
     radial-gradient(circle at 50% 45%, #3E2A1E, #1D120C),
@@ -822,7 +822,7 @@ body.magic-mode .panel-card p { color: #C9C0FF; }
 }
 .explain-box {
   background: #171135;
-  border: 3px solid #6E63D6;
+  border: 3px solid #D96F1C;
   padding: 12px;
   margin-bottom: 10px;
   font-size: 13px;
@@ -876,7 +876,7 @@ body.magic-mode .panel-card p { color: #C9C0FF; }
   padding: 10px;
   font-size: 12px;
   line-height: 1.5;
-  border: 3px solid #6E63D6;
+  border: 3px solid #D96F1C;
   background: #140F2D;
 }
 
@@ -1061,7 +1061,7 @@ body.magic-mode .panel-card p { color: #C9C0FF; }
   background:
     linear-gradient(180deg, #1E1338 0 18px, #120B24 18px 22px, transparent 22px),
     linear-gradient(180deg, #32215E 22px 232px, #26194A 232px 240px, transparent 240px),
-    linear-gradient(180deg, #4F3A82 240px 264px, #34265A 264px 270px, transparent 270px),
+    linear-gradient(180deg, #8E3E0E 240px 264px, #34265A 264px 270px, transparent 270px),
     linear-gradient(180deg, #4C3B63 270px 278px, #3A2C4D 278px 344px, #2D223D 344px 412px, #21182E 412px 440px);
 }
 .room-viewport.theme-attic .room-world {
@@ -2147,6 +2147,221 @@ html, body, button, input, select, textarea, h1, h2, h3, h4, p, span, div, label
     0 0 22px rgba(255, 148, 38, 0.58) !important;
 }
 
+
+/* ═══ LIQUID_METAL_FINAL ═══ */
+
+/* ══════════════════════════════════════════════════════════════════
+   FINAL LIQUID METAL DESIGN (Calm, Realistic, High-Contrast, Zero Purple)
+   - No flashy sweep animations, no exaggerated shadows.
+   - Smooth satin liquid mercury-bronze reflections & rounded geometry everywhere.
+   - ONLY creatures and profile avatars keep crisp 2D pixel square edges!
+   ══════════════════════════════════════════════════════════════════ */
+
+:root {
+  --lm-ink: #FBF4E9;
+  --lm-sub: #DFC8AC;
+  --lm-accent: #FF9436;
+  --lm-border: rgba(242, 214, 180, 0.34);
+  --font-title-unified: "Hahmlet", "Gowun Batang", "AppleMyungjo", Georgia, serif;
+}
+
+/* Force unified title font & high legibility */
+html, body, button, input, select, textarea, h1, h2, h3, h4, p, span, div, label,
+.en-num, .word-reveal, .title-logo, .badge-en {
+  font-family: var(--font-title-unified) !important;
+}
+body {
+  color: var(--lm-ink) !important;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 148, 56, 0.14), transparent 62%),
+    linear-gradient(180deg, #271E19 0%, #191310 55%, #120D0B 100%) !important;
+}
+
+/* Kill ALL flashy sweep animations & glare */
+.px-btn.primary::before, .px-btn.magic::before, .dust-pill::before, .px-btn::after, .icon-btn::after, .lab-card::before {
+  animation: none !important;
+  opacity: 0 !important;
+  display: none !important;
+}
+
+/* Remove every square/boxy corner across UI (EXCEPT creatures & profile avatars!) */
+.px-box, .modal-card, .assess-head, .settings-card, .about-card, .detail-card,
+.shop-item, .shop-swatch, .friend-row, .req-row, .word-check-item, .trait-cell,
+.explain-box, .quiz-opt, .lab-option, .choice-opt, .reroll-bar, .word-reveal,
+.room-viewport, .room-wrap, .title-hero, .title-window, .lab-wrap, .lab-card,
+.magic-stage, .quiz-card, .mist-overlay, input, select, textarea, .tag, .pill {
+  border-radius: 22px !important;
+}
+.px-btn, .icon-btn, .dust-pill, .tab-btn, .chip-btn, .creature-label, .bowl-label {
+  border-radius: 999px !important;
+}
+
+/* Realistic Satin Liquid Metal Surfaces (subtle mercury-bronze curve, clean shadow) */
+.px-box, .modal-card, .assess-head, .settings-card, .about-card, .detail-card,
+.shop-item, .friend-row, .req-row, .word-check-item, .trait-cell, .explain-box {
+  border: 1px solid rgba(244, 222, 194, 0.28) !important;
+  background:
+    linear-gradient(162deg, rgba(96, 82, 72, 0.72) 0%, rgba(56, 46, 40, 0.84) 44%, rgba(32, 26, 23, 0.92) 100%) !important;
+  backdrop-filter: blur(18px) saturate(112%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(112%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 228, 0.30),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 8px 22px rgba(0, 0, 0, 0.34) !important;
+  color: var(--lm-ink) !important;
+}
+
+/* Calm, Ultra-Realistic Liquid Metal Buttons */
+.px-btn, .icon-btn, .dust-pill, .tab-btn, .chip-btn {
+  border: 1px solid rgba(246, 226, 200, 0.36) !important;
+  background:
+    linear-gradient(178deg,
+      rgba(154, 138, 126, 0.92) 0%,
+      rgba(104, 90, 80, 0.94) 36%,
+      rgba(66, 56, 50, 0.96) 72%,
+      rgba(86, 74, 66, 0.94) 100%) !important;
+  color: #FFF9F0 !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.50) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 238, 0.44),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.28),
+    0 4px 10px rgba(0, 0, 0, 0.28) !important;
+  transition: transform 0.12s ease, filter 0.12s ease !important;
+}
+.px-btn:active:not(:disabled), .icon-btn:active, .dust-pill:active {
+  transform: translateY(1.5px) scale(0.985) !important;
+  filter: brightness(0.95);
+}
+
+/* Primary / Magic: Liquid Warm Amber-Copper */
+.px-btn.primary, .px-btn.magic {
+  border-color: rgba(255, 222, 178, 0.50) !important;
+  background:
+    linear-gradient(178deg,
+      #F5AD5C 0%,
+      #D87D28 42%,
+      #B05514 78%,
+      #C96B1E 100%) !important;
+  color: #FFFDF8 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 224, 0.52),
+    inset 0 -2px 4px rgba(80, 28, 0, 0.34),
+    0 5px 14px rgba(210, 108, 28, 0.26) !important;
+}
+
+/* Good: Liquid Sage Titanium */
+.px-btn.good {
+  border-color: rgba(216, 232, 210, 0.42) !important;
+  background:
+    linear-gradient(178deg, #7E967B 0%, #586D56 52%, #435542 100%) !important;
+  color: #F8FDF6 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(242, 252, 238, 0.42),
+    0 4px 10px rgba(0, 0, 0, 0.26) !important;
+}
+
+/* Danger: Liquid Burnished Terracotta */
+.px-btn.danger {
+  border-color: rgba(255, 204, 192, 0.44) !important;
+  background:
+    linear-gradient(178deg, #D9725C 0%, #B34B36 56%, #8C3322 100%) !important;
+  color: #FFF7F4 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 224, 0.42),
+    0 4px 10px rgba(0, 0, 0, 0.26) !important;
+}
+
+/* Crisp Title Logo (calm brushed champagne-amber, no blinding glow) */
+.title-logo {
+  background: linear-gradient(180deg, #FFF5E6 0%, #F2C98A 55%, #D99142 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.48)) !important;
+}
+
+/* Make Dust Pill calm liquid copper */
+.dust-pill {
+  border-color: rgba(255, 216, 164, 0.50) !important;
+  background: linear-gradient(178deg, #C7742A 0%, #8C4710 100%) !important;
+  color: #FFF6E8 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 210, 0.46), 0 3px 10px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Ensure ALL text & profile numbers have high, crystal-clear contrast */
+.px-box, .modal-card, .settings-card, .about-card, .detail-card, .shop-item, .friend-row, .req-row, .word-check-item {
+  color: #FBF4E9 !important;
+}
+.modal-card p, .px-box p, .trait-cell .tl, .settings-card span, .about-card span, .muted, [style*="color:var(--muted)"], [style*="color:#5D452F"], [style*="color:#6C513D"], [style*="color:#4A3525"], [style*="color:#3C2415"] {
+  color: #E3CEB4 !important;
+}
+.modal-card strong, .px-box strong, .trait-cell .tv, .profile-stat-num, .stat-num, #profileDustVal, #dustCount {
+  color: #FFF9EF !important;
+  opacity: 1 !important;
+}
+
+/* Shop miniature prop preview tray (rounded!) */
+.shop-swatch {
+  border-radius: 16px !important;
+  width: 50px !important;
+  height: 50px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(244, 222, 194, 0.30) !important;
+  background: radial-gradient(circle at 50% 40%, rgba(120, 96, 78, 0.65), rgba(38, 30, 26, 0.90)) !important;
+}
+
+/* Cracked Decay Crisis Button in Topbar */
+.decay-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 196, 138, 0.45) !important;
+  background: linear-gradient(178deg, #7A4B2A 0%, #4A2814 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 186, 0.35), 0 3px 8px rgba(0, 0, 0, 0.30) !important;
+  cursor: pointer;
+}
+.decay-btn.has-crisis {
+  border-color: rgba(255, 168, 92, 0.85) !important;
+  background: linear-gradient(178deg, #D96524 0%, #8A2E08 100%) !important;
+}
+.decay-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #FF6B2B;
+  border: 1.5px solid #FFF2DC;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Smooth inputs inside dark liquid metal modals */
+input[type="text"], input[type="number"], input[type="search"], textarea, select {
+  border-radius: 16px !important;
+  border: 1px solid rgba(244, 220, 188, 0.42) !important;
+  background: #FFF8EE !important;
+  color: #241811 !important;
+  caret-color: #1F120A !important;
+  box-shadow: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -2184,7 +2399,7 @@ html, body, button, input, select, textarea, h1, h2, h3, h4, p, span, div, label
         <svg width="18" height="18" viewBox="0 0 16 16" shape-rendering="geometricPrecision">
           <rect x="2" y="2" width="12" height="12" fill="#3A2210"/>
           <rect x="3" y="3" width="10" height="10" fill="#D96D18"/>
-          <rect x="3" y="3" width="2" height="10" fill="#2F3388"/>
+          <rect x="3" y="3" width="2" height="10" fill="#6B3510"/>
           <rect x="6" y="5" width="5" height="2" fill="#FFE49E"/>
           <rect x="6" y="8" width="5" height="1" fill="#D9D5FF"/>
           <rect x="6" y="10" width="4" height="1" fill="#D9D5FF"/>
@@ -2211,36 +2426,36 @@ let lastScrollTime = 0;
 
 const BGM_TRACKS = [
   {
-    id: "dawn",
-    name: "새벽의 피아노",
-    tempo: 780,
+    id: "arcane_box",
+    name: "아케인 오르골",
+    tempo: 620,
     chords: [
-      { bass: 146.83, notes: [220.00, 261.63, 329.63, 349.23, 523.25, 440.00, 329.63, 261.63] },
-      { bass: 116.54, notes: [174.61, 220.00, 293.66, 440.00, 587.33, 440.00, 349.23, 220.00] },
-      { bass: 174.61, notes: [220.00, 261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 261.63] },
-      { bass: 130.81, notes: [196.00, 246.94, 293.66, 329.63, 392.00, 329.63, 293.66, 246.94] }
+      { bass: 146.83, notes: [587.33, 440.00, 523.25, 659.25, 698.46, 523.25, 440.00, 349.23] },
+      { bass: 116.54, notes: [466.16, 587.33, 698.46, 880.00, 698.46, 587.33, 466.16, 392.00] },
+      { bass: 130.81, notes: [523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 392.00, 329.63] },
+      { bass: 110.00, notes: [440.00, 523.25, 659.25, 554.37, 440.00, 329.63, 277.18, 220.00] }
     ]
   },
   {
-    id: "waltz",
-    name: "안개 숲 왈츠",
-    tempo: 880,
+    id: "great_hall",
+    name: "대연회장의 선율",
+    tempo: 540,
     chords: [
-      { bass: 110.00, notes: [164.81, 246.94, 261.63, 329.63, 392.00, 329.63] },
-      { bass: 174.61, notes: [220.00, 261.63, 329.63, 440.00, 329.63, 261.63] },
-      { bass: 130.81, notes: [196.00, 246.94, 329.63, 392.00, 329.63, 246.94] },
-      { bass: 164.81, notes: [196.00, 246.94, 293.66, 392.00, 293.66, 246.94] }
+      { bass: 164.81, notes: [246.94, 329.63, 392.00, 493.88, 392.00, 329.63] },
+      { bass: 196.00, notes: [293.66, 392.00, 493.88, 587.33, 493.88, 392.00] },
+      { bass: 146.83, notes: [220.00, 293.66, 369.99, 440.00, 369.99, 293.66] },
+      { bass: 123.47, notes: [196.00, 246.94, 329.63, 392.00, 329.63, 246.94] }
     ]
   },
   {
-    id: "nocturne",
-    name: "달빛 녹턴",
-    tempo: 940,
+    id: "forbidden_lib",
+    name: "금지된 서고",
+    tempo: 1120,
     chords: [
-      { bass: 164.81, notes: [246.94, 293.66, 329.63, 392.00, 493.88, 392.00] },
-      { bass: 130.81, notes: [196.00, 246.94, 329.63, 392.00, 493.88, 329.63] },
-      { bass: 196.00, notes: [246.94, 293.66, 369.99, 493.88, 369.99, 293.66] },
-      { bass: 146.83, notes: [220.00, 261.63, 329.63, 440.00, 329.63, 220.00] }
+      { bass: 98.00,  notes: [196.00, 233.08, 293.66, 369.99] },
+      { bass: 77.78,  notes: [155.56, 196.00, 233.08, 311.13] },
+      { bass: 87.31,  notes: [174.61, 207.65, 261.63, 349.23] },
+      { bass: 73.42,  notes: [146.83, 220.00, 277.18, 329.63] }
     ]
   }
 ];
@@ -2532,9 +2747,9 @@ const ALL_COLORS = [
   { id: "blue", name: "파랑", hex: "#2D7FF9" },
   { id: "cobalt", name: "코발트", hex: "#1E40AF" },
   { id: "navy", name: "남색", hex: "#1B2A4A" },
-  { id: "indigo", name: "인디고", hex: "#4B3F9E" },
+  { id: "indigo", name: "인디고", hex: "#A64B12" },
   { id: "purple", name: "보라", hex: "#E0721B" },
-  { id: "lavender", name: "연보라", hex: "#C2A5F0" },
+  { id: "lavender", name: "연보라", hex: "#FFC288" },
   { id: "magenta", name: "자홍", hex: "#D81B60" },
   { id: "pink", name: "분홍", hex: "#F48FB1" },
   { id: "rose", name: "장미", hex: "#E06D8D" },
@@ -3618,13 +3833,13 @@ function roomPropSvg(kind) {
   }
   if (kind === "lamp") {
     return `<svg width="52" height="68" viewBox="0 0 16 21" shape-rendering="geometricPrecision">
-      ${pxRect(7, 0, 2, 5, "#3A2210")}${pxRect(4, 5, 8, 2, "#8C7AE6")}${pxRect(3, 7, 10, 8, "#C7B8FF")}${pxRect(5, 9, 6, 4, "#FFF7B2")}${pxRect(5, 15, 6, 2, "#5B381E")}
+      ${pxRect(7, 0, 2, 5, "#3A2210")}${pxRect(4, 5, 8, 2, "#E8862E")}${pxRect(3, 7, 10, 8, "#FFD0A1")}${pxRect(5, 9, 6, 4, "#FFF7B2")}${pxRect(5, 15, 6, 2, "#5B381E")}
     </svg>`;
   }
   if (kind === "potions") {
     return `<svg width="64" height="58" viewBox="0 0 20 18" shape-rendering="geometricPrecision">
       ${pxRect(2, 12, 16, 4, "#6E4323")}${pxRect(4, 16, 2, 2, "#3A2210")}${pxRect(14, 16, 2, 2, "#3A2210")}
-      ${pxRect(4, 6, 5, 6, "#D96D18")}${pxRect(5, 4, 3, 2, "#D9A441")}${pxRect(5, 7, 1, 2, "#A8B0FF")}
+      ${pxRect(4, 6, 5, 6, "#D96D18")}${pxRect(5, 4, 3, 2, "#D9A441")}${pxRect(5, 7, 1, 2, "#FFC98B")}
       ${pxRect(11, 7, 5, 5, "#2E9E5B")}${pxRect(12, 5, 3, 2, "#E8D2AF")}${pxRect(12, 8, 1, 2, "#7CE0C3")}
     </svg>`;
   }
@@ -4315,6 +4530,10 @@ function chooseTaxonFamily(famName) {
   if (!c) return;
   c.taxonFamily = famName;
   saveCreature(c);
+  if (typeof registerTraitAcquired === "function" && selectedTrait) {
+    const tk = selectedTrait.traitId === "orderTrait" ? ("order:" + selectedTrait.orderTraitId) : selectedTrait.traitId;
+    registerTraitAcquired(activeSlot, tk, selectedTrait.label || selectedTrait.value, activeWord);
+  }
   addDust(150);
   playSfx("level");
   closeModal();
@@ -4612,7 +4831,7 @@ function renderTitle() {
           <svg width="18" height="18" viewBox="0 0 16 16" shape-rendering="geometricPrecision">
             <rect x="2" y="2" width="12" height="12" fill="#3A2210"/>
             <rect x="3" y="3" width="10" height="10" fill="#D96D18"/>
-            <rect x="3" y="3" width="2" height="10" fill="#2F3388"/>
+            <rect x="3" y="3" width="2" height="10" fill="#6B3510"/>
             <rect x="6" y="5" width="5" height="2" fill="#FFE49E"/>
             <rect x="6" y="8" width="5" height="1" fill="#D9D5FF"/>
             <rect x="6" y="10" width="4" height="1" fill="#D9D5FF"/>
@@ -5646,35 +5865,18 @@ function renderLab() {
   } else if (catQuiz && catQuiz.catId === labTab) {
     bodyHtml = renderCategoryQuizBody(w);
   } else {
-    let label = "";
-    let text = "";
-    if (labTab === "spelling") {
-      label = "철자 (SPELLING)";
-      text = `${w.spelling}\n품사: ${w.pos}`;
-    } else if (labTab === "past") {
-      label = "과거형 (PAST)";
-      text = `${w.past}`;
-    } else if (labTab === "pron") {
-      label = "발음 (PRONUNCIATION)";
-      text = `${w.pron}\n주의할 오독: ${w.pronTrap}`;
-    } else if (labTab === "example") {
-      label = "문장 예시 (EXAMPLE)";
-      text = `"${w.example}"\n→ ${w.exampleKo}\n유의어: ${w.syn} / 반의어: ${w.ant}`;
-    } else if (labTab === "future") {
-      label = "미래형 / 파생 (FUTURE)";
-      text = `${w.future}`;
-    }
-
-    const catName = LAB_CATEGORIES.find(x => x.id === labTab).name;
-    const alreadyDone = labPassed.has(labTab);
-
     bodyHtml = `
-      <div class="explain-box">
-        <div class="explain-label">${label}</div>
-        <div style="white-space:pre-line;">${esc(text)}</div>
+      <div class="explain-box" style="text-align:left;line-height:1.68;font-size:13.5px;padding:14px 16px;">
+        <div style="margin-bottom:6px;"><strong style="color:#FFD28A;">뜻</strong> · ${esc(w.meaning)}</div>
+        <div style="margin-bottom:6px;"><strong style="color:#FFD28A;">발음</strong> · ${esc(w.pron)} <button type="button" class="px-btn small" style="padding:2px 8px;margin-left:4px;font-size:11px;" onclick="speakWordAudio('${esc(w.word)}')">🔊 듣기</button></div>
+        <div style="margin-bottom:6px;"><strong style="color:#FFD28A;">과거형</strong> · ${esc(w.past)}</div>
+        <div><strong style="color:#FFD28A;">미래형</strong> · ${esc(w.future)}</div>
       </div>
-      <button class="px-btn ${alreadyDone ? "good" : "magic"} wide" onclick="startCatQuiz('${labTab}')">
-        ${alreadyDone ? `${catName} 퀴즈 다시 풀기 (통과 완료)` : `${catName} 3문제 퀴즈 풀기`}
+      <div style="font-size:12px;color:#E3CEB4;text-align:center;margin:8px 0 10px;">
+        5문제를 <strong>모두</strong> 맞혀야 통과! 하나라도 틀리면 <strong>순서와 답이 랜덤</strong>으로 섞여 처음부터 다시 시작합니다.
+      </div>
+      <button class="px-btn primary wide" style="min-height:48px;font-size:14.5px;" onclick="startFinalExam()">
+        ⚔️ 강화 테스트 시작하기 (5문제)
       </button>
     `;
   }
@@ -5690,14 +5892,14 @@ function renderLab() {
 
   document.getElementById("main").innerHTML = `
     <div class="px-box panel-card" style="margin-top:0;">
-      <div style="text-align:center;font-size:11px;color:#B9AEFF;">Lv.${w.tier} · ${esc(w.meaning)}</div>
+      <div style="text-align:center;font-size:11px;color:#FFCFA0;">Lv.${w.tier} · ${esc(w.meaning)}</div>
       ${wordDisplay}
       <div style="background:rgba(255,255,255,0.09);border:2px solid rgba(255,184,102,0.45);border-radius:7px;padding:8px 10px;margin:6px 0 10px;font-size:11.5px;line-height:1.5;color:#FFF4E3;text-align:center;">
         <div style="color:#FFE47A;font-weight:800;margin-bottom:2px;">🎯 목표: 최종 종합 시험(5문제) 합격!</div>
-        <div>① 5개 중 <strong>3개 이상</strong> 선택해 3문제 퀴즈 통과 <strong>(${passedCount} / 5)</strong></div>
-        <div>② 3개 통과하면 열리는 <strong>마지막 종합 시험</strong>을 풀면 특성 장착!</div>
+        
+        
       </div>
-      <div class="lab-tabs">${tabsHtml}</div>
+      <!-- simplified single reinforcement exam -->
       ${bodyHtml}
       ${readyExam ? `
         <div style="margin-top:12px;padding-top:12px;border-top:2px dashed rgba(160,150,255,0.35);">
@@ -5826,6 +6028,19 @@ function nextCatQuiz() {
 }
 
 function startFinalExam() {
+  setTimeout(() => {
+    if (finalExam && Array.isArray(finalExam.questions)) {
+      finalExam.questions.sort(() => Math.random() - 0.5);
+      finalExam.questions.forEach(q => {
+        if (Array.isArray(q.opts)) {
+          const correctText = q.opts[q.ans];
+          q.opts.sort(() => Math.random() - 0.5);
+          q.ans = q.opts.indexOf(correctText);
+        }
+      });
+      render();
+    }
+  }, 0);
   playSfx("tap");
   catQuiz = null;
   finalExam = {
@@ -6670,9 +6885,9 @@ function openDustInfo() {
             <svg width="44" height="44" viewBox="0 0 16 16" shape-rendering="geometricPrecision">
               <rect x="7" y="1" width="2" height="2" fill="#E8D8FF"/>
               <rect x="6" y="3" width="4" height="2" fill="#FFBF75"/>
-              <rect x="4" y="5" width="8" height="5" fill="#9A66F0"/>
-              <rect x="5" y="10" width="6" height="3" fill="#6F3FC4"/>
-              <rect x="7" y="13" width="2" height="2" fill="#4A258C"/>
+              <rect x="4" y="5" width="8" height="5" fill="#F09438"/>
+              <rect x="5" y="10" width="6" height="3" fill="#C85A0E"/>
+              <rect x="7" y="13" width="2" height="2" fill="#8A3B08"/>
               <rect x="6" y="5" width="2" height="3" fill="#FFFFFF"/>
             </svg>
           </button>
@@ -6800,7 +7015,7 @@ function renderDustQuiz() {
   const hideWord = f.idx === 0 && !f.answered;
   document.getElementById("main").innerHTML = `
     <div class="px-box panel-card" style="margin-top:0;">
-      <div style="text-align:center;font-size:11px;color:#B9AEFF;">마법가루 복습 시험 (5/5 정답 시 +5g)</div>
+      <div style="text-align:center;font-size:11px;color:#FFCFA0;">마법가루 복습 시험 (5/5 정답 시 +5g)</div>
       <div style="text-align:center;">
         ${hideWord
           ? `<div class="word-reveal mosaic">■■■■■■</div>`
@@ -7010,8 +7225,8 @@ function renderCreatorAvatar(p, size = 96) {
   const hair = (p && p.hair) || ((p && p.base) === "grandma" ? "bun" : "neat");
   const beard = (p && p.beard) || ((p && p.base) === "grandma" ? "none" : "fluffy");
   const acc = (p && p.acc) || "none";
-  const robe = (p && p.base) === "grandma" ? "#7C5A8E" : "#4A6B5C";
-  const robeHi = (p && p.base) === "grandma" ? "#9D7AB0" : "#678F7C";
+  const robe = (p && p.base) === "grandma" ? "#A66538" : "#4A6B5C";
+  const robeHi = (p && p.base) === "grandma" ? "#C48352" : "#678F7C";
 
   let hairSvg = "";
   if (hair === "bun") {
@@ -7088,7 +7303,7 @@ function renderCreatorAvatar(p, size = 96) {
   } else if (acc === "flower") {
     accSvg = `<rect x="10" y="2" width="3" height="3" fill="#FF89A8"/><rect x="11" y="3" width="1" height="1" fill="#FFE66D"/>`;
   } else if (acc === "hat") {
-    accSvg = `<rect x="3" y="2" width="10" height="2" fill="#3D3170"/><rect x="5" y="0" width="6" height="2" fill="#4E408E"/><rect x="7" y="1" width="2" height="1" fill="#FFE66D"/>`;
+    accSvg = `<rect x="3" y="2" width="10" height="2" fill="#3D3170"/><rect x="5" y="0" width="6" height="2" fill="#9C4612"/><rect x="7" y="1" width="2" height="1" fill="#FFE66D"/>`;
   }
 
   return `<svg class="pixel-keep" width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" style="image-rendering:pixelated;display:inline-block;background:#3A281E;border:2px solid rgba(255,212,158,0.58);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,238,214,0.45),0 6px 14px rgba(0,0,0,0.48);">
@@ -7216,8 +7431,8 @@ function selectCreatorOption(kind, id, price) {
         <div class="px-box modal-card" style="text-align:center;">
           <h3 style="margin:0 0 8px;">구매하시겠습니까?</h3>
           <div style="font-size:14px;font-weight:800;margin-bottom:8px;">${esc(label)}</div>
-          <div style="background:#EFE7FF;border:2px solid #7D4CE0;border-radius:6px;padding:9px;margin-bottom:10px;">
-            <div style="font-size:15px;font-weight:800;color:#5A30B0;">마법가루 ${price}g</div>
+          <div style="background:#FFF0DC;border:2px solid #DB6D18;border-radius:6px;padding:9px;margin-bottom:10px;">
+            <div style="font-size:15px;font-weight:800;color:#B54D0A;">마법가루 ${price}g</div>
             <div style="font-size:11px;color:${enough ? "#4B3B2B" : "#C0392B"};margin-top:4px;">
               ${enough ? `보유 ${magicDust}g → 구매 후 ${after}g` : `마법가루가 부족해요 (보유 ${magicDust}g)`}
             </div>
@@ -7306,7 +7521,7 @@ function renderCreatorProfileModal() {
           <span style="font-size:11px;">${t.name}</span>
           ${owned
           ? `<span style="font-size:10px;font-weight:700;color:${active ? "#FFF" : "#5D452F"};">${active ? "착용중" : "보유"}</span>`
-          : `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#EFE7FF;border:1.5px solid #7D4CE0;font-size:11px;font-weight:800;color:#5A30B0;">가루 ${t.price}g</span>`}
+          : `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#FFF0DC;border:1.5px solid #DB6D18;font-size:11px;font-weight:800;color:#B54D0A;">가루 ${t.price}g</span>`}
         </button>`;
       }).join("")}
     </div>`;
@@ -7315,7 +7530,7 @@ function renderCreatorProfileModal() {
     const blackUnlocked = !!readJSON("creator_v3_easter_blackhair", false);
     const hairColorBar = (profileTab === "hair" && blackUnlocked) ? `
       <div style="margin-top:8px;padding-top:8px;border-top:2px dashed #C7B293;">
-        <div style="font-size:11px;font-weight:700;text-align:center;margin-bottom:5px;color:#5A30B0;">✦ 비밀 머리 색</div>
+        <div style="font-size:11px;font-weight:700;text-align:center;margin-bottom:5px;color:#B54D0A;">✦ 비밀 머리 색</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
           <button class="px-btn small ${ownerProfile.hairColor !== "black" ? "primary" : ""}" onclick="setCreatorHairColor('white')">백발</button>
           <button class="px-btn small ${ownerProfile.hairColor === "black" ? "primary" : ""}" onclick="setCreatorHairColor('black')">검은 머리</button>
@@ -7329,7 +7544,7 @@ function renderCreatorProfileModal() {
           <span style="font-size:12px;">${it.name}</span>
           ${owned
           ? `<span style="font-size:10px;font-weight:700;color:${active ? "#FFF" : "#5D452F"};">${active ? "착용중" : "무료/보유"}</span>`
-          : `<span style="display:inline-block;padding:2px 7px;border-radius:4px;background:#EFE7FF;border:1.5px solid #7D4CE0;font-size:11px;font-weight:800;color:#5A30B0;">가루 ${it.price}g</span>`}
+          : `<span style="display:inline-block;padding:2px 7px;border-radius:4px;background:#FFF0DC;border:1.5px solid #DB6D18;font-size:11px;font-weight:800;color:#B54D0A;">가루 ${it.price}g</span>`}
         </button>`;
       }).join("")}
     </div>${hairColorBar}`;
@@ -8227,6 +8442,246 @@ setTimeout(() => { if (typeof checkIncomingDustGifts === "function") checkIncomi
     schedule(x, y);
   }, { passive: true });
 })();
+
+</script>
+<script>
+/* DECAY_CRISIS_JS_INSTALLED */
+
+// ══════════════════════════════════════════════════════════════════
+// TRAIT DECAY CRISIS SYSTEM (24h~240h random window, every 240h cycle)
+// Keep via word quiz: +10g | Lost after 24h grace period: +5g
+// ══════════════════════════════════════════════════════════════════
+const DECAY_MIN_MS = 24 * 60 * 60 * 1000;
+const DECAY_MAX_MS = 240 * 60 * 60 * 1000;
+const DECAY_GRACE_MS = 24 * 60 * 60 * 1000;
+const TRAIT_META_KEY = "creator_v3_trait_meta";
+
+function loadTraitMeta() { return readJSON(TRAIT_META_KEY, {}) || {}; }
+function saveTraitMeta(m) { writeJSON(TRAIT_META_KEY, m); }
+function randDecayDelayMs() {
+  return DECAY_MIN_MS + Math.floor(Math.random() * (DECAY_MAX_MS - DECAY_MIN_MS));
+}
+function registerTraitAcquired(slotIdx, traitKey, traitLabel, wordObj) {
+  const meta = loadTraitMeta();
+  const id = `${slotIdx}:${traitKey}`;
+  const now = Date.now();
+  meta[id] = {
+    id, slotIdx, traitKey, traitLabel,
+    word: wordObj ? wordObj.word : (activeWord ? activeWord.word : "decide"),
+    meaning: wordObj ? wordObj.meaning : (activeWord ? activeWord.meaning : "결정하다"),
+    acquiredAt: now,
+    decayAt: now + randDecayDelayMs(),
+    crisisAt: null,
+    expiresAt: null,
+    notified: false
+  };
+  saveTraitMeta(meta);
+  updateDecayBadge();
+}
+
+function getActiveCrises() {
+  const meta = loadTraitMeta();
+  const now = Date.now();
+  let changed = false;
+  const active = [];
+  const lost = [];
+
+  for (const id of Object.keys(meta)) {
+    const item = meta[id];
+    if (!item) continue;
+    // Check if expired after 24h grace period
+    if (item.expiresAt && now >= item.expiresAt) {
+      lost.push(item);
+      delete meta[id];
+      changed = true;
+      // Remove trait from creature & award consolation +5g
+      const c = creatures[item.slotIdx];
+      if (c) {
+        if (item.traitKey.startsWith("order:")) {
+          const oid = item.traitKey.slice(6);
+          if (c.orderTraits) delete c.orderTraits[oid];
+        } else {
+          delete c[item.traitKey];
+        }
+        saveCreature(c);
+      }
+      addDust(5);
+      continue;
+    }
+    // Trigger crisis if reached decayAt
+    if (!item.crisisAt && now >= item.decayAt) {
+      item.crisisAt = now;
+      item.expiresAt = now + DECAY_GRACE_MS;
+      changed = true;
+      // Send browser notification if permitted
+      if (!item.notified) {
+        item.notified = true;
+        sendDecayNotification(item);
+      }
+    }
+    if (item.crisisAt) active.push(item);
+  }
+  if (changed) saveTraitMeta(meta);
+  if (lost.length > 0) {
+    showTtsFallbackToastSafe(`⏳ 유지 기한이 지나 특성 ${lost.length}개가 사라졌어요. (+${lost.length * 5}g 위로 보상)`, 5500);
+  }
+  return active;
+}
+
+function sendDecayNotification(item) {
+  try {
+    if ("Notification" in window) {
+      if (Notification.permission === "granted") {
+        new Notification("조물주, 영단어를 곁들인", {
+          body: `⚠️ '${item.traitLabel}' 특성이 사라질 위기예요! 24시간 안에 단어 퀴즈를 풀어 유지하세요.`
+        });
+      }
+    }
+  } catch (e) {}
+  showTtsFallbackToastSafe(`⚠️ '${item.traitLabel}' 특성 소멸 위기! 상단 균열 버튼을 눌러 지켜 주세요.`, 6000);
+}
+
+function updateDecayBadge() {
+  const crises = getActiveCrises();
+  document.querySelectorAll(".decay-btn").forEach(btn => {
+    btn.classList.toggle("has-crisis", crises.length > 0);
+    let badge = btn.querySelector(".decay-badge");
+    if (crises.length > 0) {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "decay-badge";
+        btn.appendChild(badge);
+      }
+      badge.textContent = String(crises.length);
+    } else if (badge) {
+      badge.remove();
+    }
+  });
+}
+
+function formatRemainingTime(ms) {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return `${h}시간 ${m}분`;
+}
+
+function openDecayModal() {
+  playSfx("tap");
+  try {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+  } catch (e) {}
+  const crises = getActiveCrises();
+  const now = Date.now();
+  const root = document.getElementById("modalRoot");
+  const listHtml = crises.length === 0
+    ? `<div style="padding:20px 10px;text-align:center;color:#E3CEB4;font-size:13px;line-height:1.6;">
+        지금 사라질 위기에 처한 특성이 없어요!<br>
+        특성마다 획득 후 24~240시간 사이에 랜덤하게 위기가 찾아옵니다.<br>
+        (유지 시 <strong style="color:#FFD28A;">+10g</strong> · 잃으면 <strong style="color:#FFD28A;">+5g</strong>)
+      </div>`
+    : crises.map(it => {
+        const left = formatRemainingTime((it.expiresAt || now) - now);
+        return `
+          <div class="shop-item" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14px;color:#FFF5E6;">⚠️ ${esc(it.traitLabel)}</strong>
+              <span style="font-size:11px;color:#FFB87A;font-weight:700;">남은 ${left}</span>
+            </div>
+            <div style="font-size:12px;color:#E3CEB4;">연결 단어: <strong style="color:#FFE6BE;">${esc(it.word)}</strong></div>
+            <button class="px-btn primary wide" onclick="startDecayQuiz('${esc(it.id)}')">퀴즈 풀고 유지하기 (+10g)</button>
+          </div>`;
+      }).join("");
+
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="px-box modal-card" style="max-height:76dvh;display:flex;flex-direction:column;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:16px;color:#FFF6E8;">⚡ 소멸 위기 특성</h3>
+          <button class="px-btn small" onclick="closeModal()">닫기</button>
+        </div>
+        <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;">
+          ${listHtml}
+        </div>
+        <button class="px-btn small" style="margin-top:10px;opacity:0.75;" onclick="devTriggerDecayCrisis()">[DEV] 위기 1개 테스트 발생</button>
+      </div>
+    </div>`;
+}
+
+function devTriggerDecayCrisis() {
+  const c = getActiveCreature() || creatures[0];
+  if (!c) { showTtsFallbackToastSafe("먼저 생명을 하나 만들어 주세요!", 3000); return; }
+  const meta = loadTraitMeta();
+  const sampleWord = c.learnedWords && c.learnedWords[0] ? c.learnedWords[0] : "decide";
+  const now = Date.now();
+  const id = `0:eyeStyle`;
+  meta[id] = {
+    id, slotIdx: 0, traitKey: "eyeStyle", traitLabel: "눈 모양 (테스트)",
+    word: sampleWord, meaning: "학습한 단어 뜻 맞히기",
+    acquiredAt: now - DECAY_MIN_MS,
+    decayAt: now - 1000,
+    crisisAt: now,
+    expiresAt: now + DECAY_GRACE_MS,
+    notified: true
+  };
+  saveTraitMeta(meta);
+  updateDecayBadge();
+  openDecayModal();
+}
+
+function startDecayQuiz(crisisId) {
+  const meta = loadTraitMeta();
+  const it = meta[crisisId];
+  if (!it) { openDecayModal(); return; }
+  const poolWords = WORD_BANK.filter(w => w.word.toLowerCase() !== String(it.word).toLowerCase());
+  const exact = WORD_BANK.find(w => w.word.toLowerCase() === String(it.word).toLowerCase());
+  const ans = exact ? exact.meaning : it.meaning;
+  poolWords.sort(() => Math.random() - 0.5);
+  const opts = [ans, ...poolWords.slice(0, 3).map(w => w.meaning)].sort(() => Math.random() - 0.5);
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) openDecayModal()">
+      <div class="px-box modal-card" style="text-align:center;">
+        <h3 style="margin:0 0 6px;">🛡️ ${esc(it.traitLabel)} 유지 퀴즈</h3>
+        <div style="font-size:22px;font-weight:800;color:#FFE4B8;margin:10px 0 4px;">${esc(it.word)}
+          <button type="button" class="px-btn small" style="padding:3px 8px;margin-left:6px;" onclick="speakWordAudio('${esc(it.word)}')">🔊</button>
+        </div>
+        <p style="font-size:12px;color:#E3CEB4;margin:0 0 12px;">올바른 뜻을 골라 특성을 지키세요!</p>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          ${opts.map(o => `<button class="px-btn wide" onclick="answerDecayQuiz('${esc(crisisId)}', ${JSON.stringify(o) === JSON.stringify(ans)})">${esc(o)}</button>`).join("")}
+        </div>
+      </div>
+    </div>`;
+}
+
+function answerDecayQuiz(crisisId, isCorrect) {
+  const meta = loadTraitMeta();
+  const it = meta[crisisId];
+  if (!it) { closeModal(); return; }
+  if (isCorrect) {
+    playSfx("level");
+    const now = Date.now();
+    it.crisisAt = null;
+    it.expiresAt = null;
+    it.decayAt = now + randDecayDelayMs();
+    it.notified = false;
+    meta[crisisId] = it;
+    saveTraitMeta(meta);
+    addDust(10);
+    updateDecayBadge();
+    showTtsFallbackToastSafe(`✅ '${it.traitLabel}' 특성 유지 성공! (+10g)`, 4500);
+    openDecayModal();
+  } else {
+    playSfx("wrong");
+    showTtsFallbackToastSafe("아쉬워요! 다시 도전해 보세요!", 2500);
+    startDecayQuiz(crisisId);
+  }
+}
+
+setInterval(() => { try { updateDecayBadge(); } catch (e) {} }, 60000);
+setTimeout(() => { try { updateDecayBadge(); } catch (e) {} }, 1200);
 
 </script>
 </body>
