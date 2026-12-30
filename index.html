@@ -3534,8 +3534,13 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   will-change: transform;
 }
 .domain-creature {
+  position: absolute;
+  left: 0; top: 0;
+  pointer-events: auto;
   transform-origin: 50% 88% !important;
-  transform-style: preserve-3d;
+}
+.domain-creature-sprite {
+  transition: transform 0.08s linear;
 }
 .domain-creature {
   transform-origin: 50% 90%;
@@ -6117,10 +6122,11 @@ function renderYard() {
         <div class="domain-tilt-stage" id="domainTiltStage">
           <div class="domain-world" id="domainWorld">
             ${buildDomainWorldV2Html()}
-            <div id="domainRemoteLayer" style="position:absolute;inset:0;transform-style:preserve-3d;"></div>
-            <div id="domainCreaturesLayer" style="position:absolute;inset:0;transform-style:preserve-3d;"></div>
           </div>
         </div>
+        <div id="domainScreenOverlay" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:12;"></div>
+        <div id="domainRemoteLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:14;"></div>
+        <div id="domainCreaturesLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:15;"></div>
       </div>
 
       <div class="domain-zoom-controls">
@@ -10176,16 +10182,7 @@ let domainTiltDeg = 0;       // 0 = top-down, up to 56 = low-angle Apple Maps st
 let domainVel = { x: 0, y: 0 };
 
 function updateDomainBillboards() {
-  const world = document.getElementById("domainWorld");
-  if (!world) return;
-  const counter = `rotateX(${(-domainTiltDeg).toFixed(1)}deg)`;
-  world.querySelectorAll(".domain-prop-3d").forEach(el => {
-    const s = el.getAttribute("data-sc") || "1";
-    el.style.transform = `translate(-50%, -100%) ${counter} scale(${s})`;
-  });
-  world.querySelectorAll(".domain-creature").forEach(el => {
-    el.style.transform = counter;
-  });
+  syncDomainScreenOverlay();
   const tb = document.getElementById("domainTiltBtn");
   if (tb) tb.textContent = domainTiltDeg > 10 ? "3D" : "2D";
 }
@@ -10249,7 +10246,7 @@ function buildDomainWorldV2Html() {
     [C, C - 216], [C + 216, C], [C, C + 216], [C - 216, C]
   ];
   torchCoords.forEach(([tx, ty]) => {
-    props.push(`<div class="domain-prop-3d" data-sc="1" style="left:${tx}px;top:${ty}px;z-index:10;">
+    props.push(`<div class="domain-prop-3d" data-kind="torch" data-sc="1" style="left:${tx}px;top:${ty}px;z-index:10;">
       <svg width="42" height="58" viewBox="0 0 42 58" style="overflow:visible;">
         <circle cx="21" cy="20" r="22" fill="rgba(255,168,68,0.28)"/>
         <rect x="15" y="24" width="12" height="30" rx="3" fill="#63564A" stroke="#2D251E" stroke-width="2"/>
@@ -10638,7 +10635,7 @@ function renderDomainCreatures() {
     const c = _allC.find(x => getDomainCreatureKey(x) === r.id);
     if (!c) return "";
     const _ck = getDomainCreatureKey(c); const isSel = domainSelectedId === _ck;
-    const facing = r.facing === -1 ? "scaleX(-1)" : "scaleX(1)";
+    const facing = r.facingRight ? "scaleX(-1)" : "scaleX(1)";
     return `<div class="domain-creature ${isSel ? "selected" : ""}" data-did="${esc(_ck)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
       <div class="domain-creature-shadow"></div>
       <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58)}</div>
@@ -10646,6 +10643,7 @@ function renderDomainCreatures() {
     </div>`;
   }).join("");
 
+  syncDomainScreenOverlay();
   layer.querySelectorAll(".domain-creature").forEach(el => {
     el.addEventListener("pointerdown", e => {
       e.stopPropagation();
@@ -10761,7 +10759,7 @@ function startDomainLoop() {
             const speed = 210;
             r.x = Math.max(90, Math.min(DOMAIN_SIZE - 90, r.x + domainJoyVec.x * speed * dt));
             r.y = Math.max(90, Math.min(DOMAIN_SIZE - 90, r.y + domainJoyVec.y * speed * dt));
-            if (Math.abs(domainJoyVec.x) > 0.1) r.facing = domainJoyVec.x < 0 ? -1 : 1;
+            if (Math.abs(domainJoyVec.x) > 0.1) if (Math.abs(domainJoyVec.x) > 0.08) r.facingRight = domainJoyVec.x > 0;
             dirty = true;
           }
         } else {
@@ -10786,15 +10784,15 @@ function startDomainLoop() {
               const wanderSpeed = 38;
               r.x += (dx / dist) * wanderSpeed * dt;
               r.y += (dy / dist) * wanderSpeed * dt;
-              r.facing = dx < 0 ? -1 : 1;
+              if (Math.abs(dx) > 0.25) r.facingRight = dx > 0;
             }
           }
         }
         if (el) {
-          el.style.left = `${r.x.toFixed(1)}px`;
-          el.style.top = `${r.y.toFixed(1)}px`;
-          const sp = el.querySelector(".domain-creature-sprite");
-          if (sp) sp.style.transform = r.facing === -1 ? "scaleX(-1)" : "scaleX(1)";
+          const p = projectDomainWorldToScreen(r.x, r.y);
+          el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -88%)`;
+          el.style.zIndex = String(Math.max(10, Math.round(p.sy) + 5));
+          applyCreatureHeadingTransform(el, !!r.facingRight);
         }
       });
       if (dirty) {
@@ -11277,7 +11275,133 @@ async function requestFriendRealmFromHub(friendId, friendName) {
 }
 
 
+
+// ═══ DOMAIN_SCREEN_OVERLAY_ENGINE (Zero-Distortion Google/Apple Maps Projection) ═══
+function projectDomainWorldToScreen(wx, wy) {
+  const vp = document.getElementById("domainViewport");
+  if (!vp) return { sx: wx, sy: wy, persp: 1, vw: 360, vh: 520 };
+  const vw = vp.clientWidth || 360;
+  const vh = vp.clientHeight || 520;
+  const P = 2400;
+  const rad = domainTiltDeg * Math.PI / 180;
+  const px = domainCam.x + wx * domainCam.scale;
+  const py = domainCam.y + wy * domainCam.scale;
+  const cx = px - vw / 2;
+  const cy = py - vh / 2;
+  const y3 = cy * Math.cos(rad);
+  const z3 = cy * Math.sin(rad);
+  const denom = Math.max(220, P - z3);
+  const persp = P / denom;
+  return {
+    sx: vw / 2 + cx * persp,
+    sy: vh / 2 + y3 * persp,
+    persp,
+    vw,
+    vh
+  };
+}
+
+function getCreatureNativeFacing(c) {
+  // All rendered pixel silhouettes in renderPixelCreature face LEFT natively (-1)
+  return -1;
+}
+
+function applyCreatureHeadingTransform(el, facingRight) {
+  if (!el) return;
+  const sp = el.querySelector(".domain-creature-sprite");
+  if (!sp) return;
+  // Native sprite faces LEFT; flip horizontally when moving RIGHT (facingRight === true)
+  sp.style.transform = facingRight ? "scaleX(-1)" : "scaleX(1)";
+}
+
+function syncDomainScreenOverlay() {
+  const overlay = document.getElementById("domainScreenOverlay");
+  const vp = document.getElementById("domainViewport");
+  if (!overlay || !vp) return;
+  const vw = vp.clientWidth || 360;
+  const vh = vp.clientHeight || 520;
+  const pad = 110;
+
+  // Move any prop/tree/torch inside #domainWorld into #domainScreenOverlay ONCE (no 3D parent distortion!)
+  const world = document.getElementById("domainWorld");
+  if (world) {
+    const strayProps = world.querySelectorAll(".domain-prop-3d");
+    strayProps.forEach(el => {
+      const lx = parseFloat(el.style.left) || 0;
+      const ly = parseFloat(el.style.top) || 0;
+      el.setAttribute("data-wx", String(lx));
+      el.setAttribute("data-wy", String(ly));
+      el.style.left = "0px";
+      el.style.top = "0px";
+      el.style.transformOrigin = "50% 100%";
+      overlay.appendChild(el);
+    });
+  }
+
+  // Project every fixed prop (torches + trees) with PURE 1:1 uniform scale (zero stretch/squash ever!)
+  overlay.querySelectorAll(".domain-prop-3d").forEach(el => {
+    const wx = parseFloat(el.getAttribute("data-wx"));
+    const wy = parseFloat(el.getAttribute("data-wy"));
+    if (isNaN(wx) || isNaN(wy)) return;
+    const p = projectDomainWorldToScreen(wx, wy);
+    if (p.sx < -pad || p.sx > vw + pad || p.sy < -pad || p.sy > vh + pad) {
+      el.style.display = "none";
+      return;
+    }
+    el.style.display = "block";
+    const isTorch = el.getAttribute("data-kind") === "torch";
+    const baseSc = parseFloat(el.getAttribute("data-sc") || "1") || 1;
+    // Uniform scale (identical in X and Y!) -> NEVER stretches vertically or flattens horizontally
+    const u = isTorch ? 0.92 : Math.max(0.38, Math.min(0.95, domainCam.scale * 1.15 * baseSc));
+    el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${u.toFixed(3)})`;
+    el.style.zIndex = String(Math.max(1, Math.round(p.sy)));
+  });
+
+  // Project every local creature with EXACT 1:1 FIXED pixel size (never changes size when zooming/tilting!)
+  const myLayer = document.getElementById("domainCreaturesLayer");
+  if (myLayer && domainState) {
+    myLayer.querySelectorAll(".domain-creature").forEach(el => {
+      const id = el.getAttribute("data-did");
+      const r = (domainState.released || []).find(x => x.id === id);
+      if (!r) return;
+      const p = projectDomainWorldToScreen(r.x, r.y);
+      el.style.left = "0px";
+      el.style.top = "0px";
+      el.style.transformOrigin = "50% 88%";
+      el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -88%)`;
+      el.style.zIndex = String(Math.max(10, Math.round(p.sy) + 5));
+      applyCreatureHeadingTransform(el, !!r.facingRight);
+    });
+  }
+
+  // Project remote friends' creatures with EXACT 1:1 FIXED pixel size
+  const remLayer = document.getElementById("domainRemoteLayer");
+  if (remLayer && Array.isArray(domainRemoteCreatures)) {
+    remLayer.querySelectorAll("[data-remote-id]").forEach(el => {
+      const wx = parseFloat(el.getAttribute("data-wx"));
+      const wy = parseFloat(el.getAttribute("data-wy"));
+      if (isNaN(wx) || isNaN(wy)) return;
+      const p = projectDomainWorldToScreen(wx, wy);
+      el.style.left = "0px";
+      el.style.top = "0px";
+      el.style.transformOrigin = "50% 88%";
+      el.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -88%)`;
+      el.style.zIndex = String(Math.max(10, Math.round(p.sy) + 5));
+    });
+  }
+}
+
+
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:54",
+    title: "Realms 지도형 2D 오버레이 투영 엔진 & 캐릭터 방향(머리 기준) 수정",
+    items: [
+      "나무·촛불·생명체·이름표를 3D 회전 바닥 밖 평면 오버레이(#domainScreenOverlay)로 분리 투영 → 축소 시 세로 늘어짐, 확대 시 납작해짐, 이름표 바닥 잘림 완전 제거",
+      "생명체·촛불·이름표 크기를 확대/축소·각도(0°~62°)와 무관하게 고정 1:1 비율로 유지",
+      "캐릭터 머리 방향 기준으로 이동 방향 반전 수정 (왼쪽 이동=좌측 바라봄, 오른쪽 이동=우측 바라봄, 이름표는 정방향 유지)"
+    ]
+  },
   {
     dt: "2026-12-30 15:46",
     title: "Realms 버튼 클릭 시 허브 리스트 먼저 표시되도록 수정",
