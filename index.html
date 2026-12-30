@@ -13022,20 +13022,12 @@ function _startDuelTimer() {
   _stopDuelTimer();
   if (!activeDuel || activeDuel.status !== "playing") return;
   activeDuel.qStartedAt = Date.now();
-  activeDuel.timeLeft = DUEL_TIME_LIMIT_SEC;
   _duelTimerId = setInterval(() => {
     if (!activeDuel || activeDuel.status !== "playing") { _stopDuelTimer(); return; }
-    const elapsed = (Date.now() - activeDuel.qStartedAt) / 1000;
-    const rem = Math.max(0, DUEL_TIME_LIMIT_SEC - elapsed);
-    activeDuel.timeLeft = rem;
-    const bar = document.getElementById("duelTimerBar");
+    const baseMs = Number(activeDuel.totalMs || 0);
+    const curMs = baseMs + Math.max(0, Date.now() - (activeDuel.qStartedAt || Date.now()));
     const txt = document.getElementById("duelTimerText");
-    if (bar) bar.style.width = `${(rem / DUEL_TIME_LIMIT_SEC * 100).toFixed(1)}%`;
-    if (txt) txt.textContent = `${rem.toFixed(1)}s`;
-    if (rem <= 0) {
-      _stopDuelTimer();
-      _handleDuelAnswer(-1); // Timeout = mistake!
-    }
+    if (txt) txt.textContent = `⏱️ ${(curMs / 1000).toFixed(1)}s`;
   }, 100);
 }
 
@@ -13258,11 +13250,8 @@ function renderRealmDuelModal() {
     body = `
       <div style="margin:6px 0 10px;">
         <div style="display:flex;justify-content:space-between;font-size:11px;color:#FFD08A;margin-bottom:4px;">
-          <span>ROUND ${d.round}/${DUEL_MAX_ROUNDS} · 제한시간</span>
-          <span id="duelTimerText">${d.timeLeft.toFixed(1)}s</span>
-        </div>
-        <div style="height:8px;background:rgba(0,0,0,0.45);border-radius:999px;overflow:hidden;">
-          <div id="duelTimerBar" style="height:100%;width:${pct}%;background:linear-gradient(90deg,#FF6B6B,#FFD08A);transition:width 0.1s linear;"></div>
+          <span>ROUND ${d.round}/${DUEL_MAX_ROUNDS} · 경과 시간</span>
+          <span id="duelTimerText" style="font-variant-numeric:tabular-nums;font-weight:900;color:#FFE8A3;font-size:13px;">⏱️ ${((Number(d.totalMs || 0)) / 1000).toFixed(1)}s</span>
         </div>
       </div>
       <div style="text-align:center;margin:10px 0 8px;">
@@ -13317,6 +13306,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 18:21",
+    title: "Realm 결투 문제별 제한시간 제거 → 총 경과 스톱워치 전환",
+    items: [
+      "문제당 12초 카운트다운 바와 시간 초과 자동 오답 처리 제거",
+      "ROUND 진행 중 0.0s부터 끊기지 않고 계속 올라가는 총 경과 스톱워치(⏱️) 표시로 전환",
+      "승패 판정은 기존과 동일하게 ① 더 많이 맞춘 사람 승리 → ② 동점 시 총 소요시간이 긴 사람 패배"
+    ]
+  },
   {
     dt: "2026-12-30 18:20",
     title: "배운 영단어 0개인 상대 결투 신청 원천 차단 (3중 가드)",
