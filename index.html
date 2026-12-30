@@ -6006,16 +6006,6 @@ const CREATOR_ACCS = [
   { id: "hat", name: "별빛 모자", price: 25 }
 ];
 
-// Local sample creators for testing friend search/add before server DB is connected
-const SAMPLE_CREATORS = [
-  { id: "s1", name: "별빛할배", code: "#1024", base: "grandpa", skin: "peach", hair: "part", beard: "sage", acc: "glasses", words: 18, creatures: 2 },
-  { id: "s2", name: "이끼할매", code: "#2048", base: "grandma", skin: "light", hair: "bun", beard: "none", acc: "flower", words: 24, creatures: 3 },
-  { id: "s3", name: "달빛선생", code: "#3141", base: "grandpa", skin: "warm", hair: "topknot", beard: "fluffy", acc: "hat", words: 12, creatures: 1 },
-  { id: "s4", name: "도토리장인", code: "#4207", base: "grandma", skin: "tan", hair: "perm", beard: "none", acc: "glasses", words: 31, creatures: 3 },
-  { id: "s5", name: "은발마법사", code: "#5588", base: "grandpa", skin: "moon", hair: "long", beard: "star", acc: "hat", words: 42, creatures: 3 },
-  { id: "s6", name: "구름수집가", code: "#7712", base: "grandma", skin: "peach", hair: "neat", beard: "none", acc: "none", words: 9, creatures: 1 }
-];
-
 let ownerProfile = null;
 let friendsList = [];
 let profileTab = "base"; // "base" | "skin" | "hair" | "beard" | "acc"
@@ -6218,11 +6208,7 @@ function saveOwnerName(openProfileAfter) {
     if (err) err.textContent = "이름은 2~12자로 입력해 주세요.";
     return;
   }
-  const taken = SAMPLE_CREATORS.some(s => s.name.toLowerCase() === raw.toLowerCase());
-  if (taken) {
-    if (err) err.textContent = "이미 사용 중인 이름이에요. 다른 이름을 골라 주세요!";
-    return;
-  }
+
   ownerProfile.name = raw;
   if (raw === "윈") ownerProfile.code = "#0000";
   saveOwnerProfile();
@@ -6418,7 +6404,7 @@ function openAddFriendModal() {
           <strong style="font-size:14px;">친구 검색</strong>
           <button class="px-btn small" onclick="closeModal()">닫기</button>
         </div>
-        <input id="friendSearchInput" class="px-input" placeholder="이름 또는 #코드 입력 (예: 별빛, #2048)" oninput="renderFriendSearchResults()">
+        <input id="friendSearchInput" class="px-input" placeholder="이름 또는 #코드 입력 (이름 또는 #코드 입력)" oninput="renderFriendSearchResults()">
         <div id="friendSearchResults" style="margin-top:10px;display:flex;flex-direction:column;gap:7px;"></div>
       </div>
     </div>
@@ -6430,33 +6416,21 @@ function renderFriendSearchResults() {
   const input = document.getElementById("friendSearchInput");
   const wrap = document.getElementById("friendSearchResults");
   if (!wrap) return;
-  const q = ((input && input.value) || "").trim().toLowerCase();
-  const matches = SAMPLE_CREATORS.filter(c =>
-    !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
-  );
-  if (matches.length === 0) {
-    wrap.innerHTML = `<div style="text-align:center;padding:16px;font-size:12px;color:var(--muted);">검색 결과가 없어요.</div>`;
+  const q = ((input && input.value) || "").trim();
+  if (!q) {
+    wrap.innerHTML = `<div style="text-align:center;padding:18px 8px;font-size:12px;color:var(--muted);line-height:1.5;">친구의 이름 또는 <strong>#코드</strong>를 입력해 검색해 주세요.</div>`;
     return;
   }
-  wrap.innerHTML = matches.map(c => {
-    const added = friendsList.some(f => f.id === c.id);
-    return `
-      <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#F2E5CE;border:2px solid #7C5130;border-radius:6px;">
-        ${renderCreatorAvatar(c, 42)}
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:13px;font-weight:700;">${esc(c.name)} <span style="font-size:10px;color:var(--muted);">${c.code}</span></div>
-          <div style="font-size:11px;color:var(--muted);">단어 ${c.words} · 생명 ${c.creatures}</div>
-        </div>
-        <button class="px-btn small ${added ? "" : "good"}" ${added ? "disabled" : ""} onclick="addFriend('${c.id}')">${added ? "추가됨" : "추가"}</button>
-      </div>
-    `;
-  }).join("");
+  // No fake/sample users: real online user lookup requires backend DB (e.g., Supabase/Firebase)
+  wrap.innerHTML = `<div style="text-align:center;padding:18px 8px;font-size:12px;color:var(--muted);line-height:1.55;">
+    <strong>“${esc(q)}”</strong> 검색 결과가 없어요.<br>
+    실제 플레이어 검색은 온라인 서버 연결 후 지원됩니다.
+  </div>`;
 }
 
-function addFriend(id) {
-  const target = SAMPLE_CREATORS.find(c => c.id === id);
-  if (!target) return;
-  if (!friendsList.some(f => f.id === id)) {
+function addFriend(target) {
+  if (!target || !target.id) return;
+  if (!friendsList.some(f => f.id === target.id)) {
     friendsList.push(target);
     saveFriendsList();
     playSfx("level");
