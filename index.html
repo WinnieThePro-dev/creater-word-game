@@ -6057,8 +6057,9 @@ function renderCreatorAvatar(p, size = 96) {
   const skinObj = CREATOR_SKIN_TONES.find(x => x.id === (p && p.skin)) || CREATOR_SKIN_TONES[0];
   const skin = skinObj.hex;
   const shade = skinObj.shade;
-  const hairCol = "#ECEEF2";
-  const hairShade = "#C7CDD6";
+  const isBlackHair = (p && p.hairColor === "black");
+  const hairCol = isBlackHair ? "#2C2629" : "#ECEEF2";
+  const hairShade = isBlackHair ? "#171315" : "#C7CDD6";
   const hair = (p && p.hair) || ((p && p.base) === "grandma" ? "bun" : "neat");
   const beard = (p && p.beard) || ((p && p.base) === "grandma" ? "none" : "fluffy");
   const acc = (p && p.acc) || "none";
@@ -6342,6 +6343,15 @@ function renderCreatorProfileModal() {
     </div>`;
   } else {
     const list = profileTab === "hair" ? CREATOR_HAIRS : (profileTab === "beard" ? CREATOR_BEARDS : CREATOR_ACCS);
+    const blackUnlocked = !!readJSON("creator_v3_easter_blackhair", false);
+    const hairColorBar = (profileTab === "hair" && blackUnlocked) ? `
+      <div style="margin-top:8px;padding-top:8px;border-top:2px dashed #C7B293;">
+        <div style="font-size:11px;font-weight:700;text-align:center;margin-bottom:5px;color:#5A30B0;">✦ 비밀 머리 색</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="px-btn small ${ownerProfile.hairColor !== "black" ? "primary" : ""}" onclick="setCreatorHairColor('white')">백발</button>
+          <button class="px-btn small ${ownerProfile.hairColor === "black" ? "primary" : ""}" onclick="setCreatorHairColor('black')">검은 머리</button>
+        </div>
+      </div>` : "";
     tabBody = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
       ${list.map(it => {
         const owned = isCreatorItemOwned(profileTab + ":" + it.id, it.price);
@@ -6353,7 +6363,7 @@ function renderCreatorProfileModal() {
           : `<span style="display:inline-block;padding:2px 7px;border-radius:4px;background:#EFE7FF;border:1.5px solid #7D4CE0;font-size:11px;font-weight:800;color:#5A30B0;">가루 ${it.price}g</span>`}
         </button>`;
       }).join("")}
-    </div>`;
+    </div>${hairColorBar}`;
   }
 
   root.innerHTML = `
@@ -6912,8 +6922,27 @@ function playSatisfyingPop() {
   } catch (e) {}
 }
 
+let _titleTapCount = Number(readJSON("creator_v3_title_tap_count", 0)) || 0;
+function setCreatorHairColor(color) {
+  playSfx("tap");
+  ownerProfile.hairColor = (color === "black") ? "black" : "white";
+  saveOwnerProfile();
+  syncOwnerProfileToServer();
+  renderCreatorProfileModal();
+}
+
 function spawnTitleWordBurst(stageEl) {
   playSatisfyingPop();
+  // Hidden easter egg: 50 taps unlock black hair color option in Creator Profile
+  _titleTapCount++;
+  if (!readJSON("creator_v3_easter_blackhair", false)) {
+    writeJSON("creator_v3_title_tap_count", _titleTapCount);
+    if (_titleTapCount >= 50) {
+      writeJSON("creator_v3_easter_blackhair", true);
+      playSfx("level");
+      showTtsFallbackToastSafe("✦ 비밀 해금! 프로필 [머리]에서 검은 머리를 고를 수 있어요!");
+    }
+  }
   const inner = document.getElementById("titleSpriteInner");
   if (inner) {
     inner.style.transform = "scale(1.13, 0.87)";
