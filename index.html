@@ -11042,28 +11042,50 @@ function startDomainLoop() {
             dirty = true;
           }
         } else {
-          // Gentle autonomous wander in the meadow/arena
-          if (!r.waitUntil) r.waitUntil = now + 800 + Math.random() * 1800;
+          // Species-authentic autonomous AI strictly inside tree-free safe zone (r <= 1420)
+          const _aiCls = (el && el.getAttribute("data-anim")) || "anim-hop";
+          if (!r._swimDir) r._swimDir = Math.random() < 0.5 ? 1 : -1;
+          if (!r.waitUntil) r.waitUntil = now + 600 + Math.random() * 1400;
           if (r.targetX == null || r.targetY == null) {
             if (now >= r.waitUntil) {
-              const ang = Math.random() * Math.PI * 2;
-              const rad = 60 + Math.random() * 340;
-              r.targetX = DOMAIN_CENTER + Math.cos(ang) * rad;
-              r.targetY = DOMAIN_CENTER + Math.sin(ang) * rad;
+              pickSpeciesAiTarget(r, _aiCls, domainState.released);
             }
           } else {
             const dx = r.targetX - r.x;
             const dy = r.targetY - r.y;
             const dist = Math.hypot(dx, dy);
-            if (dist < 10) {
+            if (dist < 14) {
               r.targetX = null;
               r.targetY = null;
-              r.waitUntil = now + 1500 + Math.random() * 2600;
+              r.waitUntil = now + (r._aiWaitMs || (1500 + Math.random() * 2200));
             } else {
-              const wanderSpeed = 38;
-              r.x += (dx / dist) * wanderSpeed * dt;
-              r.y += (dy / dist) * wanderSpeed * dt;
-              if (Math.abs(dx) > 0.25) r.facingRight = dx > 0;
+              const wanderSpeed = r._aiSpeed || 52;
+              let vx = (dx / dist) * wanderSpeed;
+              let vy = (dy / dist) * wanderSpeed;
+              // Gentle personal-space separation from other creatures
+              for (let j = 0; j < domainState.released.length; j++) {
+                const o = domainState.released[j];
+                if (o.id === r.id) continue;
+                const sx = r.x - o.x, sy = r.y - o.y;
+                const sd = Math.hypot(sx, sy);
+                if (sd > 0.1 && sd < 68) {
+                  const push = (68 - sd) * 0.9;
+                  vx += (sx / sd) * push;
+                  vy += (sy / sd) * push;
+                }
+              }
+              r.x += vx * dt;
+              r.y += vy * dt;
+              // Hard clamp strictly inside tree-free meadow
+              const cdx = r.x - DOMAIN_CENTER, cdy = r.y - DOMAIN_CENTER;
+              const cd = Math.hypot(cdx, cdy);
+              if (cd > DOMAIN_SAFE_CLEAR_RADIUS) {
+                r.x = DOMAIN_CENTER + (cdx / cd) * DOMAIN_SAFE_CLEAR_RADIUS;
+                r.y = DOMAIN_CENTER + (cdy / cd) * DOMAIN_SAFE_CLEAR_RADIUS;
+                r.targetX = null;
+                r.targetY = null;
+              }
+              if (Math.abs(vx) > 0.8) r.facingRight = vx > 0;
               isMovingNow = true;
             }
           }
@@ -11779,6 +11801,84 @@ function syncDomainScreenOverlay(force) {
 
 
 
+
+const DOMAIN_SAFE_CLEAR_RADIUS = 1420; // Always strictly inside tree-free meadow (forest starts at r=1520)
+
+function pickSpeciesAiTarget(r, animClass, allReleased) {
+  let tx = DOMAIN_CENTER, ty = DOMAIN_CENTER, waitMs = 1800, speed = 50;
+  if (animClass === "anim-bird") {
+    // Wide soaring sweeps across arena & open sunlit meadow, occasionally near a torch
+    const toTorch = Math.random() < 0.28;
+    if (toTorch) {
+      const ang = [0, Math.PI/2, Math.PI, Math.PI*1.5][Math.floor(Math.random()*4)] + (Math.random()-0.5)*0.35;
+      const rad = 250 + Math.random() * 140;
+      tx = DOMAIN_CENTER + Math.cos(ang) * rad;
+      ty = DOMAIN_CENTER + Math.sin(ang) * rad;
+    } else {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 140 + Math.random() * 1020;
+      tx = DOMAIN_CENTER + Math.cos(ang) * rad;
+      ty = DOMAIN_CENTER + Math.sin(ang) * rad;
+    }
+    speed = 92;
+    waitMs = 1600 + Math.random() * 2000;
+  } else if (animClass === "anim-walk") {
+    // Energetic mammal: sometimes trots near another creature to say hi, otherwise patrols meadow
+    const others = (allReleased || []).filter(o => o.id !== r.id);
+    if (others.length > 0 && Math.random() < 0.35) {
+      const f = others[Math.floor(Math.random() * others.length)];
+      const a = Math.random() * Math.PI * 2;
+      tx = f.x + Math.cos(a) * 85;
+      ty = f.y + Math.sin(a) * 85;
+    } else {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 100 + Math.random() * 880;
+      tx = DOMAIN_CENTER + Math.cos(ang) * rad;
+      ty = DOMAIN_CENTER + Math.sin(ang) * rad;
+    }
+    speed = 78;
+    waitMs = 1200 + Math.random() * 2000;
+  } else if (animClass === "anim-swim") {
+    // Graceful continuous gentle orbit/curve around arena & inner meadow
+    const curAng = Math.atan2(r.y - DOMAIN_CENTER, r.x - DOMAIN_CENTER);
+    const nextAng = curAng + (0.45 + Math.random() * 0.75) * (r._swimDir || 1);
+    const rad = Math.max(90, Math.min(620, Math.hypot(r.x - DOMAIN_CENTER, r.y - DOMAIN_CENTER) + (Math.random() - 0.5) * 200));
+    tx = DOMAIN_CENTER + Math.cos(nextAng) * rad;
+    ty = DOMAIN_CENTER + Math.sin(nextAng) * rad;
+    speed = 44;
+    waitMs = 450 + Math.random() * 750;
+  } else if (animClass === "anim-crawl") {
+    // Sunbathing reptile: long warm rests, short quick scurries
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 70 + Math.random() * 140;
+    tx = r.x + Math.cos(ang) * dist;
+    ty = r.y + Math.sin(ang) * dist;
+    speed = 62;
+    waitMs = 2800 + Math.random() * 2800;
+  } else {
+    // Playful hopping frog/slime: short cheerful bursts in open arena/meadow
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 85 + Math.random() * 185;
+    tx = r.x + Math.cos(ang) * dist;
+    ty = r.y + Math.sin(ang) * dist;
+    speed = 52;
+    waitMs = 1200 + Math.random() * 1600;
+  }
+
+  // Strictly clamp inside tree-free safe meadow radius!
+  const dx = tx - DOMAIN_CENTER;
+  const dy = ty - DOMAIN_CENTER;
+  const d = Math.hypot(dx, dy);
+  if (d > DOMAIN_SAFE_CLEAR_RADIUS) {
+    tx = DOMAIN_CENTER + (dx / d) * (DOMAIN_SAFE_CLEAR_RADIUS - 40);
+    ty = DOMAIN_CENTER + (dy / d) * (DOMAIN_SAFE_CLEAR_RADIUS - 40);
+  }
+  r.targetX = tx;
+  r.targetY = ty;
+  r._aiSpeed = speed;
+  r._aiWaitMs = waitMs;
+}
+
 function getCreatureMoveAnimClass(c) {
   const tc = (c && c.taxonClass) || "";
   if (tc.includes("조류")) return "anim-bird";
@@ -11902,6 +12002,15 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:35",
+    title: "Realm 종족별 자율 AI 생태계 구현 (나무 없는 안전 구역 전용)",
+    items: [
+      "나무가 시작되는 숲 외곽(r >= 1520) 밖으로 나가지 않도록 안전 반경(r <= 1420) 강제 클램핑 적용",
+      "5종족 성격별 자율 행동 AI 추가: 조류(넓은 활공·화로 휴식), 양서류/슬라임(짧은 폴짝 탐험), 포유류(초원 순찰·동료 접근), 어류(연속 곡선 유영), 파충류(일광욕·짧은 질주)",
+      "생명끼리 완전히 겹치지 않도록 부드러운 거리 유지(개인 공간) 조향 추가"
+    ]
+  },
   {
     dt: "2026-12-30 16:32",
     title: "Realm 생명 제한 안내 문구를 '멤버당 최대 3마리'로 명확히 통일",
