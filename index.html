@@ -9536,15 +9536,15 @@ function openDustInfo() {
           <strong style="font-size:15px;">마법가루</strong>
           <button class="px-btn small" onclick="closeModal()">닫기</button>
         </div>
-        <div style="font-family:'Press Start 2P',monospace;font-size:18px;color:var(--wood-deep);margin:6px 0 8px;">${magicDust}g</div>
+        <div id="modalDustAmount" style="font-family:'Press Start 2P',monospace;font-size:18px;color:var(--wood-deep);margin:6px 0 8px;">${magicDust}g</div>
         <p style="font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 12px;">
-          방 테마와 장식을 구매하고, 훗날 영지를 여는 데 쓰이는 신비한 가루예요. 새 단어를 배우면 10g씩 모입니다.
+          방 테마와 장식을 구매하고, 훗날 Realm을 여는 데 쓰이는 신비한 가루예요. 새 단어를 배우면 10g씩 모입니다.
         </p>
         <button class="px-btn magic wide" onclick="closeModal();startDustQuiz()">
           랜덤한 단어 복습으로 얻기 (+5g)
         </button>
         <div style="margin-top:16px;padding-top:10px;border-top:2px dashed rgba(91,56,30,0.18);">
-          <button class="crystal-btn" id="secretCrystal" onclick="tapSecretCrystal()" aria-label="결정석">
+          <button class="crystal-btn" id="secretCrystal" style="touch-action:manipulation;" onpointerdown="event.preventDefault();tapSecretCrystal();" aria-label="결정석">
             <svg width="44" height="44" viewBox="0 0 16 16" shape-rendering="geometricPrecision">
               <rect x="7" y="1" width="2" height="2" fill="#E8D8FF"/>
               <rect x="6" y="3" width="4" height="2" fill="#FFBF75"/>
@@ -9574,7 +9574,7 @@ function tapSecretCrystal() {
     addDust(1);
     playSfx("level");
     burstFx("#FFBF75");
-    const numEl = document.querySelector("#modalRoot .modal-card div[style*='font-size:18px']");
+    const numEl = document.getElementById("modalDustAmount") || document.querySelector("#modalRoot .modal-card div[style*='font-size:18px']");
     if (numEl) numEl.textContent = `${magicDust}g`;
   }
 }
@@ -11072,7 +11072,7 @@ let _lastTouchEndTs = 0;
 document.addEventListener("touchend", e => {
   const now = Date.now();
   // Keep rapid tapping on title sprite alive while blocking browser double-tap zoom
-  if (now - _lastTouchEndTs <= 300 && !(e.target && e.target.closest && e.target.closest("#titleSpriteStage"))) {
+  if (now - _lastTouchEndTs <= 300 && !(e.target && e.target.closest && e.target.closest("#titleSpriteStage, #secretCrystal"))) {
     e.preventDefault();
   }
   _lastTouchEndTs = now;
@@ -14557,6 +14557,7 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  { date: "2026-12-31 00:05", title: "보석(결정석) 20회 연타 +1g 이스터에그 복구", body: "iOS 더블탭 확대 방지 코드가 결정석 연타 클릭을 삼키던 문제를 찾아 예외 처리하고, onpointerdown 즉시 반응 + touch-action: manipulation + 전용 ID 갱신으로 빠르게 20번 연타해도 100% 작동하도록 고쳤습니다." },
   { date: "2026-12-30 23:54", title: "방 장식품 24종 초고퀄 리얼리스틱 리뉴얼", body: "기존·신규 방 장식품 24종 전체를 멀티 스톱 그라데이션·자연스러운 그림자·유리 반사광·황동 광택·나뭇결·직물 디테일·촛불 후광까지 적용된 고디테일 입체 일러스트로 전면 교체했습니다. (실시간 블러 필터 미사용, 60fps 무렉 유지)" },
   { date: "2026-12-30 23:48", title: "장식 편집 체크 시 3가지 옵션 화면 복귀", body: "장식 편집에서 이동·크기·회전 중 하나를 수정하고 체크(✓)를 누르면 방으로 완전히 빠져나가지 않고 저장 후 바로 3가지 옵션 선택('편집하기') 화면으로 돌아가 이어서 편집할 수 있게 개선했습니다." },
   { date: "2026-12-30 23:46", title: "좌측 상단 뒤로가기 버튼도 방 시점 복귀", body: "강화하기 창뿐 아니라 좌측 상단 '< 방' 버튼으로 나올 때도(각성·복습 화면 포함) 방 시작점이 아닌 캐릭터를 눌렀던 스크롤 위치로 돌아가도록 통일했습니다." },
