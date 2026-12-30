@@ -4671,7 +4671,24 @@ const DECO_CATALOG = [
   { id: "shelf", cat: "장식품", name: "나무 선반", price: 25, zone: "wall", kind: "shelf" },
   { id: "window", cat: "장식품", name: "아치 창문", price: 35, zone: "wall", kind: "window" },
   { id: "clock", cat: "장식품", name: "괘종시계", price: 30, zone: "wall", kind: "clock" },
-  { id: "potions", cat: "장식품", name: "물약병 세트", price: 20, zone: "floor", kind: "potions" }
+  { id: "potions", cat: "장식품", name: "물약병 세트", price: 20, zone: "floor", kind: "potions" },
+  // +16 New Handcrafted Room Decorations (8 wall + 8 floor)
+  { id: "sun_mirror", cat: "장식품", name: "황동 태양 거울", price: 40, zone: "wall", kind: "sun_mirror" },
+  { id: "star_map", cat: "장식품", name: "고대 별자리 지도", price: 45, zone: "wall", kind: "star_map" },
+  { id: "herb_rack", cat: "식물", name: "말린 약초 걸이", price: 25, zone: "wall", kind: "herb_rack" },
+  { id: "wall_sconce", cat: "조명", name: "양초 벽등", price: 30, zone: "wall", kind: "wall_sconce" },
+  { id: "alchemy_banner", cat: "장식품", name: "연금술 깃발", price: 35, zone: "wall", kind: "alchemy_banner" },
+  { id: "hanging_ivy", cat: "식물", name: "유리 화병 행잉", price: 30, zone: "wall", kind: "hanging_ivy" },
+  { id: "moon_garland", cat: "조명", name: "달빛 전구 가랜드", price: 45, zone: "wall", kind: "moon_garland" },
+  { id: "owl_frame", cat: "장식품", name: "부엉이 액자", price: 30, zone: "wall", kind: "owl_frame" },
+  { id: "round_rug", cat: "장식품", name: "원형 터키 러그", price: 35, zone: "floor", kind: "round_rug" },
+  { id: "book_stack", cat: "장식품", name: "고서 더미", price: 20, zone: "floor", kind: "book_stack" },
+  { id: "crystal_cluster", cat: "조명", name: "호박 수정 원석", price: 50, zone: "floor", kind: "crystal_cluster" },
+  { id: "cauldron", cat: "장식품", name: "연금술 솥", price: 60, zone: "floor", kind: "cauldron" },
+  { id: "floor_lamp", cat: "조명", name: "아르데코 스탠드", price: 40, zone: "floor", kind: "floor_lamp" },
+  { id: "chest_box", cat: "장식품", name: "황동 보물상자", price: 45, zone: "floor", kind: "chest_box" },
+  { id: "cactus_pot", cat: "식물", name: "선인장 테라코타", price: 20, zone: "floor", kind: "cactus_pot" },
+  { id: "globe_stand", cat: "장식품", name: "황동 지구의", price: 55, zone: "floor", kind: "globe_stand" }
 ];
 
 const LS = {
@@ -5179,6 +5196,197 @@ function renderPixelCreature(c, size = 128, opts = {}) {
 
 // Small pixel props for the wide room
 function roomPropSvg(kind) {
+  if (kind === "sun_mirror") {
+    return `<svg width="78" height="78" viewBox="0 0 40 40" shape-rendering="geometricPrecision">
+      <g stroke="#D9A84C" stroke-width="2" stroke-linecap="round">
+        <line x1="20" y1="2" x2="20" y2="7"/><line x1="20" y1="33" x2="20" y2="38"/>
+        <line x1="2" y1="20" x2="7" y2="20"/><line x1="33" y1="20" x2="38" y2="20"/>
+        <line x1="7" y1="7" x2="11" y2="11"/><line x1="29" y1="29" x2="33" y2="33"/>
+        <line x1="33" y1="7" x2="29" y2="11"/><line x1="11" y1="29" x2="7" y2="33"/>
+      </g>
+      <circle cx="20" cy="20" r="12" fill="#9E6E24" stroke="#5A3910" stroke-width="1.5"/>
+      <circle cx="20" cy="20" r="9.5" fill="#B8D2DC"/>
+      <path d="M13 17 L18 12 M12 22 L22 12" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+      <circle cx="20" cy="20" r="9.5" fill="none" stroke="#FFE09C" stroke-width="0.9" opacity="0.7"/>
+    </svg>`;
+  }
+  if (kind === "star_map") {
+    return `<svg width="96" height="68" viewBox="0 0 48 34" shape-rendering="geometricPrecision">
+      <rect x="2" y="2" width="44" height="3" rx="1.5" fill="#6E4323" stroke="#3A2210" stroke-width="1"/>
+      <rect x="4" y="5" width="40" height="24" fill="#1F2436" stroke="#8C6B32" stroke-width="1.5"/>
+      <rect x="6" y="7" width="36" height="20" fill="none" stroke="#C9A255" stroke-width="0.6" opacity="0.65"/>
+      <polyline points="10,20 16,13 24,16 32,10 38,18" fill="none" stroke="#FFD67E" stroke-width="0.8" opacity="0.8"/>
+      <circle cx="10" cy="20" r="1.4" fill="#FFF3C4"/><circle cx="16" cy="13" r="1.7" fill="#FFE08A"/>
+      <circle cx="24" cy="16" r="1.3" fill="#FFF3C4"/><circle cx="32" cy="10" r="1.9" fill="#FFE08A"/>
+      <circle cx="38" cy="18" r="1.4" fill="#FFF3C4"/><circle cx="20" cy="22" r="0.9" fill="#FFD67E"/>
+      <circle cx="34" cy="22" r="0.9" fill="#FFD67E"/><circle cx="13" cy="10" r="0.8" fill="#FFF"/>
+      <rect x="2" y="29" width="44" height="3" rx="1.5" fill="#6E4323" stroke="#3A2210" stroke-width="1"/>
+    </svg>`;
+  }
+  if (kind === "herb_rack") {
+    return `<svg width="92" height="58" viewBox="0 0 46 29" shape-rendering="geometricPrecision">
+      <rect x="2" y="4" width="42" height="5" rx="1.5" fill="#7D4E28" stroke="#3A2210" stroke-width="1"/>
+      <circle cx="9" cy="6.5" r="1.2" fill="#D9A84C"/><circle cx="18" cy="6.5" r="1.2" fill="#D9A84C"/>
+      <circle cx="28" cy="6.5" r="1.2" fill="#D9A84C"/><circle cx="37" cy="6.5" r="1.2" fill="#D9A84C"/>
+      <g stroke="#5A3910" stroke-width="1">
+        <path d="M9 8 L7 20 L11 20 Z" fill="#4E7A48"/><path d="M18 8 L15 23 L21 23 Z" fill="#6B8E4E"/>
+        <path d="M28 8 L25 21 L31 21 Z" fill="#A6824C"/><path d="M37 8 L34 24 L40 24 Z" fill="#3F6B43"/>
+      </g>
+      <circle cx="18" cy="20" r="1.3" fill="#E8C868"/><circle cx="28" cy="19" r="1.3" fill="#F0DFB0"/>
+      <rect x="7" y="10" width="4" height="1.8" fill="#C9A255"/><rect x="16" y="10" width="4" height="1.8" fill="#C9A255"/>
+      <rect x="26" y="10" width="4" height="1.8" fill="#C9A255"/><rect x="35" y="10" width="4" height="1.8" fill="#C9A255"/>
+    </svg>`;
+  }
+  if (kind === "wall_sconce") {
+    return `<svg width="68" height="72" viewBox="0 0 34 36" shape-rendering="geometricPrecision">
+      <circle cx="17" cy="14" r="12" fill="#FFB84D" opacity="0.24"/>
+      <rect x="14" y="14" width="6" height="18" rx="2" fill="#3E3630" stroke="#1E1815" stroke-width="1"/>
+      <path d="M7 22 Q17 28 27 22" fill="none" stroke="#8C6B32" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="6" y="15" width="4.5" height="8" rx="0.8" fill="#F5E6C8" stroke="#8C6B32" stroke-width="0.6"/>
+      <rect x="23.5" y="15" width="4.5" height="8" rx="0.8" fill="#F5E6C8" stroke="#8C6B32" stroke-width="0.6"/>
+      <ellipse cx="8.2" cy="12" rx="2" ry="3.2" fill="#FFA93A"/><ellipse cx="8.2" cy="12.6" rx="1" ry="1.8" fill="#FFF3B8"/>
+      <ellipse cx="25.8" cy="12" rx="2" ry="3.2" fill="#FFA93A"/><ellipse cx="25.8" cy="12.6" rx="1" ry="1.8" fill="#FFF3B8"/>
+    </svg>`;
+  }
+  if (kind === "alchemy_banner") {
+    return `<svg width="62" height="90" viewBox="0 0 31 45" shape-rendering="geometricPrecision">
+      <rect x="2" y="2" width="27" height="3.2" rx="1.5" fill="#9E6E24" stroke="#3A2210" stroke-width="1"/>
+      <polygon points="5,5 26,5 26,34 15.5,43 5,34" fill="#6E2822" stroke="#D9A84C" stroke-width="1.6"/>
+      <polygon points="8,8 23,8 23,32 15.5,39 8,32" fill="none" stroke="#E5BA64" stroke-width="0.7" opacity="0.75"/>
+      <polygon points="15.5,14 20.5,24 10.5,24" fill="none" stroke="#FFE08A" stroke-width="1.2"/>
+      <circle cx="15.5" cy="20.5" r="2.6" fill="none" stroke="#FFE08A" stroke-width="1.1"/>
+      <circle cx="15.5" cy="20.5" r="0.9" fill="#FFF3C4"/>
+    </svg>`;
+  }
+  if (kind === "hanging_ivy") {
+    return `<svg width="64" height="86" viewBox="0 0 32 43" shape-rendering="geometricPrecision">
+      <line x1="16" y1="0" x2="10" y2="14" stroke="#B5893D" stroke-width="1"/>
+      <line x1="16" y1="0" x2="22" y2="14" stroke="#B5893D" stroke-width="1"/>
+      <circle cx="16" cy="2" r="1.8" fill="#D9A84C"/>
+      <ellipse cx="16" cy="18" rx="8" ry="6.5" fill="#C9D9DC" stroke="#5A7278" stroke-width="1.1" opacity="0.9"/>
+      <ellipse cx="16" cy="21" rx="6" ry="2.6" fill="#5A3A20"/>
+      <path d="M12 18 Q8 26 10 34 M16 19 Q16 30 15 41 M20 18 Q24 25 22 33" fill="none" stroke="#3E6E3B" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="9" cy="26" rx="2.6" ry="1.6" fill="#5EA352"/><ellipse cx="11" cy="32" rx="2.5" ry="1.6" fill="#4D8A43"/>
+      <ellipse cx="16" cy="28" rx="2.8" ry="1.7" fill="#6BB85C"/><ellipse cx="14.5" cy="36" rx="2.6" ry="1.6" fill="#4D8A43"/>
+      <ellipse cx="22" cy="25" rx="2.6" ry="1.6" fill="#5EA352"/><ellipse cx="21" cy="31" rx="2.4" ry="1.5" fill="#3E6E3B"/>
+    </svg>`;
+  }
+  if (kind === "moon_garland") {
+    return `<svg width="116" height="44" viewBox="0 0 58 22" shape-rendering="geometricPrecision">
+      <path d="M1 3 Q29 19 57 3" fill="none" stroke="#4D351E" stroke-width="1.3"/>
+      <circle cx="10" cy="8" r="3.6" fill="#FFD275" opacity="0.35"/><circle cx="10" cy="8" r="1.8" fill="#FFF1B8"/>
+      <circle cx="20" cy="12" r="4" fill="#FFD275" opacity="0.35"/><circle cx="20" cy="12" r="2" fill="#FFF1B8"/>
+      <circle cx="29" cy="14" r="4.5" fill="#FFD275" opacity="0.38"/><path d="M29 11 A3 3 0 1 0 31.8 14.8 A2.3 2.3 0 1 1 29 11 Z" fill="#FFE699"/>
+      <circle cx="38" cy="12" r="4" fill="#FFD275" opacity="0.35"/><circle cx="38" cy="12" r="2" fill="#FFF1B8"/>
+      <circle cx="48" cy="8" r="3.6" fill="#FFD275" opacity="0.35"/><circle cx="48" cy="8" r="1.8" fill="#FFF1B8"/>
+    </svg>`;
+  }
+  if (kind === "owl_frame") {
+    return `<svg width="70" height="80" viewBox="0 0 35 40" shape-rendering="geometricPrecision">
+      <rect x="3" y="3" width="29" height="34" rx="2" fill="#9E6E24" stroke="#4A2C16" stroke-width="1.6"/>
+      <rect x="6.5" y="6.5" width="22" height="27" fill="#2A3244" stroke="#E5BA64" stroke-width="1"/>
+      <circle cx="21" cy="12" r="3.5" fill="#F2E2B0"/>
+      <ellipse cx="17" cy="24" rx="6" ry="7" fill="#8C6239" stroke="#3A2210" stroke-width="0.9"/>
+      <ellipse cx="17" cy="25.5" rx="3.8" ry="4.5" fill="#D9C2A3"/>
+      <circle cx="14.8" cy="21" r="1.8" fill="#FFD261"/><circle cx="14.8" cy="21" r="0.8" fill="#1A120A"/>
+      <circle cx="19.2" cy="21" r="1.8" fill="#FFD261"/><circle cx="19.2" cy="21" r="0.8" fill="#1A120A"/>
+      <polygon points="16,22.5 18,22.5 17,24.5" fill="#E39A2B"/>
+      <line x1="9" y1="31" x2="26" y2="30" stroke="#4A2C16" stroke-width="1.8"/>
+    </svg>`;
+  }
+  if (kind === "round_rug") {
+    return `<svg width="136" height="54" viewBox="0 0 68 27" shape-rendering="geometricPrecision">
+      <ellipse cx="34" cy="14" rx="32" ry="11.5" fill="#7D3026" stroke="#3A1812" stroke-width="1.2"/>
+      <ellipse cx="34" cy="14" rx="26.5" ry="9" fill="none" stroke="#E5BA64" stroke-width="1.4" stroke-dasharray="3 2"/>
+      <ellipse cx="34" cy="14" rx="21" ry="7" fill="#A64632"/>
+      <ellipse cx="34" cy="14" rx="13" ry="4.4" fill="#E8D2AA" stroke="#7D3026" stroke-width="1"/>
+      <ellipse cx="34" cy="14" rx="5.5" ry="2" fill="#D9A441"/>
+    </svg>`;
+  }
+  if (kind === "book_stack") {
+    return `<svg width="74" height="56" viewBox="0 0 37 28" shape-rendering="geometricPrecision">
+      <ellipse cx="18.5" cy="24.5" rx="15" ry="2.6" fill="rgba(0,0,0,0.34)"/>
+      <rect x="4" y="17" width="29" height="7" rx="1" fill="#6E2822" stroke="#2A120E" stroke-width="1"/>
+      <rect x="6" y="19" width="25" height="3" fill="#EFE4CC"/>
+      <rect x="9" y="17" width="2" height="7" fill="#D9A84C"/><rect x="26" y="17" width="2" height="7" fill="#D9A84C"/>
+      <rect x="7" y="10" width="23" height="7" rx="1" fill="#2E5442" stroke="#182C22" stroke-width="1"/>
+      <rect x="9" y="12" width="19" height="3" fill="#EFE4CC"/>
+      <rect x="12" y="10" width="1.8" height="7" fill="#D9A84C"/>
+      <rect x="10" y="4" width="18" height="6" rx="1" fill="#355270" stroke="#1A2838" stroke-width="1"/>
+      <polygon points="22,10 24,10 24,16 23,14.5 22,16" fill="#D94B43"/>
+    </svg>`;
+  }
+  if (kind === "crystal_cluster") {
+    return `<svg width="74" height="78" viewBox="0 0 37 39" shape-rendering="geometricPrecision">
+      <ellipse cx="18.5" cy="22" rx="15" ry="13" fill="#FFA93A" opacity="0.22"/>
+      <ellipse cx="18.5" cy="34" rx="13" ry="3.4" fill="rgba(0,0,0,0.38)"/>
+      <ellipse cx="18.5" cy="31" rx="11" ry="4" fill="#4E4239" stroke="#261E19" stroke-width="1"/>
+      <polygon points="18,4 24,15 22,31 14,31 12,15" fill="#F29F38" stroke="#6E3B0E" stroke-width="1"/>
+      <polygon points="18,4 20,15 18,30 14,30 12,15" fill="#FFD175" opacity="0.72"/>
+      <polygon points="9,16 14,22 14,31 8,30 6,22" fill="#E3822B" stroke="#5A2E0B" stroke-width="0.9"/>
+      <polygon points="27,13 31,21 29,31 23,31 23,20" fill="#D96B27" stroke="#5A2E0B" stroke-width="0.9"/>
+      <circle cx="16.5" cy="11" r="1.4" fill="#FFF8D6"/>
+    </svg>`;
+  }
+  if (kind === "cauldron") {
+    return `<svg width="80" height="82" viewBox="0 0 40 41" shape-rendering="geometricPrecision">
+      <ellipse cx="20" cy="36.5" rx="15" ry="3.2" fill="rgba(0,0,0,0.4)"/>
+      <ellipse cx="20" cy="34" rx="10" ry="2.6" fill="#D9531E"/><ellipse cx="20" cy="33.5" rx="6" ry="1.8" fill="#FFC145"/>
+      <path d="M8 20 Q7 33 20 34 Q33 33 32 20 Z" fill="#2E3036" stroke="#141518" stroke-width="1.4"/>
+      <ellipse cx="20" cy="19.5" rx="12.5" ry="3.6" fill="#3F424A" stroke="#141518" stroke-width="1.2"/>
+      <ellipse cx="20" cy="19.5" rx="9.5" ry="2.3" fill="#46B87A"/>
+      <circle cx="17" cy="18.8" r="1.4" fill="#9AF0BE"/><circle cx="22.5" cy="14" r="1.8" fill="#82E8AE" opacity="0.8"/>
+      <circle cx="18" cy="10" r="1.2" fill="#C4FFE0" opacity="0.7"/><circle cx="24" cy="7.5" r="0.9" fill="#FFF" opacity="0.7"/>
+      <rect x="6" y="21" width="3" height="2" rx="1" fill="#5A5D66"/><rect x="31" y="21" width="3" height="2" rx="1" fill="#5A5D66"/>
+    </svg>`;
+  }
+  if (kind === "floor_lamp") {
+    return `<svg width="58" height="114" viewBox="0 0 29 57" shape-rendering="geometricPrecision">
+      <ellipse cx="14.5" cy="14" rx="13" ry="11" fill="#FFD27A" opacity="0.28"/>
+      <ellipse cx="14.5" cy="53" rx="8" ry="2.5" fill="rgba(0,0,0,0.38)"/>
+      <ellipse cx="14.5" cy="51.5" rx="7" ry="2.2" fill="#8C6226" stroke="#3A2210" stroke-width="1"/>
+      <rect x="13.2" y="18" width="2.6" height="33" fill="#C9963B" stroke="#4D320E" stroke-width="0.6"/>
+      <polygon points="8,7 21,7 24,18 5,18" fill="#F2E2BE" stroke="#9E6E24" stroke-width="1.2"/>
+      <line x1="11.5" y1="7" x2="10" y2="18" stroke="#D9C296" stroke-width="0.7"/>
+      <line x1="17.5" y1="7" x2="19" y2="18" stroke="#D9C296" stroke-width="0.7"/>
+      <ellipse cx="14.5" cy="18" rx="9" ry="1.8" fill="#FFE6A8" opacity="0.8"/>
+    </svg>`;
+  }
+  if (kind === "chest_box") {
+    return `<svg width="82" height="66" viewBox="0 0 41 33" shape-rendering="geometricPrecision">
+      <ellipse cx="20.5" cy="29.5" rx="17" ry="2.8" fill="rgba(0,0,0,0.4)"/>
+      <rect x="5" y="14" width="31" height="15" rx="1.5" fill="#7D4A22" stroke="#2E1A0C" stroke-width="1.2"/>
+      <path d="M5 14 Q5 5 20.5 5 Q36 5 36 14 Z" fill="#9E5E2D" stroke="#2E1A0C" stroke-width="1.2"/>
+      <rect x="9" y="6" width="3" height="23" fill="#D9A84C" stroke="#5A3910" stroke-width="0.6"/>
+      <rect x="29" y="6" width="3" height="23" fill="#D9A84C" stroke="#5A3910" stroke-width="0.6"/>
+      <rect x="5" y="13" width="31" height="2.6" fill="#C9963B"/>
+      <rect x="18" y="12.5" width="5" height="6" rx="1" fill="#F0C765" stroke="#5A3910" stroke-width="0.8"/>
+      <circle cx="20.5" cy="15.2" r="0.9" fill="#2A1A0C"/>
+    </svg>`;
+  }
+  if (kind === "cactus_pot") {
+    return `<svg width="58" height="74" viewBox="0 0 29 37" shape-rendering="geometricPrecision">
+      <ellipse cx="14.5" cy="34" rx="10" ry="2.4" fill="rgba(0,0,0,0.36)"/>
+      <polygon points="7,21 22,21 19.5,33 9.5,33" fill="#B85D3B" stroke="#4D2414" stroke-width="1"/>
+      <rect x="6" y="19" width="17" height="3.2" rx="1" fill="#CF6F4A" stroke="#4D2414" stroke-width="1"/>
+      <rect x="10.5" y="8" width="8" height="12" rx="4" fill="#4E8A4C" stroke="#213D20" stroke-width="1"/>
+      <path d="M10.5 15 L6.5 15 L6.5 11" fill="none" stroke="#4E8A4C" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M18.5 13.5 L22.5 13.5 L22.5 9.5" fill="none" stroke="#4E8A4C" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="14.5" cy="7.5" r="2.2" fill="#F2728C"/><circle cx="14.5" cy="7.5" r="0.9" fill="#FFE082"/>
+    </svg>`;
+  }
+  if (kind === "globe_stand") {
+    return `<svg width="68" height="84" viewBox="0 0 34 42" shape-rendering="geometricPrecision">
+      <ellipse cx="17" cy="39" rx="10" ry="2.4" fill="rgba(0,0,0,0.36)"/>
+      <ellipse cx="17" cy="37.5" rx="8.5" ry="2.2" fill="#6E4323" stroke="#2E1A0C" stroke-width="1"/>
+      <rect x="15.5" y="28" width="3" height="9" fill="#8C592C"/>
+      <path d="M17 6 A11.5 11.5 0 0 1 17 29" fill="none" stroke="#D9A84C" stroke-width="2"/>
+      <circle cx="16.5" cy="17.5" r="9.5" fill="#467C99" stroke="#243C4A" stroke-width="1.1"/>
+      <path d="M11 13 Q14 10 18 13 Q20 16 17 19 Q12 18 11 13 Z" fill="#6B9E62"/>
+      <path d="M19 20 Q23 19 24 23 Q21 25 18 23 Z" fill="#5D8C54"/>
+      <circle cx="13" cy="12.5" r="2" fill="#FFFFFF" opacity="0.25"/>
+    </svg>`;
+  }
   if (kind === "shelf") {
     return `<svg width="110" height="58" viewBox="0 0 44 23" shape-rendering="geometricPrecision">
       ${pxRect(0, 16, 44, 3, "#6E4323")}${pxRect(0, 16, 44, 1, "#A87447")}${pxRect(4, 19, 4, 4, "#4A2C16")}${pxRect(36, 19, 4, 4, "#4A2C16")}
@@ -10270,8 +10478,12 @@ function getThemeIcon(themeId) {
 function getDecoIcon(id, cat) {
   const map = {
     plant: "🪴", vine: "🌿", lantern: "🏮", lamp: "💡", shelf: "📚",
-    window: "🪟", clock: "🕰️", candle: "🕯️", rug: "🧶", crystal: "🔶",
-    potion: "🧪", globe: "🌍", mirror: "🪞", banner: "🚩", scroll: "📜"
+    window: "🪟", clock: "🕰️", potions: "🧪", candle: "🕯️", rug: "🧶",
+    crystal: "🔶", potion: "🧪", globe: "🌍", mirror: "🪞", banner: "🚩", scroll: "📜",
+    sun_mirror: "🪞", star_map: "🗺️", herb_rack: "🌿", wall_sconce: "🕯️",
+    alchemy_banner: "🚩", hanging_ivy: "🪴", moon_garland: "🌙", owl_frame: "🖼️",
+    round_rug: "🧶", book_stack: "📚", crystal_cluster: "🔶", cauldron: "🍲",
+    floor_lamp: "🪔", chest_box: "🧰", cactus_pot: "🌵", globe_stand: "🌍"
   };
   if (map[id]) return map[id];
   if (cat === "식물") return "🌱";
@@ -13372,6 +13584,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 21:05",
+    title: "방 장식품 16종 신규 추가 (벽 8종 + 바닥 8종, 총 24종)",
+    items: [
+      "벽 장식 8종: 황동 태양 거울, 고대 별자리 지도, 말린 약초 걸이, 양초 벽등, 연금술 깃발, 유리 화병 행잉, 달빛 전구 가랜드, 부엉이 액자",
+      "바닥 장식 8종: 원형 터키 러그, 고서 더미, 호박 수정 원석, 연금술 솥, 아르데코 스탠드, 황동 보물상자, 선인장 테라코타, 황동 지구의",
+      "상점 아이콘·전용 벡터 SVG 그림·편집/배치/회전 완벽 연동"
+    ]
+  },
   {
     dt: "2026-12-30 20:59",
     title: "iOS 홈 화면 웹앱(standalone) 상단 여백 및 세로 중앙 정렬 보정",
