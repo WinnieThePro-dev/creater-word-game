@@ -6060,7 +6060,7 @@ function render() {
     renderDustQuiz();
   } else if (view === "yard") {
     setBodyMode("room");
-    headerTitle.textContent = "${(domainActiveOwnerId && domainActiveOwnerId !== _ensureOwnerId()) ? (domainActiveOwnerName || "친구") + "의 Realm" : ((_safeOwnerProfile() && _safeOwnerProfile().name) || "나") + "의 Realm"}";
+    headerTitle.textContent = (domainActiveOwnerId && domainActiveOwnerId !== _ensureOwnerId()) ? ((domainActiveOwnerName || "친구") + "의 Realm") : (((_safeOwnerProfile() && _safeOwnerProfile().name) || "나") + "의 Realm");
     headerSub.textContent = "강·목·과 완성 생명 전용";
     backBtn.textContent = "< 타이틀";
     renderYard();
@@ -10936,6 +10936,16 @@ function startDomainSyncPolling() {
       stopDomainSyncPolling();
       return;
     }
+      if (domainState && Array.isArray(domainState.released) && typeof dmPushCreature === "function") {
+        domainState.released.forEach(r => {
+          if (Math.hypot((r.x || 0) - (r._lastSyncX || -9999), (r.y || 0) - (r._lastSyncY || -9999)) > 6) {
+            r._lastSyncX = r.x;
+            r._lastSyncY = r.y;
+            const _cObj = (loadAllRoomCreaturesForDomain() || []).find(x => getDomainCreatureKey(x) === r.id);
+            if (_cObj) dmPushCreature(_cObj, r.x, r.y, r.facingRight ? 1 : -1);
+          }
+        });
+      }
     dmFetchOverview();
   }, 2800);
 }
