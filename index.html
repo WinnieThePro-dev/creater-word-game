@@ -12221,6 +12221,180 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 
+
+let _cachedDuels = [];
+
+async function _duelApiCreate(rec) {
+  try {
+    if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined" && !location.protocol.startsWith("pickle")) {
+      const isMiniApp = !!(window.initialData !== undefined);
+      if (isMiniApp) {
+        await fetch("api/duels/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
+        return;
+      }
+      await fetch(`${SUPABASE_URL}/rest/v1/domain_duels`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${SUPABASE_KEY}`,
+          "Prefer": "resolution=merge-duplicates"
+        },
+        body: JSON.stringify(rec)
+      });
+    } else {
+      await fetch("api/duels/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
+    }
+  } catch (e) {}
+}
+
+async function _duelApiList() {
+  const pid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  if (!pid) return [];
+  try {
+    if (typeof window.initialData !== "undefined") {
+      const r = await fetch(`api/duels/list?player_id=${encodeURIComponent(pid)}`);
+      if (r.ok) {
+        const j = await r.json();
+        if (j && Array.isArray(j.duels)) { _cachedDuels = j.duels; return j.duels; }
+      }
+    } else if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined") {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/domain_duels?or=(challenger_id.eq.${encodeURIComponent(pid)},opponent_id.eq.${encodeURIComponent(pid)})&order=created_at.desc&limit=40`, {
+        headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
+      });
+      if (r.ok) {
+        const rows = await r.json();
+        if (Array.isArray(rows)) { _cachedDuels = rows; return rows; }
+      }
+    }
+  } catch (e) {}
+  return _cachedDuels;
+}
+
+async function _duelApiRespond(payload) {
+  try {
+    if (typeof window.initialData !== "undefined") {
+      const r = await fetch("api/duels/respond", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (r.ok) return await r.json();
+    } else if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined") {
+      // Fetch challenger row to compute winner cleanly
+      const g = await fetch(`${SUPABASE_URL}/rest/v1/domain_duels?id=eq.${encodeURIComponent(payload.id)}&limit=1`, {
+        headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
+      });
+      const rows = g.ok ? await g.json() : [];
+      if (!rows.length) return null;
+      const row = rows[0];
+      const cm = Number(row.challenger_mistakes || 0), ct = Number(row.challenger_total_ms || 0);
+      const om = Number(payload.opponent_mistakes || 0), ot = Number(payload.opponent_total_ms || 0);
+      let winner = "draw";
+      if (om < cm) winner = row.opponent_id;
+      else if (cm < om) winner = row.challenger_id;
+      else if (ot < ct) winner = row.opponent_id;
+      else if (ct < ot) winner = row.challenger_id;
+      const u = await fetch(`${SUPABASE_URL}/rest/v1/domain_duels?id=eq.${encodeURIComponent(payload.id)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${SUPABASE_KEY}`,
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          opponent_mistakes: om,
+          opponent_correct: Number(payload.opponent_correct || 0),
+          opponent_total_ms: ot,
+          winner_id: winner,
+          status: "completed"
+        })
+      });
+      return u.ok ? { ok: true, winner_id: winner } : null;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function openDuelInboxModal() {
+  playSfx("tap");
+  const pid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  openModal(`<div style="padding:16px;text-align:center;color:#E6D2B5;">결투함 불러오는 중...</div>`);
+  const duels = await _duelApiList();
+  const incoming = duels.filter(d => d.opponent_id === pid && d.status === "waiting_opponent");
+  const outgoing = duels.filter(d => d.challenger_id === pid && d.status === "waiting_opponent");
+  const done = duels.filter(d => d.status === "completed");
+
+  const renderRow = (d, kind) => {
+    if (kind === "in") {
+      return `<div style="background:rgba(0,0,0,0.30);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-size:13px;font-weight:800;color:#FFF9EE;">${escapeHtml(d.challenger_name)}님의 도전!</div>
+          <div style="font-size:11px;color:#FFD08A;">상대 생명: ${escapeHtml(d.challenger_creature)} · 결과 비공개</div>
+        </div>
+        <button class="px-btn good small" style="padding:6px 10px;font-size:11.5px;white-space:nowrap;" onclick="acceptIncomingDuel('${escapeHtml(d.id)}')">⚔️ 응전</button>
+      </div>`;
+    }
+    if (kind === "out") {
+      return `<div style="background:rgba(0,0,0,0.24);border-radius:12px;padding:9px 12px;font-size:12px;color:#E6D2B5;">
+        <b style="color:#FFF9EE;">${escapeHtml(d.opponent_name)}</b>님 응답 대기 중 · 내 기록: 정답 ${d.challenger_correct} · 실수 ${d.challenger_mistakes} · ${(Number(d.challenger_total_ms)/1000).toFixed(1)}초
+      </div>`;
+    }
+    const iWon = d.winner_id === pid;
+    const isDraw = d.winner_id === "draw";
+    const badge = isDraw ? "🤝 무승부" : (iWon ? "🏆 승리" : "💫 패배");
+    const color = isDraw ? "#E6D2B5" : (iWon ? "#FFE082" : "#FF9C9C");
+    return `<div style="background:rgba(0,0,0,0.24);border-radius:12px;padding:9px 12px;font-size:11.5px;color:#E6D2B5;line-height:1.45;">
+      <div style="display:flex;justify-content:space-between;font-weight:800;color:${color};">
+        <span>${escapeHtml(d.challenger_name)} vs ${escapeHtml(d.opponent_name)}</span>
+        <span>${badge}</span>
+      </div>
+      <div>도전자: 실수 ${d.challenger_mistakes} · ${(Number(d.challenger_total_ms)/1000).toFixed(1)}s / 상대: 실수 ${d.opponent_mistakes} · ${(Number(d.opponent_total_ms)/1000).toFixed(1)}s</div>
+    </div>`;
+  };
+
+  openModal(`
+    <div style="padding:14px;display:flex;flex-direction:column;gap:10px;max-height:76dvh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:15px;color:#FFF9EE;">⚔️ Realm 결투함</strong>
+        <button class="px-btn small" onclick="closeModal()">닫기</button>
+      </div>
+      <div style="font-size:11.5px;font-weight:800;color:#FFD08A;">받은 도전 (${incoming.length})</div>
+      ${incoming.length ? incoming.map(d => renderRow(d, "in")).join("") : `<div style="font-size:12px;color:#CBB597;padding:6px 2px;">아직 받은 결투 도전이 없어요.</div>`}
+      <div style="font-size:11.5px;font-weight:800;color:#A8E4F8;margin-top:4px;">응답 대기 중 (${outgoing.length})</div>
+      ${outgoing.length ? outgoing.map(d => renderRow(d, "out")).join("") : `<div style="font-size:12px;color:#CBB597;padding:6px 2px;">보낸 결투가 없어요.</div>`}
+      <div style="font-size:11.5px;font-weight:800;color:#FFE8C2;margin-top:4px;">완료된 결투 (${done.length})</div>
+      ${done.length ? done.map(d => renderRow(d, "done")).join("") : `<div style="font-size:12px;color:#CBB597;padding:6px 2px;">아직 끝난 결투 기록이 없어요.</div>`}
+    </div>
+  `);
+}
+
+function acceptIncomingDuel(duelId) {
+  const row = _cachedDuels.find(d => d.id === duelId);
+  if (!row) return;
+  const pool = _buildDuelWordPool();
+  const myC = (creatures && creatures[0]) ? creatures[0] : null;
+  activeDuel = {
+    id: row.id,
+    isResponse: true,
+    opponentName: row.challenger_name,
+    opponentCreature: row.challenger_creature,
+    opponentOwnerId: row.challenger_id,
+    myName: (typeof _safeOwnerProfile === "function" && _safeOwnerProfile() && _safeOwnerProfile().name) || "나",
+    myCreature: (myC && myC.name) || "내 생명",
+    myMistakes: 0,
+    myCorrect: 0,
+    myTotalMs: 0,
+    round: 1,
+    pool,
+    q: _makeDuelQuestion(pool),
+    qStartedAt: Date.now(),
+    timeLeft: DUEL_TIME_LIMIT_SEC,
+    feedback: "",
+    status: "playing",
+    settledText: ""
+  };
+  renderRealmDuelModal();
+  _startDuelTimer();
+}
+
 let activeDuel = null;
 let _duelTimerId = null;
 const DUEL_TIME_LIMIT_SEC = 12;
@@ -12358,12 +12532,45 @@ function _handleDuelAnswer(idx) {
       challengerTotalMs: activeDuel.myTotalMs,
       status: "waiting_opponent"
     };
-    const saved = readJSON(LS_DUELS, []);
-    saved.unshift(rec);
-    writeJSON(LS_DUELS, saved.slice(0, 30));
-    activeDuel.status = "submitted";
-    renderRealmDuelModal();
-    return;
+    const myPid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "local";
+    if (activeDuel.isResponse) {
+      _duelApiRespond({
+        id: activeDuel.id,
+        opponent_mistakes: activeDuel.myMistakes,
+        opponent_correct: activeDuel.myCorrect,
+        opponent_total_ms: activeDuel.myTotalMs
+      }).then(res => {
+        if (!activeDuel) return;
+        const winId = res && res.winner_id;
+        activeDuel.settledText = winId === myPid
+          ? `🏆 승리! 내 실수 ${activeDuel.myMistakes}회 · ${(activeDuel.myTotalMs/1000).toFixed(1)}초 (결투함에서 결과 확인!)`
+          : (winId === "draw" ? "🤝 완벽한 무승부!" : `💫 아쉽게 패배! 결투함에서 기록을 확인하세요.`);
+        activeDuel.status = "submitted";
+        renderRealmDuelModal();
+      });
+      activeDuel.status = "submitted";
+      renderRealmDuelModal();
+      return;
+    } else {
+      const saved = readJSON(LS_DUELS, []);
+      saved.unshift(rec);
+      writeJSON(LS_DUELS, saved.slice(0, 30));
+      _duelApiCreate({
+        id: activeDuel.id,
+        challenger_id: myPid,
+        challenger_name: activeDuel.myName,
+        challenger_creature: activeDuel.myCreature,
+        opponent_id: activeDuel.opponentOwnerId || myPid,
+        opponent_name: activeDuel.opponentName,
+        opponent_creature: activeDuel.opponentCreature,
+        challenger_mistakes: activeDuel.myMistakes,
+        challenger_correct: activeDuel.myCorrect,
+        challenger_total_ms: activeDuel.myTotalMs
+      });
+      activeDuel.status = "submitted";
+      renderRealmDuelModal();
+      return;
+    }
   }
 
   activeDuel.round++;
@@ -12448,6 +12655,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:01",
+    title: "Realm 비동기 결투 v3 — Supabase 실시간 연동 & 결투함(응전/결과 비교) 완성",
+    items: [
+      "Supabase domain_duels 테이블과 미니앱(app.py)/웹사이트(REST) 양쪽 모두 실시간 연동 완료",
+      "Realm 상단에 '⚔️ 결투함' 버튼 추가 (받은 도전 빨간 배지 표시)",
+      "상대가 받은 도전에서 '응전하기'로 12초 × 5문제 퀴즈를 풀면 양쪽 결과(실수 수 → 총 시간)를 서버에서 자동 비교해 승패 확정"
+    ]
+  },
   {
     dt: "2026-12-30 16:58",
     title: "Realm 결투 v2 — 비동기(Async) 제한시간 퀴즈 & 결과 비교 시스템",
