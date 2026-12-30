@@ -8254,7 +8254,16 @@ function openFriendsFromProfile() {
   openFriendsModal("friends");
 }
 
+let pendingProfilePreview = null;
+
+function cancelProfilePreview() {
+  playSfx("tap");
+  pendingProfilePreview = null;
+  renderCreatorProfileModal();
+}
+
 function openCreatorProfile() {
+  pendingProfilePreview = null;
   playSfx("tap");
   loadOwnerProfile();
   loadFriendsList();
@@ -8326,31 +8335,12 @@ function _getCreatorItemLabel(kind, id) {
 function selectCreatorOption(kind, id, price) {
   const key = `${kind}:${id}`;
   if (!isCreatorItemOwned(key, price)) {
-    const label = _getCreatorItemLabel(kind, id);
-    const enough = magicDust >= price;
-    const after = magicDust - price;
     playSfx("tap");
-    const root = document.getElementById("modalRoot");
-    root.innerHTML = `
-      <div class="modal-backdrop" onclick="if(event.target===this) renderCreatorProfileModal()">
-        <div class="px-box modal-card" style="text-align:center;">
-          <h3 style="margin:0 0 8px;">구매하시겠습니까?</h3>
-          <div style="font-size:14px;font-weight:800;margin-bottom:8px;">${esc(label)}</div>
-          <div style="background:#FFF0DC;border:2px solid #DB6D18;border-radius:6px;padding:9px;margin-bottom:10px;">
-            <div style="font-size:15px;font-weight:800;color:#B54D0A;">마법가루 ${price}g</div>
-            <div style="font-size:11px;color:${enough ? "#4B3B2B" : "#C0392B"};margin-top:4px;">
-              ${enough ? `보유 ${magicDust}g → 구매 후 ${after}g` : `마법가루가 부족해요 (보유 ${magicDust}g)`}
-            </div>
-          </div>
-          <div style="display:flex;gap:7px;">
-            <button class="px-btn small" style="flex:1;" onclick="renderCreatorProfileModal()">취소</button>
-            <button class="px-btn ${enough ? "magic" : ""}" style="flex:1;" ${enough ? "" : "disabled"} onclick="confirmBuyCreatorOption('${kind}','${id}',${price})">구매</button>
-          </div>
-        </div>
-      </div>
-    `;
+    pendingProfilePreview = { kind, id, price };
+    renderCreatorProfileModal();
     return;
   }
+  pendingProfilePreview = null;
   playSfx("tap");
   _applyCreatorOption(kind, id);
 }
@@ -8367,6 +8357,7 @@ function confirmBuyCreatorOption(kind, id, price) {
   syncAllDustDisplays();
   if (!Array.isArray(ownerProfile.owned)) ownerProfile.owned = [];
   if (!ownerProfile.owned.includes(key)) ownerProfile.owned.push(key);
+  pendingProfilePreview = null;
   playSfx("level");
   _applyCreatorOption(kind, id);
 }
@@ -8421,7 +8412,8 @@ function renderCreatorProfileModal() {
       ${CREATOR_SKIN_TONES.map(t => {
         const owned = isCreatorItemOwned("skin:" + t.id, t.price);
         const active = ownerProfile.skin === t.id;
-        return `<button class="px-btn small ${active ? "primary" : ""}" style="flex-direction:column;gap:3px;padding:7px 4px;" onclick="selectCreatorOption('skin','${t.id}',${t.price})">
+        const isPrev = pendingProfilePreview && pendingProfilePreview.kind === "skin" && pendingProfilePreview.id === t.id;
+        return `<button class="px-btn small ${active ? "primary" : ""}" style="flex-direction:column;gap:3px;padding:7px 4px;${isPrev ? "outline:2.5px solid #DB6D18;outline-offset:-2px;box-shadow:0 0 0 2px rgba(219,109,24,0.35);" : ""}" onclick="selectCreatorOption('skin','${t.id}',${t.price})">
           <span style="display:inline-block;width:22px;height:22px;background:${t.hex};border:2px solid #3C2415;border-radius:3px;"></span>
           <span style="font-size:11px;">${t.name}</span>
           ${owned
@@ -8445,7 +8437,8 @@ function renderCreatorProfileModal() {
       ${list.map(it => {
         const owned = isCreatorItemOwned(profileTab + ":" + it.id, it.price);
         const active = ownerProfile[profileTab] === it.id;
-        return `<button class="px-btn small ${active ? "primary" : ""}" style="flex-direction:column;gap:2px;padding:8px 6px;" onclick="selectCreatorOption('${profileTab}','${it.id}',${it.price})">
+        const isPrev = pendingProfilePreview && pendingProfilePreview.kind === profileTab && pendingProfilePreview.id === it.id;
+        return `<button class="px-btn small ${active ? "primary" : ""}" style="flex-direction:column;gap:2px;padding:8px 6px;${isPrev ? "outline:2.5px solid #DB6D18;outline-offset:-2px;box-shadow:0 0 0 2px rgba(219,109,24,0.35);" : ""}" onclick="selectCreatorOption('${profileTab}','${it.id}',${it.price})">
           <span style="font-size:12px;">${it.name}</span>
           ${owned
           ? `<span style="font-size:10px;font-weight:700;color:${active ? "#FFF" : "#5D452F"};">${active ? "착용중" : "무료/보유"}</span>`
@@ -8467,7 +8460,8 @@ function renderCreatorProfileModal() {
         </div>
 
         <div style="text-align:center;margin-bottom:10px;">
-          ${renderCreatorAvatar(ownerProfile, 108)}
+          ${renderCreatorAvatar(pendingProfilePreview ? Object.assign({}, ownerProfile, { [pendingProfilePreview.kind]: pendingProfilePreview.id }) : ownerProfile, 108)}
+          ${pendingProfilePreview ? `<div style="margin-top:3px;"><span style="display:inline-block;padding:1px 8px;border-radius:999px;background:#FFF0DC;border:1.5px solid #DB6D18;font-size:10px;font-weight:800;color:#B54D0A;">미리보기 착용 중</span></div>` : ""}
           <div style="margin-top:6px;display:flex;justify-content:center;align-items:center;gap:6px;">
             <strong style="font-size:15px;">${esc(ownerProfile.name)}</strong>
             <span style="font-size:11px;color:var(--muted);">${ownerProfile.code}</span>
@@ -8491,16 +8485,35 @@ function renderCreatorProfileModal() {
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px;">
-          <button class="px-btn small ${profileTab === "base" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='base';renderCreatorProfileModal();">기본</button>
-          <button class="px-btn small ${profileTab === "skin" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='skin';renderCreatorProfileModal();">피부색</button>
-          <button class="px-btn small ${profileTab === "hair" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='hair';renderCreatorProfileModal();">머리</button>
-          <button class="px-btn small ${profileTab === "beard" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='beard';renderCreatorProfileModal();">수염</button>
-          <button class="px-btn small ${profileTab === "acc" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='acc';renderCreatorProfileModal();">장식</button>
+          <button class="px-btn small ${profileTab === "base" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="pendingProfilePreview=null;profileTab='base';renderCreatorProfileModal();">기본</button>
+          <button class="px-btn small ${profileTab === "skin" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="pendingProfilePreview=null;profileTab='skin';renderCreatorProfileModal();">피부색</button>
+          <button class="px-btn small ${profileTab === "hair" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="pendingProfilePreview=null;profileTab='hair';renderCreatorProfileModal();">머리</button>
+          <button class="px-btn small ${profileTab === "beard" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="pendingProfilePreview=null;profileTab='beard';renderCreatorProfileModal();">수염</button>
+          <button class="px-btn small ${profileTab === "acc" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="pendingProfilePreview=null;profileTab='acc';renderCreatorProfileModal();">장식</button>
         </div>
 
         <div style="flex:1;min-height:0;overflow-y:auto;">
           ${tabBody}
         </div>
+        ${pendingProfilePreview ? (() => {
+          const pv = pendingProfilePreview;
+          const pvLabel = _getCreatorItemLabel(pv.kind, pv.id);
+          const pvEnough = magicDust >= pv.price;
+          const pvAfter = magicDust - pv.price;
+          return `
+          <div style="flex:0 0 auto;margin-top:8px;padding:8px 10px;background:#FFF4E3;border:2px solid #DB6D18;border-radius:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
+              <strong style="font-size:12px;color:#2B1D12;">${esc(pvLabel)}</strong>
+              <span style="font-size:11px;font-weight:800;color:${pvEnough ? "#B54D0A" : "#C0392B"};">
+                ${pvEnough ? `가루 ${pv.price}g (${magicDust}→${pvAfter}g)` : `부족해요 (${magicDust}/${pv.price}g)`}
+              </span>
+            </div>
+            <div style="display:flex;gap:7px;">
+              <button class="px-btn small" style="flex:1;padding:8px 4px;" onclick="cancelProfilePreview()">취소</button>
+              <button class="px-btn ${pvEnough ? "magic" : ""}" style="flex:1.4;padding:8px 4px;" ${pvEnough ? "" : "disabled"} onclick="confirmBuyCreatorOption('${pv.kind}','${pv.id}',${pv.price})">구매 (${pv.price}g)</button>
+            </div>
+          </div>`;
+        })() : ""}
       </div>
     </div>
   `;
@@ -9717,6 +9730,14 @@ function getDecoIcon(id, cat) {
 /* UPDATE_LOG_JS_INSTALLED */
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 14:58",
+    title: "프로필 유료 장식 실시간 미리보기 & 하단 구매/취소 바",
+    items: [
+      "유료 프로필 아이템 클릭 시 별도 팝업 창 대신 상단 아바타에 즉시 착용 미리보기 표시",
+      "프로필 창 하단에 아이템명·가격·잔액 변화와 함께 구매 / 취소 버튼 바 추가"
+    ]
+  },
   {
     dt: "2026-12-30 14:54",
     title: "방 안내 바(좌우 스크롤 · 길게 눌러 편집) 글씨 밝기 버그 수정",
