@@ -11046,7 +11046,7 @@ function startDomainLoop() {
           const _aiCls = (el && el.getAttribute("data-anim")) || "anim-hop";
           if (!r._swimDir) r._swimDir = Math.random() < 0.5 ? 1 : -1;
           const _aiClock = Date.now();
-          if (!r.waitUntil || r.waitUntil > _aiClock + 15000) r.waitUntil = _aiClock + 1400 + Math.random() * 1800;
+          if (!r._aiStaggered) { r._aiStaggered = true; r.targetX = null; r.targetY = null; r.waitUntil = _aiClock + 800 + Math.random() * 15500; }
           if (r.targetX == null || r.targetY == null) {
             if (_aiClock >= r.waitUntil) {
               pickSpeciesAiTarget(r, _aiCls, domainState.released);
@@ -11806,48 +11806,40 @@ function syncDomainScreenOverlay(force) {
 const DOMAIN_SAFE_CLEAR_RADIUS = 1420; // Always strictly inside tree-free meadow (forest starts at r=1520)
 
 function pickSpeciesAiTarget(r, animClass, allReleased) {
-  let tx = r.x, ty = r.y, waitMs = 4200, speed = 46;
+  let tx = r.x, ty = r.y, waitMs = 10000, speed = 42;
   const ang = Math.random() * Math.PI * 2;
   if (animClass === "anim-bird") {
-    const dist = 110 + Math.random() * 130;
+    const dist = 48 + Math.random() * 38;
     tx = r.x + Math.cos(ang) * dist;
     ty = r.y + Math.sin(ang) * dist;
-    speed = 74;
-    waitMs = 3800 + Math.random() * 2700;
+    speed = 62;
+    waitMs = 8000 + Math.random() * 9000;
   } else if (animClass === "anim-walk") {
-    const others = (allReleased || []).filter(o => o.id !== r.id);
-    if (others.length > 0 && Math.random() < 0.25) {
-      const f = others[Math.floor(Math.random() * others.length)];
-      const a = Math.random() * Math.PI * 2;
-      tx = r.x + Math.max(-160, Math.min(160, (f.x + Math.cos(a) * 75) - r.x));
-      ty = r.y + Math.max(-160, Math.min(160, (f.y + Math.sin(a) * 75) - r.y));
-    } else {
-      const dist = 90 + Math.random() * 110;
-      tx = r.x + Math.cos(ang) * dist;
-      ty = r.y + Math.sin(ang) * dist;
-    }
-    speed = 60;
-    waitMs = 3600 + Math.random() * 2600;
+    const dist = 36 + Math.random() * 34;
+    tx = r.x + Math.cos(ang) * dist;
+    ty = r.y + Math.sin(ang) * dist;
+    speed = 48;
+    waitMs = 7500 + Math.random() * 9500;
   } else if (animClass === "anim-swim") {
     const curAng = Math.atan2(r.y - DOMAIN_CENTER, r.x - DOMAIN_CENTER);
-    const nextAng = curAng + (0.18 + Math.random() * 0.28) * (r._swimDir || 1);
-    const rad = Math.max(90, Math.min(540, Math.hypot(r.x - DOMAIN_CENTER, r.y - DOMAIN_CENTER) + (Math.random() - 0.5) * 90));
+    const nextAng = curAng + (0.08 + Math.random() * 0.14) * (r._swimDir || 1);
+    const rad = Math.max(90, Math.min(480, Math.hypot(r.x - DOMAIN_CENTER, r.y - DOMAIN_CENTER) + (Math.random() - 0.5) * 40));
     tx = DOMAIN_CENTER + Math.cos(nextAng) * rad;
     ty = DOMAIN_CENTER + Math.sin(nextAng) * rad;
-    speed = 38;
-    waitMs = 2600 + Math.random() * 2200;
+    speed = 32;
+    waitMs = 6500 + Math.random() * 8500;
   } else if (animClass === "anim-crawl") {
-    const dist = 45 + Math.random() * 60;
+    const dist = 26 + Math.random() * 24;
     tx = r.x + Math.cos(ang) * dist;
     ty = r.y + Math.sin(ang) * dist;
-    speed = 52;
-    waitMs = 5000 + Math.random() * 3200;
+    speed = 42;
+    waitMs = 10500 + Math.random() * 8500;
   } else {
-    const dist = 55 + Math.random() * 75;
+    const dist = 30 + Math.random() * 30;
     tx = r.x + Math.cos(ang) * dist;
     ty = r.y + Math.sin(ang) * dist;
-    speed = 44;
-    waitMs = 3500 + Math.random() * 2500;
+    speed = 38;
+    waitMs = 8000 + Math.random() * 9000;
   }
 
   // Strictly clamp inside tree-free safe meadow radius!
@@ -11987,6 +11979,15 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:40",
+    title: "Realm 자율 AI 초자연 튜닝 (개별 랜덤 타이밍 · 드문 빈도 · 짧은 이동)",
+    items: [
+      "생명들이 동시에 출발하던 문제를 해결하기 위해 초기 대기 시간을 개체별 랜덤 시차(0.8~16.5초)로 분산",
+      "이동 후 쉬는 시간을 7.5~19.0초로 크게 늘려 아주 여유롭고 드물게 움직이도록 조정",
+      "한 번 이동하는 거리를 26~85px로 줄여 살짝살짝 옮겨 다니는 자연스러운 분위기 완성"
+    ]
+  },
   {
     dt: "2026-12-30 16:38",
     title: "Realm 자율 AI 템포 조정 (짧은 이동 · 여유로운 휴식)",
