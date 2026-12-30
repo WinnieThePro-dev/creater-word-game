@@ -6197,6 +6197,19 @@ function openYard() {
 }
 
 function renderYard() {
+  const _hdrTitleEl = document.getElementById("headerTitle");
+  const _hdrSubEl = document.getElementById("headerSub");
+  const _ryMyId = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  const _ryVisiting = !!(domainActiveOwnerId && domainActiveOwnerId !== _ryMyId);
+  if (_hdrTitleEl) {
+    const _ryMe = (typeof _safeOwnerProfile === "function") ? _safeOwnerProfile() : null;
+    _hdrTitleEl.textContent = _ryVisiting
+      ? ((domainActiveOwnerName || "친구") + "의 Realm")
+      : (((_ryMe && _ryMe.name) || "나") + "의 Realm");
+  }
+  if (_hdrSubEl) {
+    _hdrSubEl.textContent = _ryVisiting ? "방문 중 · 캐릭터 탭해서 결투 신청" : "강·목·과 완성 생명 전용";
+  }
   if (!domainActiveOwnerId && !canAccessDomain()) {
     stopDomainLoop();
     stopDomainSyncPolling();
@@ -11612,10 +11625,12 @@ function visitDomainOwner(ownerId, ownerName) {
   domainActiveOwnerId = ownerId === _ensureOwnerId() ? null : ownerId;
   domainActiveOwnerName = ownerName || "";
   domainSelectedId = null;
+  window.domainSelectedRemoteId = null;
   domainJoyVec.active = false;
+  view = "yard";
   closeModal();
   playSfx("tap");
-  renderYard();
+  render();
 }
 
 
@@ -12365,22 +12380,33 @@ function playCreatureMoveSfx(animClass, volScale) {
 
 
 
+
+function openModal(innerHtml) {
+  const root = document.getElementById("modalRoot");
+  if (!root) return;
+  root.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this){if(typeof exitRealmDuel==='function')exitRealmDuel();else closeModal();}">
+    <div class="modal-card" style="width:min(92vw,420px);max-height:84dvh;overflow-y:auto;background:linear-gradient(180deg,#3D2C1E,#2A1D13);border:1.5px solid rgba(255,214,138,0.42);border-radius:20px;box-shadow:0 18px 46px rgba(0,0,0,0.62);color:#FFF9EE;">
+      ${innerHtml}
+    </div>
+  </div>`;
+}
+
 let _cachedDuels = [];
 
 async function _duelApiCreate(rec) {
   try {
-    if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined" && !location.protocol.startsWith("pickle")) {
+    if (typeof SB_URL !== "undefined" && typeof SB_KEY !== "undefined") {
       const isMiniApp = !!(window.initialData !== undefined);
       if (isMiniApp) {
         await fetch("api/duels/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
         return;
       }
-      await fetch(`${SUPABASE_URL}/rest/v1/domain_duels`, {
+      await fetch(`${SB_URL}/rest/v1/domain_duels`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "apikey": SUPABASE_KEY,
-          "Authorization": `Bearer ${SUPABASE_KEY}`,
+          "apikey": SB_KEY,
+          "Authorization": `Bearer ${SB_KEY}`,
           "Prefer": "resolution=merge-duplicates"
         },
         body: JSON.stringify(rec)
@@ -12401,9 +12427,9 @@ async function _duelApiList() {
         const j = await r.json();
         if (j && Array.isArray(j.duels)) { _cachedDuels = j.duels; return j.duels; }
       }
-    } else if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined") {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/domain_duels?or=(challenger_id.eq.${encodeURIComponent(pid)},opponent_id.eq.${encodeURIComponent(pid)})&order=created_at.desc&limit=40`, {
-        headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
+    } else if (typeof SB_URL !== "undefined" && typeof SB_KEY !== "undefined") {
+      const r = await fetch(`${SB_URL}/rest/v1/domain_duels?or=(challenger_id.eq.${encodeURIComponent(pid)},opponent_id.eq.${encodeURIComponent(pid)})&order=created_at.desc&limit=40`, {
+        headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
       });
       if (r.ok) {
         const rows = await r.json();
@@ -12419,10 +12445,10 @@ async function _duelApiRespond(payload) {
     if (typeof window.initialData !== "undefined") {
       const r = await fetch("api/duels/respond", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (r.ok) return await r.json();
-    } else if (typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined") {
+    } else if (typeof SB_URL !== "undefined" && typeof SB_KEY !== "undefined") {
       // Fetch challenger row to compute winner cleanly
-      const g = await fetch(`${SUPABASE_URL}/rest/v1/domain_duels?id=eq.${encodeURIComponent(payload.id)}&limit=1`, {
-        headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
+      const g = await fetch(`${SB_URL}/rest/v1/domain_duels?id=eq.${encodeURIComponent(payload.id)}&limit=1`, {
+        headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
       });
       const rows = g.ok ? await g.json() : [];
       if (!rows.length) return null;
@@ -12434,12 +12460,12 @@ async function _duelApiRespond(payload) {
       else if (cm < om) winner = row.challenger_id;
       else if (ot < ct) winner = row.opponent_id;
       else if (ct < ot) winner = row.challenger_id;
-      const u = await fetch(`${SUPABASE_URL}/rest/v1/domain_duels?id=eq.${encodeURIComponent(payload.id)}`, {
+      const u = await fetch(`${SB_URL}/rest/v1/domain_duels?id=eq.${encodeURIComponent(payload.id)}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "apikey": SUPABASE_KEY,
-          "Authorization": `Bearer ${SUPABASE_KEY}`,
+          "apikey": SB_KEY,
+          "Authorization": `Bearer ${SB_KEY}`,
           "Prefer": "return=representation"
         },
         body: JSON.stringify({
@@ -12799,6 +12825,16 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:27",
+    title: "Realm 결투·제목·Supabase 정밀 점검 및 4대 치명적 버그 완전 해결",
+    items: [
+      "결투창·결투함이 열리지 않던 원인 해결: 미정의 함수 openModal() 추가 (공통 모달 레이아웃 #modalRoot 연동)",
+      "웹사이트 결투 기록이 Supabase에 전송되지 않던 원인 해결: 상수명 불일치(SUPABASE_URL/KEY → 실제 SB_URL/SB_KEY) 수정",
+      "남의 Realm 입장 시 좌측 상단 제목이 갱신되지 않던 원인 해결: visitDomainOwner() 및 renderYard() 양쪽에서 실제 주인 이름('{주인}의 Realm') 강제 갱신",
+      "방문 Realm 전환 시 이전 선택 상태(domainSelectedRemoteId) 초기화 추가"
+    ]
+  },
   {
     dt: "2026-12-30 17:23",
     title: "결투 신청 바·이름표·결투함 미표시 치명적 버그 수정 (escapeHtml → esc)",
