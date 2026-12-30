@@ -10100,21 +10100,29 @@ function saveDomainRequests(list) {
 function hasSentDomainRequest(friendId) {
   return loadDomainRequests().some(r => r && r.toId === friendId);
 }
-function requestFriendDomainEntry(friendId, friendName, backFnName) {
+async function requestFriendDomainEntry(friendId, friendName, backFnName) {
+  const me = _safeOwnerProfile();
   const list = loadDomainRequests();
   if (!list.some(r => r && r.toId === friendId)) {
     list.push({
       toId: friendId,
       toName: friendName,
-      fromId: ownerProfile ? ownerProfile.id : "local",
-      fromName: ownerProfile ? ownerProfile.name : "조물주",
+      fromId: me ? me.id : "local",
+      fromName: me ? me.name : "조물주",
       createdAt: Date.now()
     });
     saveDomainRequests(list);
   }
+  let sentOk = false;
+  try {
+    if (typeof dmSendRequest === "function") {
+      await dmSendRequest(friendId, friendName);
+      sentOk = true;
+    }
+  } catch (e) {}
   playSfx("correct");
   if (typeof showTtsFallbackToastSafe === "function") {
-    showTtsFallbackToastSafe(`${friendName}님의 영지 입장 요청을 보냈어요! (기기 간 실시간 연동은 DB 설정 후 지원)`, 3200);
+    showTtsFallbackToastSafe(sentOk ? `${friendName}님께 영지 입장 요청을 보냈어요!` : `요청 저장됨 (네트워크 상태를 확인해 주세요)`, 2800);
   }
   openFriendProfileById(friendId, backFnName);
 }
@@ -11107,6 +11115,14 @@ async function inviteFriendToDomain(fid) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:37",
+    title: "영지 입장 요청하기 버튼 Supabase 실시간 전송 연결",
+    items: [
+      "requestFriendDomainEntry()에서 빠져 있던 dmSendRequest() 호출을 추가해 실제 domain_requests DB에 전송되도록 수정",
+      "요청 완료 안내 문구를 실시간 전송 완료 문구로 교체"
+    ]
+  },
   {
     dt: "2026-12-30 15:36",
     title: "업데이트 로그 시간 오차 수정",
