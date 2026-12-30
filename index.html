@@ -3360,8 +3360,7 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   position: absolute;
   width: 78px;
   height: 78px;
-  margin-left: -39px;
-  margin-top: -54px;
+  margin: 0 !important;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -11470,6 +11469,14 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:58",
+    title: "확대/축소 시 캐릭터 서 있는 위치가 밀리던 버그 수정",
+    items: [
+      ".domain-creature에 남아 있던 구버전 margin-left: -39px / margin-top: -54px 제거(margin: 0 !important)",
+      "이제 촛불과 동일하게 확대/축소·각도와 무관하게 캐릭터 발끝 위치가 땅 좌표에 100% 고정"
+    ]
+  },
   {
     dt: "2026-12-30 15:56",
     title: "Realms 원근법 실제 크기 스케일 적용 & 60fps 렉 최적화",
