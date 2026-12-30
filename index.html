@@ -10877,6 +10877,7 @@ function attachDomainGestures() {
   let lastPan = null;
   let lastPinchDist = null;
   let lastPinchMid = null;
+  let lastPinchAngle = null;
   let movedDist = 0;
 
   vp.addEventListener("pointerdown", e => {
@@ -10892,6 +10893,7 @@ function attachDomainGestures() {
       const pts = Array.from(pointers.values());
       lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       lastPinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      lastPinchAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
     }
   });
   vp.addEventListener("pointermove", e => {
@@ -10901,11 +10903,17 @@ function attachDomainGestures() {
       const dx = e.clientX - lastPan.x;
       const dy = e.clientY - lastPan.y;
       movedDist += Math.hypot(dx, dy);
-      domainCam.x += dx;
-      domainCam.y += dy;
-      // Record smooth velocity for momentum coasting
-      domainVel.x = domainVel.x * 0.30 + dx * 0.70;
-      domainVel.y = domainVel.y * 0.30 + dy * 0.70;
+      const radInvY = -domainYawDeg * Math.PI / 180;
+      const cosIY = Math.cos(radInvY), sinIY = Math.sin(radInvY);
+      const tiltScale = Math.max(0.45, Math.cos(domainTiltDeg * Math.PI / 180));
+      const adjDy = dy / tiltScale;
+      const gdx = dx * cosIY - adjDy * sinIY;
+      const gdy = dx * sinIY + adjDy * cosIY;
+      domainCam.x += gdx;
+      domainCam.y += gdy;
+      // Record smooth velocity for momentum coasting in ground space
+      domainVel.x = domainVel.x * 0.30 + gdx * 0.70;
+      domainVel.y = domainVel.y * 0.30 + gdy * 0.70;
       lastPan = { x: e.clientX, y: e.clientY, t: performance.now() };
       applyDomainTransform();
     } else if (pointers.size >= 2) {
@@ -10914,7 +10922,18 @@ function attachDomainGestures() {
       const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
       const rect = vp.getBoundingClientRect();
 
-      // Two-finger swipe together => vertical = 3D tilt (pitch), horizontal = 360° orbit rotation (yaw)!
+      // Two-finger physical grab: twist angle follows fingers 1:1, vertical tilts, horizontal rotates same direction!
+      const curAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+      if (lastPinchAngle !== null) {
+        let dAng = curAngle - lastPinchAngle;
+        if (dAng > Math.PI) dAng -= Math.PI * 2;
+        if (dAng < -Math.PI) dAng += Math.PI * 2;
+        if (Math.abs(dAng) > 0.002) {
+          domainYawDeg = (domainYawDeg + dAng * 180 / Math.PI) % 360;
+        }
+      }
+      lastPinchAngle = curAngle;
+
       if (lastPinchMid) {
         const dxMid = mid.x - lastPinchMid.x;
         const dyMid = mid.y - lastPinchMid.y;
@@ -10923,7 +10942,7 @@ function attachDomainGestures() {
           domainTiltDeg = Math.max(0, Math.min(62, domainTiltDeg - dyMid * 0.26));
         }
         if (Math.abs(dxMid) > 1.2 && Math.abs(dxMid) > distChange * 0.45 && Math.abs(dxMid) >= Math.abs(dyMid) * 0.65) {
-          domainYawDeg = (domainYawDeg + dxMid * 0.42) % 360;
+          domainYawDeg = (domainYawDeg - dxMid * 0.36) % 360;
         }
       }
 
@@ -11524,6 +11543,14 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:07",
+    title: "Realms 손가락 1:1 물리 바닥 그립(회전·기울기 방향 보정)",
+    items: [
+      "360° 회전 및 3D 기울기 상태에서 한 손가락 드래그를 화면 기준이 아닌 실제 땅 기준으로 역회전 보정해 손가락 밑에 땅이 1:1로 붙어 따라오도록 수정",
+      "두 손가락 좌우 이동 방향 부호를 직관적으로 맞추고 두 손가락 비틀기(atan2 각도) 회전까지 1:1 연동"
+    ]
+  },
   {
     dt: "2026-12-30 16:05",
     title: "Realms 두 손가락 좌우 360° 회전(Yaw) 추가",
