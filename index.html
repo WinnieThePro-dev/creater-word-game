@@ -4566,7 +4566,7 @@ function renderDetail() {
     bodyPanel = `
       <div style="margin-top:12px;">
         <button class="px-btn primary wide" style="min-height:54px;font-size:16px;" onclick="onGrowButton()">
-          “${esc(c.name)}” 키우기
+          “${esc(c.name)}” 특성 새기기
         </button>
         ${!c.taxonClass ? `
           <button class="px-btn magic wide" style="margin-top:8px;min-height:48px;font-size:14px;${coreCnt >= 3 ? "" : "opacity:0.68;"}" onclick="onAwaken1Button()">
