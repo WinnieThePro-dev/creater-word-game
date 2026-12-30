@@ -12033,11 +12033,31 @@ function syncDomainCreaturesOverlay() {
 
   const remLayer = document.getElementById("domainRemoteLayer");
   if (remLayer && Array.isArray(domainRemoteCreatures)) {
-    remLayer.querySelectorAll("[data-remote-id]").forEach(el => {
-      const wx = parseFloat(el.getAttribute("data-wx"));
-      const wy = parseFloat(el.getAttribute("data-wy"));
-      if (isNaN(wx) || isNaN(wy)) return;
-      const p = projectDomainWorldToScreen(wx, wy);
+    const _nowMs = Date.now();
+    remLayer.querySelectorAll("[data-remote-id]").forEach((el, idx) => {
+      const tx = parseFloat(el.getAttribute("data-wx"));
+      const ty = parseFloat(el.getAttribute("data-wy"));
+      if (isNaN(tx) || isNaN(ty)) return;
+      if (typeof el._curX !== "number") { el._curX = tx; el._curY = ty; el._facingRight = false; }
+      const dx = tx - el._curX, dy = ty - el._curY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 1.2) {
+        el._curX += dx * 0.14;
+        el._curY += dy * 0.14;
+        if (Math.abs(dx) > 0.3) el._facingRight = dx > 0;
+        if (!el.classList.contains("is-moving")) el.classList.add("is-moving");
+        applyCreatureHeadingTransform(el, el._facingRight);
+      } else {
+        el._curX = tx; el._curY = ty;
+        // Occasional natural 뽕뽕 idle hop/bob so remote creatures feel alive!
+        const pulse = ((_nowMs + idx * 1700) % 5200) < 900;
+        if (pulse) {
+          if (!el.classList.contains("is-moving")) el.classList.add("is-moving");
+        } else {
+          if (el.classList.contains("is-moving")) el.classList.remove("is-moving");
+        }
+      }
+      const p = projectDomainWorldToScreen(el._curX, el._curY);
       const u = Math.max(0.22, Math.min(2.2, domainCam.scale * p.persp * 1.18));
       el.style.left = "0px";
       el.style.top = "0px";
@@ -12667,6 +12687,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:09",
+    title: "Realm 상대 캐릭터 뽕뽕 이동 보간 & 생명감 애니메이션 추가",
+    items: [
+      "원격 캐릭터가 서버 좌표를 받아 올 때 부드럽게 미끄러져 따라가며(lerp 14%), 이동 중 종족별 뽕뽕·폴짝·날갯짓 애니메이션(is-moving)이 재생되도록 수정",
+      "가만히 있는 상대 캐릭터도 주기적으로 살짝 움직여 살아있는 느낌 강화",
+      "내 캐릭터 이동 좌표 동기화 반응 속도 개선"
+    ]
+  },
   {
     dt: "2026-12-30 17:07",
     title: "친구 Realm 방문 시 상대 캐릭터 터치·결투 신청 및 본인 캐릭터 이동 버그 완전 수정",
