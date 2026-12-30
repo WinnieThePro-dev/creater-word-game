@@ -5493,250 +5493,835 @@ function renderPixelCreature(c, size = 128, opts = {}) {
 }
 
 // Small pixel props for the wide room
+let _propSvgSeq = 0;
 function roomPropSvg(kind) {
+  const u = "ps" + ((++_propSvgSeq) % 99999);
+
+  // 1. 황동 태양 거울 (Brushed antique brass sunburst mirror with beveled glass)
   if (kind === "sun_mirror") {
-    return `<svg width="78" height="78" viewBox="0 0 40 40" shape-rendering="geometricPrecision">
-      <g stroke="#D9A84C" stroke-width="2" stroke-linecap="round">
-        <line x1="20" y1="2" x2="20" y2="7"/><line x1="20" y1="33" x2="20" y2="38"/>
-        <line x1="2" y1="20" x2="7" y2="20"/><line x1="33" y1="20" x2="38" y2="20"/>
-        <line x1="7" y1="7" x2="11" y2="11"/><line x1="29" y1="29" x2="33" y2="33"/>
-        <line x1="33" y1="7" x2="29" y2="11"/><line x1="11" y1="29" x2="7" y2="33"/>
-      </g>
-      <circle cx="20" cy="20" r="12" fill="#9E6E24" stroke="#5A3910" stroke-width="1.5"/>
-      <circle cx="20" cy="20" r="9.5" fill="#B8D2DC"/>
-      <path d="M13 17 L18 12 M12 22 L22 12" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
-      <circle cx="20" cy="20" r="9.5" fill="none" stroke="#FFE09C" stroke-width="0.9" opacity="0.7"/>
+    let rays = "";
+    for (let i = 0; i < 16; i++) {
+      const a = (i * 22.5) * Math.PI / 180;
+      const major = i % 2 === 0;
+      const r1 = 15.2, r2 = major ? 31.0 : 25.5;
+      const x1 = (32 + Math.cos(a) * r1).toFixed(2);
+      const y1 = (32 + Math.sin(a) * r1).toFixed(2);
+      const x2 = (32 + Math.cos(a) * r2).toFixed(2);
+      const y2 = (32 + Math.sin(a) * r2).toFixed(2);
+      const p1 = (a - (major ? 0.12 : 0.08)), p2 = (a + (major ? 0.12 : 0.08));
+      const bx1 = (32 + Math.cos(p1) * (r1 + 1.2)).toFixed(2);
+      const by1 = (32 + Math.sin(p1) * (r1 + 1.2)).toFixed(2);
+      const bx2 = (32 + Math.cos(p2) * (r1 + 1.2)).toFixed(2);
+      const by2 = (32 + Math.sin(p2) * (r1 + 1.2)).toFixed(2);
+      // Shaded two-facet brass ray
+      rays += `<polygon points="${x1},${y1} ${bx1},${by1} ${x2},${y2}" fill="#FFF0B0"/>`;
+      rays += `<polygon points="${x1},${y1} ${x2},${y2} ${bx2},${by2}" fill="#8A5E14"/>`;
+      if (major) {
+        rays += `<circle cx="${x2}" cy="${y2}" r="1.4" fill="url(#${u}gold)"/>`;
+      }
+    }
+    return `<svg width="80" height="80" viewBox="0 0 64 64" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFF2B8"/><stop offset="28%" stop-color="#D7A13B"/>
+          <stop offset="60%" stop-color="#9A6818"/><stop offset="85%" stop-color="#E8B954"/>
+          <stop offset="100%" stop-color="#5B3A09"/>
+        </linearGradient>
+        <radialGradient id="${u}glass" cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stop-color="#FFFFFF"/><stop offset="25%" stop-color="#DCECF6"/>
+          <stop offset="68%" stop-color="#9AB6CB"/><stop offset="100%" stop-color="#5B7387"/>
+        </radialGradient>
+        <radialGradient id="${u}ao" cx="50%" cy="55%" r="50%">
+          <stop offset="65%" stop-color="#1A0F06" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="#1A0F06" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="34" r="29" fill="url(#${u}ao)"/>
+      ${rays}
+      <circle cx="32" cy="32" r="16.5" fill="url(#${u}gold)" stroke="#4A2E07" stroke-width="0.9"/>
+      <circle cx="32" cy="32" r="14.2" fill="#5D3E0D"/>
+      <circle cx="32" cy="32" r="13.2" fill="url(#${u}glass)"/>
+      <path d="M22,25 A12,12 0 0 1 39,21 L25,38 A12,12 0 0 1 22,25 Z" fill="#FFFFFF" opacity="0.36"/>
+      <path d="M28,43 L43,27 A12.5,12.5 0 0 1 41,39 L33,44 Z" fill="#FFFFFF" opacity="0.18"/>
+      <circle cx="32" cy="32" r="13.2" fill="none" stroke="#E8C97E" stroke-width="0.6" opacity="0.7"/>
+      <circle cx="32" cy="17.2" r="0.8" fill="#FFF6CF"/><circle cx="32" cy="46.8" r="0.8" fill="#6E4910"/>
+      <circle cx="17.2" cy="32" r="0.8" fill="#FFF6CF"/><circle cx="46.8" cy="32" r="0.8" fill="#6E4910"/>
     </svg>`;
   }
+
+  // 2. 고대 별자리 지도 (Aged parchment scroll with turned wooden dowels, compass rose, constellations)
   if (kind === "star_map") {
-    return `<svg width="96" height="68" viewBox="0 0 48 34" shape-rendering="geometricPrecision">
-      <rect x="2" y="2" width="44" height="3" rx="1.5" fill="#6E4323" stroke="#3A2210" stroke-width="1"/>
-      <rect x="4" y="5" width="40" height="24" fill="#1F2436" stroke="#8C6B32" stroke-width="1.5"/>
-      <rect x="6" y="7" width="36" height="20" fill="none" stroke="#C9A255" stroke-width="0.6" opacity="0.65"/>
-      <polyline points="10,20 16,13 24,16 32,10 38,18" fill="none" stroke="#FFD67E" stroke-width="0.8" opacity="0.8"/>
-      <circle cx="10" cy="20" r="1.4" fill="#FFF3C4"/><circle cx="16" cy="13" r="1.7" fill="#FFE08A"/>
-      <circle cx="24" cy="16" r="1.3" fill="#FFF3C4"/><circle cx="32" cy="10" r="1.9" fill="#FFE08A"/>
-      <circle cx="38" cy="18" r="1.4" fill="#FFF3C4"/><circle cx="20" cy="22" r="0.9" fill="#FFD67E"/>
-      <circle cx="34" cy="22" r="0.9" fill="#FFD67E"/><circle cx="13" cy="10" r="0.8" fill="#FFF"/>
-      <rect x="2" y="29" width="44" height="3" rx="1.5" fill="#6E4323" stroke="#3A2210" stroke-width="1"/>
-    </svg>`;
-  }
-  if (kind === "herb_rack") {
-    return `<svg width="92" height="58" viewBox="0 0 46 29" shape-rendering="geometricPrecision">
-      <rect x="2" y="4" width="42" height="5" rx="1.5" fill="#7D4E28" stroke="#3A2210" stroke-width="1"/>
-      <circle cx="9" cy="6.5" r="1.2" fill="#D9A84C"/><circle cx="18" cy="6.5" r="1.2" fill="#D9A84C"/>
-      <circle cx="28" cy="6.5" r="1.2" fill="#D9A84C"/><circle cx="37" cy="6.5" r="1.2" fill="#D9A84C"/>
-      <g stroke="#5A3910" stroke-width="1">
-        <path d="M9 8 L7 20 L11 20 Z" fill="#4E7A48"/><path d="M18 8 L15 23 L21 23 Z" fill="#6B8E4E"/>
-        <path d="M28 8 L25 21 L31 21 Z" fill="#A6824C"/><path d="M37 8 L34 24 L40 24 Z" fill="#3F6B43"/>
+    return `<svg width="90" height="72" viewBox="0 0 90 72" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}wood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#9A6B3E"/><stop offset="40%" stop-color="#6E4623"/><stop offset="100%" stop-color="#3A220E"/>
+        </linearGradient>
+        <linearGradient id="${u}parch" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#F2E2BE"/><stop offset="50%" stop-color="#E4CD9A"/><stop offset="100%" stop-color="#C9A86A"/>
+        </linearGradient>
+        <radialGradient id="${u}sky" cx="45%" cy="45%" r="60%">
+          <stop offset="0%" stop-color="#22375B"/><stop offset="70%" stop-color="#14223B"/><stop offset="100%" stop-color="#0B1324"/>
+        </radialGradient>
+        <linearGradient id="${u}gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFF0AE"/><stop offset="100%" stop-color="#AD7D24"/>
+        </linearGradient>
+      </defs>
+      <rect x="10" y="13" width="72" height="53" rx="3" fill="#1A0F06" opacity="0.28"/>
+      <path d="M29,11 L45,2 L61,11" fill="none" stroke="#8C6D46" stroke-width="1.3"/>
+      <circle cx="45" cy="3" r="2.2" fill="url(#${u}gold)" stroke="#4A2E07" stroke-width="0.6"/>
+      <rect x="12" y="12" width="66" height="48" rx="1.5" fill="url(#${u}parch)" stroke="#7B592F" stroke-width="0.9"/>
+      <rect x="16" y="16" width="58" height="40" rx="1" fill="url(#${u}sky)" stroke="#C9A351" stroke-width="1.1"/>
+      <ellipse cx="45" cy="36" rx="23" ry="15" fill="none" stroke="#D9B768" stroke-width="0.65" stroke-dasharray="2 2" opacity="0.75"/>
+      <ellipse cx="45" cy="36" rx="14" ry="14" fill="none" stroke="#D9B768" stroke-width="0.5" opacity="0.45"/>
+      <line x1="20" y1="36" x2="70" y2="36" stroke="#D9B768" stroke-width="0.35" opacity="0.38"/>
+      <line x1="45" y1="18" x2="45" y2="54" stroke="#D9B768" stroke-width="0.35" opacity="0.38"/>
+      <polyline points="24,29 31,24 39,28 45,23 53,27 62,22" fill="none" stroke="#FFE7A6" stroke-width="0.8" opacity="0.85"/>
+      <polyline points="28,45 37,41 43,47 54,43 63,48" fill="none" stroke="#9ED7FF" stroke-width="0.7" opacity="0.75"/>
+      <g fill="#FFF7D1">
+        <circle cx="24" cy="29" r="1.1"/><circle cx="31" cy="24" r="1.4"/><circle cx="39" cy="28" r="0.9"/>
+        <circle cx="45" cy="23" r="1.7"/><circle cx="53" cy="27" r="1.1"/><circle cx="62" cy="22" r="1.3"/>
+        <circle cx="28" cy="45" r="0.9"/><circle cx="37" cy="41" r="1.2"/><circle cx="43" cy="47" r="1.0"/>
+        <circle cx="54" cy="43" r="1.3"/><circle cx="63" cy="48" r="0.9"/>
+        <circle cx="67" cy="31" r="0.7"/><circle cx="21" cy="40" r="0.7"/><circle cx="49" cy="33" r="0.8"/>
       </g>
-      <circle cx="18" cy="20" r="1.3" fill="#E8C868"/><circle cx="28" cy="19" r="1.3" fill="#F0DFB0"/>
-      <rect x="7" y="10" width="4" height="1.8" fill="#C9A255"/><rect x="16" y="10" width="4" height="1.8" fill="#C9A255"/>
-      <rect x="26" y="10" width="4" height="1.8" fill="#C9A255"/><rect x="35" y="10" width="4" height="1.8" fill="#C9A255"/>
+      <circle cx="45" cy="36" r="3" fill="none" stroke="#FFE296" stroke-width="0.8"/>
+      <polygon points="45,30 46.2,35 51,36 46.2,37 45,42 43.8,37 39,36 43.8,35" fill="#F2CB6B" opacity="0.9"/>
+      <rect x="7" y="9" width="76" height="5.2" rx="2.5" fill="url(#${u}wood)"/>
+      <rect x="7" y="57.5" width="76" height="5.2" rx="2.5" fill="url(#${u}wood)"/>
+      <rect x="5" y="8.2" width="4" height="6.8" rx="1.4" fill="url(#${u}gold)"/>
+      <rect x="81" y="8.2" width="4" height="6.8" rx="1.4" fill="url(#${u}gold)"/>
+      <rect x="5" y="56.7" width="4" height="6.8" rx="1.4" fill="url(#${u}gold)"/>
+      <rect x="81" y="56.7" width="4" height="6.8" rx="1.4" fill="url(#${u}gold)"/>
+      <path d="M12,15 L78,15" stroke="#FFF6DF" stroke-width="0.6" opacity="0.5"/>
     </svg>`;
   }
+
+  // 3. 말린 약초 걸이 (Rustic oak rack with twine-tied dried lavender, sage, rosemary, chamomile)
+  if (kind === "herb_rack") {
+    return `<svg width="82" height="62" viewBox="0 0 82 62" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}bar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#B07D4A"/><stop offset="45%" stop-color="#764C25"/><stop offset="100%" stop-color="#3F2510"/>
+        </linearGradient>
+      </defs>
+      <rect x="5" y="13" width="74" height="7" rx="2" fill="#1A0F06" opacity="0.24"/>
+      <rect x="4" y="10" width="74" height="7" rx="2" fill="url(#${u}bar)" stroke="#3B210C" stroke-width="0.8"/>
+      <path d="M8,12.5 Q24,11 40,13 Q58,14.5 74,12" stroke="#C99B69" stroke-width="0.6" fill="none" opacity="0.55"/>
+      <circle cx="10" cy="13.5" r="1.4" fill="#3B291A"/><circle cx="72" cy="13.5" r="1.4" fill="#3B291A"/>
+      <g stroke="#B89460" stroke-width="1.1">
+        <line x1="18" y1="16" x2="18" y2="23"/><line x1="34" y1="16" x2="34" y2="22"/>
+        <line x1="50" y1="16" x2="50" y2="23"/><line x1="65" y1="16" x2="65" y2="22"/>
+      </g>
+      <!-- Lavender bundle -->
+      <g>
+        <path d="M18,22 L12,44 M18,22 L16,47 M18,22 L20,46 M18,22 L24,42" stroke="#6E7A48" stroke-width="1.3" stroke-linecap="round"/>
+        <ellipse cx="12" cy="45" rx="2.2" ry="4.5" fill="#7D62A6"/><ellipse cx="16" cy="48" rx="2.4" ry="5" fill="#9A7DC7"/>
+        <ellipse cx="20" cy="47" rx="2.2" ry="4.6" fill="#705696"/><ellipse cx="24" cy="43" rx="2" ry="4" fill="#A98ED4"/>
+        <rect x="15.5" y="21.5" width="5" height="2.4" rx="1" fill="#D5B278"/>
+      </g>
+      <!-- Dried Sage bundle -->
+      <g>
+        <path d="M34,21 L29,40 M34,21 L34,45 M34,21 L39,39" stroke="#6A7250" stroke-width="1.2"/>
+        <ellipse cx="29" cy="34" rx="3" ry="6.2" transform="rotate(-12 29 34)" fill="#7E916A"/>
+        <ellipse cx="34" cy="37" rx="3.4" ry="7.2" fill="#97AA81"/>
+        <ellipse cx="39" cy="34" rx="3" ry="6" transform="rotate(14 39 34)" fill="#6C7F58"/>
+        <ellipse cx="33" cy="45" rx="2.8" ry="5" fill="#A6B792"/>
+        <rect x="31.5" y="20.5" width="5" height="2.4" rx="1" fill="#D5B278"/>
+      </g>
+      <!-- Rosemary bundle -->
+      <g>
+        <path d="M50,22 L45,45 M50,22 L50,49 M50,22 L55,44" stroke="#53683F" stroke-width="1.2"/>
+        <path d="M46,32 L42,35 M46,37 L42,40 M50,33 L47,36 M50,33 L53,36 M50,39 L47,42 M50,39 L53,42 M54,32 L58,35 M54,38 L58,41" stroke="#3F5831" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M49,44 L46,48 M51,44 L54,48" stroke="#6B8352" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="47.5" y="21.5" width="5" height="2.4" rx="1" fill="#D5B278"/>
+      </g>
+      <!-- Dried Chamomile bundle -->
+      <g>
+        <path d="M65,21 L60,41 M65,21 L65,44 M65,21 L70,40" stroke="#7E7245" stroke-width="1.2"/>
+        <circle cx="60" cy="42" r="3.4" fill="#F2EAD3"/><circle cx="60" cy="42" r="1.5" fill="#D99B29"/>
+        <circle cx="65" cy="45" r="3.8" fill="#FAF2DC"/><circle cx="65" cy="45" r="1.7" fill="#E3A82F"/>
+        <circle cx="70" cy="41" r="3.3" fill="#EAE0C5"/><circle cx="70" cy="41" r="1.5" fill="#CC8F24"/>
+        <rect x="62.5" y="20.5" width="5" height="2.4" rx="1" fill="#D5B278"/>
+      </g>
+    </svg>`;
+  }
+
+  // 4. 양초 벽등 (Forged wrought-iron sconce with melting beeswax taper & warm multi-layer glow)
   if (kind === "wall_sconce") {
-    return `<svg width="68" height="72" viewBox="0 0 34 36" shape-rendering="geometricPrecision">
-      <circle cx="17" cy="14" r="12" fill="#FFB84D" opacity="0.24"/>
-      <rect x="14" y="14" width="6" height="18" rx="2" fill="#3E3630" stroke="#1E1815" stroke-width="1"/>
-      <path d="M7 22 Q17 28 27 22" fill="none" stroke="#8C6B32" stroke-width="2.4" stroke-linecap="round"/>
-      <rect x="6" y="15" width="4.5" height="8" rx="0.8" fill="#F5E6C8" stroke="#8C6B32" stroke-width="0.6"/>
-      <rect x="23.5" y="15" width="4.5" height="8" rx="0.8" fill="#F5E6C8" stroke="#8C6B32" stroke-width="0.6"/>
-      <ellipse cx="8.2" cy="12" rx="2" ry="3.2" fill="#FFA93A"/><ellipse cx="8.2" cy="12.6" rx="1" ry="1.8" fill="#FFF3B8"/>
-      <ellipse cx="25.8" cy="12" rx="2" ry="3.2" fill="#FFA93A"/><ellipse cx="25.8" cy="12.6" rx="1" ry="1.8" fill="#FFF3B8"/>
+    return `<svg width="62" height="84" viewBox="0 0 62 84" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFF2B2" stop-opacity="0.88"/>
+          <stop offset="30%" stop-color="#FFB240" stop-opacity="0.45"/>
+          <stop offset="70%" stop-color="#FF781A" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="#FF781A" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${u}iron" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#5B5E65"/><stop offset="45%" stop-color="#2D2F36"/><stop offset="100%" stop-color="#14161A"/>
+        </linearGradient>
+        <linearGradient id="${u}wax" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#FFF8E2"/><stop offset="55%" stop-color="#EADAB1"/><stop offset="100%" stop-color="#B9A170"/>
+        </linearGradient>
+      </defs>
+      <circle cx="31" cy="24" r="24" fill="url(#${u}glow)"/>
+      <path d="M23,44 L39,44 L40,72 Q31,79 22,72 Z" fill="url(#${u}iron)" stroke="#111216" stroke-width="0.9"/>
+      <ellipse cx="31" cy="49" rx="5.5" ry="2.5" fill="#4C4F58"/>
+      <path d="M25,68 Q31,73 37,68" fill="none" stroke="#6E727D" stroke-width="0.8" opacity="0.6"/>
+      <circle cx="31" cy="46" r="1.3" fill="#B58E4C"/><circle cx="31" cy="70" r="1.3" fill="#B58E4C"/>
+      <ellipse cx="31" cy="43" rx="13" ry="3.2" fill="url(#${u}iron)" stroke="#111216" stroke-width="0.7"/>
+      <ellipse cx="31" cy="42.4" rx="11.5" ry="2.1" fill="#4E515A"/>
+      <rect x="25.5" y="27" width="11" height="16.2" rx="1.6" fill="url(#${u}wax)" stroke="#9C8456" stroke-width="0.5"/>
+      <path d="M27,28 Q27.5,35 28.6,37 Q29.4,35 29.8,28 Z" fill="#FFF7DF"/>
+      <path d="M33.5,28 Q34,33 35,34 Q35.6,33 35.8,28 Z" fill="#E6D2A3"/>
+      <ellipse cx="31" cy="27.2" rx="5.3" ry="1.5" fill="#FFF3CC"/>
+      <line x1="31" y1="27" x2="31" y2="23.5" stroke="#2B1C10" stroke-width="1"/>
+      <path d="M31,11 C25.5,18.5 26,23.8 31,24.8 C36,23.8 36.5,18.5 31,11 Z" fill="#FF8C1A"/>
+      <path d="M31,14.5 C27.8,19.4 28.1,23.2 31,23.9 C33.9,23.2 34.2,19.4 31,14.5 Z" fill="#FFD95E"/>
+      <ellipse cx="31" cy="21.5" rx="1.6" ry="2.6" fill="#FFFFFF"/>
     </svg>`;
   }
+
+  // 5. 연금술 깃발 (Royal velvet tapestry banner with gold bullion fringe, folds & alchemical seal)
   if (kind === "alchemy_banner") {
-    return `<svg width="62" height="90" viewBox="0 0 31 45" shape-rendering="geometricPrecision">
-      <rect x="2" y="2" width="27" height="3.2" rx="1.5" fill="#9E6E24" stroke="#3A2210" stroke-width="1"/>
-      <polygon points="5,5 26,5 26,34 15.5,43 5,34" fill="#6E2822" stroke="#D9A84C" stroke-width="1.6"/>
-      <polygon points="8,8 23,8 23,32 15.5,39 8,32" fill="none" stroke="#E5BA64" stroke-width="0.7" opacity="0.75"/>
-      <polygon points="15.5,14 20.5,24 10.5,24" fill="none" stroke="#FFE08A" stroke-width="1.2"/>
-      <circle cx="15.5" cy="20.5" r="2.6" fill="none" stroke="#FFE08A" stroke-width="1.1"/>
-      <circle cx="15.5" cy="20.5" r="0.9" fill="#FFF3C4"/>
+    return `<svg width="64" height="90" viewBox="0 0 64 90" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}cloth" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#3C161D"/><stop offset="22%" stop-color="#6E2430"/>
+          <stop offset="50%" stop-color="#8A2F3D"/><stop offset="78%" stop-color="#5B1D27"/><stop offset="100%" stop-color="#311116"/>
+        </linearGradient>
+        <linearGradient id="${u}gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFF2B0"/><stop offset="50%" stop-color="#D7A13B"/><stop offset="100%" stop-color="#8A5E14"/>
+        </linearGradient>
+      </defs>
+      <path d="M13,15 L53,15 L53,66 L33,83 L13,66 Z" fill="#120906" opacity="0.28"/>
+      <path d="M16,12 L32,3 L48,12" fill="none" stroke="#BFA05F" stroke-width="1.3"/>
+      <circle cx="32" cy="3" r="2.2" fill="url(#${u}gold)"/>
+      <rect x="6" y="10" width="52" height="4.8" rx="2.4" fill="#5A391E" stroke="#2D1B0B" stroke-width="0.7"/>
+      <circle cx="6" cy="12.4" r="3" fill="url(#${u}gold)"/><circle cx="58" cy="12.4" r="3" fill="url(#${u}gold)"/>
+      <path d="M12,14 L52,14 L52,65 L32,82 L12,65 Z" fill="url(#${u}cloth)" stroke="#290D12" stroke-width="0.9"/>
+      <path d="M16,14 L48,14 L48,63 L32,76.5 L16,63 Z" fill="none" stroke="url(#${u}gold)" stroke-width="1.5"/>
+      <path d="M22,14 L22,68 M42,14 L42,68" stroke="#1E070B" stroke-width="2" opacity="0.16"/>
+      <circle cx="32" cy="40" r="12" fill="none" stroke="url(#${u}gold)" stroke-width="1.7"/>
+      <polygon points="32,29 41.5,45.5 22.5,45.5" fill="none" stroke="url(#${u}gold)" stroke-width="1.4"/>
+      <circle cx="32" cy="39.5" r="4.2" fill="none" stroke="url(#${u}gold)" stroke-width="1.1"/>
+      <circle cx="32" cy="39.5" r="1.4" fill="#FFF0AE"/>
+      <g stroke="url(#${u}gold)" stroke-width="1.3" stroke-linecap="round">
+        <line x1="15" y1="67" x2="15" y2="73"/><line x1="20" y1="71" x2="20" y2="77"/>
+        <line x1="25" y1="75" x2="25" y2="81"/><line x1="32" y1="81" x2="32" y2="87"/>
+        <line x1="39" y1="75" x2="39" y2="81"/><line x1="44" y1="71" x2="44" y2="77"/>
+        <line x1="49" y1="67" x2="49" y2="73"/>
+      </g>
     </svg>`;
   }
+
+  // 6. 유리 화병 행잉 (Blown glass macrame terrarium with water reflection & veined trailing ivy)
   if (kind === "hanging_ivy") {
-    return `<svg width="64" height="86" viewBox="0 0 32 43" shape-rendering="geometricPrecision">
-      <line x1="16" y1="0" x2="10" y2="14" stroke="#B5893D" stroke-width="1"/>
-      <line x1="16" y1="0" x2="22" y2="14" stroke="#B5893D" stroke-width="1"/>
-      <circle cx="16" cy="2" r="1.8" fill="#D9A84C"/>
-      <ellipse cx="16" cy="18" rx="8" ry="6.5" fill="#C9D9DC" stroke="#5A7278" stroke-width="1.1" opacity="0.9"/>
-      <ellipse cx="16" cy="21" rx="6" ry="2.6" fill="#5A3A20"/>
-      <path d="M12 18 Q8 26 10 34 M16 19 Q16 30 15 41 M20 18 Q24 25 22 33" fill="none" stroke="#3E6E3B" stroke-width="1.6" stroke-linecap="round"/>
-      <ellipse cx="9" cy="26" rx="2.6" ry="1.6" fill="#5EA352"/><ellipse cx="11" cy="32" rx="2.5" ry="1.6" fill="#4D8A43"/>
-      <ellipse cx="16" cy="28" rx="2.8" ry="1.7" fill="#6BB85C"/><ellipse cx="14.5" cy="36" rx="2.6" ry="1.6" fill="#4D8A43"/>
-      <ellipse cx="22" cy="25" rx="2.6" ry="1.6" fill="#5EA352"/><ellipse cx="21" cy="31" rx="2.4" ry="1.5" fill="#3E6E3B"/>
+    return `<svg width="64" height="84" viewBox="0 0 64 84" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}glass" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+          <stop offset="45%" stop-color="#C8E8E6" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="#5B9598" stop-opacity="0.48"/>
+        </radialGradient>
+        <linearGradient id="${u}water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8FD4CF" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#2E7478" stop-opacity="0.78"/>
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="5" r="2.8" fill="none" stroke="#B68B46" stroke-width="1.5"/>
+      <path d="M32,7 L19,35 M32,7 L45,35 M32,7 L32,37" stroke="#A68252" stroke-width="1.1"/>
+      <ellipse cx="33" cy="40" rx="16" ry="15" fill="#18241C" opacity="0.16"/>
+      <circle cx="32" cy="39" r="15.5" fill="url(#${u}glass)" stroke="#8EC0C0" stroke-width="1"/>
+      <path d="M18.2,44 A14.5,14.5 0 0 0 45.8,44 Q32,48 18.2,44 Z" fill="url(#${u}water)"/>
+      <ellipse cx="32" cy="44" rx="13.7" ry="2.2" fill="#B5EDE8" opacity="0.6"/>
+      <path d="M23,31 A12,12 0 0 1 32,26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.75"/>
+      <path d="M28,45 Q30,36 25,27 M34,45 Q36,34 40,26" stroke="#3F6E3D" stroke-width="1.6" fill="none"/>
+      <path d="M32,26 C24,42 18,52 16,66 C15,72 19,76 20,80" stroke="#3F6E3D" stroke-width="1.4" fill="none"/>
+      <path d="M35,28 C44,44 47,54 45,69 C44,74 41,77 40,80" stroke="#4D7E45" stroke-width="1.3" fill="none"/>
+      <g>
+        <path d="M21,47 C13,44 12,51 19,53 Z" fill="#467E41"/><path d="M20,56 C11,55 11,62 18,62 Z" fill="#5B9850"/>
+        <path d="M17,67 C10,67 10,73 17,73 Z" fill="#3D7039"/><path d="M25,35 C18,32 18,39 24,40 Z" fill="#68A85B"/>
+        <path d="M41,46 C49,43 50,50 43,52 Z" fill="#538B49"/><path d="M44,57 C52,56 52,63 45,63 Z" fill="#3C6E38"/>
+        <path d="M43,69 C50,69 50,75 43,75 Z" fill="#62A056"/><path d="M38,34 C45,30 46,37 39,39 Z" fill="#70B063"/>
+        <path d="M20,76 C15,78 16,83 22,80 Z" fill="#4A8242"/><path d="M40,76 C45,78 44,83 38,80 Z" fill="#4A8242"/>
+      </g>
     </svg>`;
   }
+
+  // 7. 달빛 전구 가랜드 (Warm Edison filament fairy-light garland with crescent moon & brass sockets)
   if (kind === "moon_garland") {
-    return `<svg width="116" height="44" viewBox="0 0 58 22" shape-rendering="geometricPrecision">
-      <path d="M1 3 Q29 19 57 3" fill="none" stroke="#4D351E" stroke-width="1.3"/>
-      <circle cx="10" cy="8" r="3.6" fill="#FFD275" opacity="0.35"/><circle cx="10" cy="8" r="1.8" fill="#FFF1B8"/>
-      <circle cx="20" cy="12" r="4" fill="#FFD275" opacity="0.35"/><circle cx="20" cy="12" r="2" fill="#FFF1B8"/>
-      <circle cx="29" cy="14" r="4.5" fill="#FFD275" opacity="0.38"/><path d="M29 11 A3 3 0 1 0 31.8 14.8 A2.3 2.3 0 1 1 29 11 Z" fill="#FFE699"/>
-      <circle cx="38" cy="12" r="4" fill="#FFD275" opacity="0.35"/><circle cx="38" cy="12" r="2" fill="#FFF1B8"/>
-      <circle cx="48" cy="8" r="3.6" fill="#FFD275" opacity="0.35"/><circle cx="48" cy="8" r="1.8" fill="#FFF1B8"/>
+    const pts = [[12,18],[28,28],[46,32],[64,33],[82,30],[98,20]];
+    const bulbs = pts.map(([x,y], i) => {
+      const id = `${u}b${i}`;
+      return `<radialGradient id="${id}" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FFFCE0" stop-opacity="0.9"/>
+        <stop offset="35%" stop-color="#FFD46E" stop-opacity="0.45"/>
+        <stop offset="100%" stop-color="#FFB136" stop-opacity="0"/>
+      </radialGradient>
+      <circle cx="${x}" cy="${y+7}" r="11" fill="url(#${id})"/>
+      <rect x="${x-2}" y="${y}" width="4" height="3.2" rx="0.8" fill="#8C6726"/>
+      <ellipse cx="${x}" cy="${y+6.5}" rx="3.4" ry="4.5" fill="#FFF7D6" stroke="#E0B14A" stroke-width="0.6"/>
+      <path d="M${x-1},${y+5} L${x},${y+7.5} L${x+1},${y+5}" stroke="#FF9C1A" stroke-width="0.65" fill="none"/>`;
+    }).join("");
+    return `<svg width="110" height="50" viewBox="0 0 110 50" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFF2B8"/><stop offset="100%" stop-color="#C8922E"/>
+        </linearGradient>
+      </defs>
+      <path d="M3,11 Q55,44 107,11" fill="none" stroke="#2D231A" stroke-width="1.8" stroke-linecap="round"/>
+      ${bulbs}
+      <path d="M56,28 A7.5,7.5 0 1 0 60,40 A5.8,5.8 0 1 1 56,28 Z" fill="url(#${u}gold)" stroke="#8A5E14" stroke-width="0.6"/>
+      <polygon points="37,24 38,27 41,28 38,29 37,32 36,29 33,28 36,27" fill="#FFF2B2"/>
+      <polygon points="75,23 76,25.5 78.5,26.5 76,27.5 75,30 74,27.5 71.5,26.5 74,25.5" fill="#FFF2B2"/>
     </svg>`;
   }
+
+  // 8. 부엉이 액자 (Carved ornate gilded frame with painterly night barn-owl portrait)
   if (kind === "owl_frame") {
-    return `<svg width="70" height="80" viewBox="0 0 35 40" shape-rendering="geometricPrecision">
-      <rect x="3" y="3" width="29" height="34" rx="2" fill="#9E6E24" stroke="#4A2C16" stroke-width="1.6"/>
-      <rect x="6.5" y="6.5" width="22" height="27" fill="#2A3244" stroke="#E5BA64" stroke-width="1"/>
-      <circle cx="21" cy="12" r="3.5" fill="#F2E2B0"/>
-      <ellipse cx="17" cy="24" rx="6" ry="7" fill="#8C6239" stroke="#3A2210" stroke-width="0.9"/>
-      <ellipse cx="17" cy="25.5" rx="3.8" ry="4.5" fill="#D9C2A3"/>
-      <circle cx="14.8" cy="21" r="1.8" fill="#FFD261"/><circle cx="14.8" cy="21" r="0.8" fill="#1A120A"/>
-      <circle cx="19.2" cy="21" r="1.8" fill="#FFD261"/><circle cx="19.2" cy="21" r="0.8" fill="#1A120A"/>
-      <polygon points="16,22.5 18,22.5 17,24.5" fill="#E39A2B"/>
-      <line x1="9" y1="31" x2="26" y2="30" stroke="#4A2C16" stroke-width="1.8"/>
+    return `<svg width="68" height="82" viewBox="0 0 68 82" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}frame" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#F6DC90"/><stop offset="30%" stop-color="#B88228"/>
+          <stop offset="65%" stop-color="#6B4712"/><stop offset="100%" stop-color="#E4B85A"/>
+        </linearGradient>
+        <radialGradient id="${u}night" cx="50%" cy="32%" r="72%">
+          <stop offset="0%" stop-color="#354C75"/><stop offset="100%" stop-color="#131D30"/>
+        </radialGradient>
+      </defs>
+      <rect x="8" y="10" width="55" height="66" rx="2" fill="#180F07" opacity="0.32"/>
+      <rect x="6" y="7" width="56" height="66" rx="2" fill="url(#${u}frame)" stroke="#472E0A" stroke-width="1"/>
+      <rect x="11" y="12" width="46" height="56" rx="1" fill="#4E3411"/>
+      <rect x="13" y="14" width="42" height="52" fill="url(#${u}night)"/>
+      <circle cx="44" cy="24" r="6" fill="#FAF0C8" opacity="0.9"/>
+      <circle cx="22" cy="22" r="0.9" fill="#FFFFFF"/><circle cx="33" cy="19" r="0.7" fill="#FFFFFF"/>
+      <path d="M13,56 Q34,53 55,58" stroke="#3B2514" stroke-width="4" fill="none"/>
+      <!-- Owl body -->
+      <ellipse cx="34" cy="46" rx="11.5" ry="14" fill="#6E5238"/>
+      <ellipse cx="34" cy="49" rx="8" ry="10.2" fill="#D9C3A0"/>
+      <path d="M29,44 L31,46 L29,48 M34,43 L36,45 L34,47 M39,45 L41,47 L39,49 M31,51 L33,53 M36,51 L38,53" stroke="#7D5E40" stroke-width="0.9" fill="none"/>
+      <ellipse cx="34" cy="33" rx="9.5" ry="7.8" fill="#826345"/>
+      <polygon points="26,28 24,21 31,26" fill="#5B422C"/><polygon points="42,28 44,21 37,26" fill="#5B422C"/>
+      <circle cx="29.8" cy="33" r="4.1" fill="#EFE2C6"/><circle cx="38.2" cy="33" r="4.1" fill="#EFE2C6"/>
+      <circle cx="29.8" cy="33" r="2.7" fill="#E8A925"/><circle cx="38.2" cy="33" r="2.7" fill="#E8A925"/>
+      <circle cx="29.8" cy="33" r="1.4" fill="#121010"/><circle cx="38.2" cy="33" r="1.4" fill="#121010"/>
+      <circle cx="29" cy="32" r="0.8" fill="#FFFFFF"/><circle cx="37.4" cy="32" r="0.8" fill="#FFFFFF"/>
+      <polygon points="34,35 31.8,38 36.2,38" fill="#D99B38"/>
+      <path d="M13,14 L55,14 L13,44 Z" fill="#FFFFFF" opacity="0.08"/>
+      <rect x="6" y="7" width="56" height="66" rx="2" fill="none" stroke="#FFF0B8" stroke-width="0.6" opacity="0.5"/>
     </svg>`;
   }
+
+  // 9. 원형 터키 러그 (Woven Persian medallion carpet with concentric borders & silky fringe)
   if (kind === "round_rug") {
-    return `<svg width="136" height="54" viewBox="0 0 68 27" shape-rendering="geometricPrecision">
-      <ellipse cx="34" cy="14" rx="32" ry="11.5" fill="#7D3026" stroke="#3A1812" stroke-width="1.2"/>
-      <ellipse cx="34" cy="14" rx="26.5" ry="9" fill="none" stroke="#E5BA64" stroke-width="1.4" stroke-dasharray="3 2"/>
-      <ellipse cx="34" cy="14" rx="21" ry="7" fill="#A64632"/>
-      <ellipse cx="34" cy="14" rx="13" ry="4.4" fill="#E8D2AA" stroke="#7D3026" stroke-width="1"/>
-      <ellipse cx="34" cy="14" rx="5.5" ry="2" fill="#D9A441"/>
+    let fringe = "";
+    for (let i = 0; i < 36; i++) {
+      const a = (i * 10) * Math.PI / 180;
+      const x1 = (70 + Math.cos(a) * 62).toFixed(1), y1 = (26 + Math.sin(a) * 19.5).toFixed(1);
+      const x2 = (70 + Math.cos(a) * 67).toFixed(1), y2 = (26 + Math.sin(a) * 21.8).toFixed(1);
+      fringe += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#EAD9B7" stroke-width="1.4" stroke-linecap="round"/>`;
+    }
+    return `<svg width="144" height="54" viewBox="0 0 140 52" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}rug" cx="48%" cy="46%" r="54%">
+          <stop offset="0%" stop-color="#B8443C"/><stop offset="68%" stop-color="#7D2421"/><stop offset="100%" stop-color="#4B1412"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="70" cy="28" rx="64" ry="20.5" fill="#180D06" opacity="0.28"/>
+      ${fringe}
+      <ellipse cx="70" cy="26" rx="62" ry="19.5" fill="url(#${u}rug)" stroke="#3B100F" stroke-width="0.8"/>
+      <ellipse cx="70" cy="26" rx="54" ry="16.8" fill="none" stroke="#E0BC70" stroke-width="2.1"/>
+      <ellipse cx="70" cy="26" rx="48" ry="14.6" fill="#213B4B" stroke="#E0BC70" stroke-width="0.9"/>
+      <ellipse cx="70" cy="26" rx="34" ry="10.4" fill="#9E312A" stroke="#F0D493" stroke-width="1.1"/>
+      <ellipse cx="70" cy="26" rx="20" ry="6.2" fill="#E3C37A" stroke="#4D1917" stroke-width="0.9"/>
+      <polygon points="70,19 86,26 70,33 54,26" fill="#213B4B" stroke="#FFF0BD" stroke-width="0.8"/>
+      <ellipse cx="70" cy="26" rx="7" ry="2.4" fill="#C94B3E"/>
+      <ellipse cx="70" cy="26" rx="61" ry="19" fill="none" stroke="#FFFFFF" stroke-width="0.5" opacity="0.22"/>
     </svg>`;
   }
+
+  // 10. 고서 더미 (Leather-bound antique grimoires with gold-tooled spines & cream page edges)
   if (kind === "book_stack") {
-    return `<svg width="74" height="56" viewBox="0 0 37 28" shape-rendering="geometricPrecision">
-      <ellipse cx="18.5" cy="24.5" rx="15" ry="2.6" fill="rgba(0,0,0,0.34)"/>
-      <rect x="4" y="17" width="29" height="7" rx="1" fill="#6E2822" stroke="#2A120E" stroke-width="1"/>
-      <rect x="6" y="19" width="25" height="3" fill="#EFE4CC"/>
-      <rect x="9" y="17" width="2" height="7" fill="#D9A84C"/><rect x="26" y="17" width="2" height="7" fill="#D9A84C"/>
-      <rect x="7" y="10" width="23" height="7" rx="1" fill="#2E5442" stroke="#182C22" stroke-width="1"/>
-      <rect x="9" y="12" width="19" height="3" fill="#EFE4CC"/>
-      <rect x="12" y="10" width="1.8" height="7" fill="#D9A84C"/>
-      <rect x="10" y="4" width="18" height="6" rx="1" fill="#355270" stroke="#1A2838" stroke-width="1"/>
-      <polygon points="22,10 24,10 24,16 23,14.5 22,16" fill="#D94B43"/>
+    return `<svg width="82" height="58" viewBox="0 0 82 58" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}b1" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#3E1919"/><stop offset="45%" stop-color="#762C2C"/><stop offset="100%" stop-color="#4A1A1A"/>
+        </linearGradient>
+        <linearGradient id="${u}b2" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#193326"/><stop offset="45%" stop-color="#2D5E45"/><stop offset="100%" stop-color="#1B3C2B"/>
+        </linearGradient>
+        <linearGradient id="${u}b3" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1B2A48"/><stop offset="45%" stop-color="#334E80"/><stop offset="100%" stop-color="#1C2C4A"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="42" cy="50" rx="34" ry="5.5" fill="#180E07" opacity="0.34"/>
+      <!-- Bottom book -->
+      <rect x="8" y="34" width="66" height="14" rx="2" fill="url(#${u}b1)" stroke="#240D0D" stroke-width="0.9"/>
+      <rect x="13" y="36.5" width="56" height="9" fill="#EFE4C8"/>
+      <path d="M13,39 H69 M13,42 H69 M13,44.5 H69" stroke="#CBB78E" stroke-width="0.5"/>
+      <rect x="8" y="34" width="12" height="14" rx="2" fill="#5A2020"/>
+      <rect x="10" y="37" width="8" height="1.4" fill="#E6C26E"/><rect x="10" y="43.5" width="8" height="1.4" fill="#E6C26E"/>
+      <!-- Middle book -->
+      <rect x="14" y="21" width="56" height="13" rx="2" fill="url(#${u}b2)" stroke="#0F2018" stroke-width="0.9"/>
+      <rect x="19" y="23.5" width="46" height="8" fill="#F2E7CE"/>
+      <path d="M19,26 H65 M19,28.5 H65 M19,30.5 H65" stroke="#CBB78E" stroke-width="0.5"/>
+      <rect x="52" y="21" width="18" height="13" rx="2" fill="#234835"/>
+      <rect x="55" y="24" width="12" height="1.3" fill="#E8C674"/><rect x="55" y="30" width="12" height="1.3" fill="#E8C674"/>
+      <!-- Top slanted grimoire -->
+      <g transform="rotate(-4 40 16)">
+        <rect x="19" y="9" width="44" height="12" rx="2" fill="url(#${u}b3)" stroke="#0E1729" stroke-width="0.9"/>
+        <rect x="23" y="11" width="36" height="8" fill="#F4EAD4"/>
+        <rect x="19" y="9" width="11" height="12" rx="2" fill="#273C66"/>
+        <circle cx="24.5" cy="15" r="2.2" fill="none" stroke="#F0CC73" stroke-width="0.9"/>
+        <path d="M51,14 L51,26 L53,24 L55,26 L55,14 Z" fill="#C23A32"/>
+      </g>
     </svg>`;
   }
+
+  // 11. 호박 수정 원석 (Faceted glowing citrine/amber quartz crystal cluster on dark basalt)
   if (kind === "crystal_cluster") {
-    return `<svg width="74" height="78" viewBox="0 0 37 39" shape-rendering="geometricPrecision">
-      <ellipse cx="18.5" cy="22" rx="15" ry="13" fill="#FFA93A" opacity="0.22"/>
-      <ellipse cx="18.5" cy="34" rx="13" ry="3.4" fill="rgba(0,0,0,0.38)"/>
-      <ellipse cx="18.5" cy="31" rx="11" ry="4" fill="#4E4239" stroke="#261E19" stroke-width="1"/>
-      <polygon points="18,4 24,15 22,31 14,31 12,15" fill="#F29F38" stroke="#6E3B0E" stroke-width="1"/>
-      <polygon points="18,4 20,15 18,30 14,30 12,15" fill="#FFD175" opacity="0.72"/>
-      <polygon points="9,16 14,22 14,31 8,30 6,22" fill="#E3822B" stroke="#5A2E0B" stroke-width="0.9"/>
-      <polygon points="27,13 31,21 29,31 23,31 23,20" fill="#D96B27" stroke="#5A2E0B" stroke-width="0.9"/>
-      <circle cx="16.5" cy="11" r="1.4" fill="#FFF8D6"/>
+    return `<svg width="74" height="72" viewBox="0 0 74 72" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}aura" cx="50%" cy="48%" r="50%">
+          <stop offset="0%" stop-color="#FFE080" stop-opacity="0.72"/>
+          <stop offset="45%" stop-color="#FF9E2C" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#FF9E2C" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${u}c1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFF7CE"/><stop offset="45%" stop-color="#FFB938"/><stop offset="100%" stop-color="#9A4909"/>
+        </linearGradient>
+        <linearGradient id="${u}c2" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFE89C"/><stop offset="55%" stop-color="#E68A1E"/><stop offset="100%" stop-color="#7A3106"/>
+        </linearGradient>
+      </defs>
+      <circle cx="37" cy="36" r="34" fill="url(#${u}aura)"/>
+      <ellipse cx="37" cy="61" rx="25" ry="6.5" fill="#180F07" opacity="0.34"/>
+      <polygon points="15,59 23,51 52,51 59,59 51,64 23,64" fill="#3B312B" stroke="#1E1713" stroke-width="0.9"/>
+      <polygon points="23,51 37,48 52,51 45,56 28,56" fill="#574A41"/>
+      <!-- Main crystal -->
+      <polygon points="36,8 46,24 44,54 29,54 27,25" fill="url(#${u}c1)" stroke="#753608" stroke-width="0.8"/>
+      <polygon points="36,8 37,25 44,54 46,24" fill="#A8520E" opacity="0.38"/>
+      <polygon points="36,8 30,26 37,25" fill="#FFFFFF" opacity="0.58"/>
+      <!-- Left crystal -->
+      <polygon points="18,22 28,31 32,56 22,56 17,36" fill="url(#${u}c2)" stroke="#6B2F06" stroke-width="0.7"/>
+      <polygon points="18,22 22,36 27,31" fill="#FFF7DA" opacity="0.5"/>
+      <!-- Right crystal -->
+      <polygon points="56,26 58,42 50,56 42,56 44,34" fill="url(#${u}c1)" stroke="#753608" stroke-width="0.7"/>
+      <polygon points="56,26 48,36 56,42" fill="#FFF5CF" opacity="0.48"/>
+      <!-- Small front shard -->
+      <polygon points="34,37 41,44 40,58 31,58 30,45" fill="#FFD160" stroke="#7A3508" stroke-width="0.6"/>
+      <polygon points="34,37 32,46 37,44" fill="#FFFFFF" opacity="0.65"/>
+      <polygon points="22,19 23,22 26,23 23,24 22,27 21,24 18,23 21,22" fill="#FFF9DE"/>
+      <polygon points="54,18 55,20.5 57.5,21.5 55,22.5 54,25 53,22.5 50.5,21.5 53,20.5" fill="#FFF9DE"/>
     </svg>`;
   }
+
+  // 12. 연금술 솥 (Heavy forged cast-iron cauldron with bubbling emerald brew & glowing embers)
   if (kind === "cauldron") {
-    return `<svg width="80" height="82" viewBox="0 0 40 41" shape-rendering="geometricPrecision">
-      <ellipse cx="20" cy="36.5" rx="15" ry="3.2" fill="rgba(0,0,0,0.4)"/>
-      <ellipse cx="20" cy="34" rx="10" ry="2.6" fill="#D9531E"/><ellipse cx="20" cy="33.5" rx="6" ry="1.8" fill="#FFC145"/>
-      <path d="M8 20 Q7 33 20 34 Q33 33 32 20 Z" fill="#2E3036" stroke="#141518" stroke-width="1.4"/>
-      <ellipse cx="20" cy="19.5" rx="12.5" ry="3.6" fill="#3F424A" stroke="#141518" stroke-width="1.2"/>
-      <ellipse cx="20" cy="19.5" rx="9.5" ry="2.3" fill="#46B87A"/>
-      <circle cx="17" cy="18.8" r="1.4" fill="#9AF0BE"/><circle cx="22.5" cy="14" r="1.8" fill="#82E8AE" opacity="0.8"/>
-      <circle cx="18" cy="10" r="1.2" fill="#C4FFE0" opacity="0.7"/><circle cx="24" cy="7.5" r="0.9" fill="#FFF" opacity="0.7"/>
-      <rect x="6" y="21" width="3" height="2" rx="1" fill="#5A5D66"/><rect x="31" y="21" width="3" height="2" rx="1" fill="#5A5D66"/>
+    return `<svg width="88" height="84" viewBox="0 0 88 84" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}steam" cx="50%" cy="60%" r="50%">
+          <stop offset="0%" stop-color="#6DFFCC" stop-opacity="0.6"/>
+          <stop offset="55%" stop-color="#28C994" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#28C994" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${u}iron" cx="35%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#5B616C"/><stop offset="45%" stop-color="#2B2E35"/><stop offset="100%" stop-color="#111216"/>
+        </radialGradient>
+        <radialGradient id="${u}brew" cx="46%" cy="45%" r="54%">
+          <stop offset="0%" stop-color="#B0FFE0"/><stop offset="48%" stop-color="#35D69E"/><stop offset="100%" stop-color="#116E52"/>
+        </radialGradient>
+        <radialGradient id="${u}fire" cx="50%" cy="65%" r="50%">
+          <stop offset="0%" stop-color="#FFF0A8"/><stop offset="45%" stop-color="#FF881A"/><stop offset="100%" stop-color="#C93812" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="44" cy="24" rx="28" ry="18" fill="url(#${u}steam)"/>
+      <ellipse cx="44" cy="73" rx="34" ry="7.5" fill="#160B06" opacity="0.4"/>
+      <!-- Fire under cauldron -->
+      <ellipse cx="44" cy="70" rx="21" ry="8" fill="url(#${u}fire)"/>
+      <path d="M29,72 L59,68 M31,68 L57,73" stroke="#4D2912" stroke-width="4" stroke-linecap="round"/>
+      <path d="M35,70 C36,61 40,62 41,68 C43,58 47,60 48,68 C50,62 54,64 53,70 Z" fill="#FF981A"/>
+      <path d="M39,70 C40,64 43,64 44,69 C46,63 49,64 49,70 Z" fill="#FFE066"/>
+      <!-- Legs -->
+      <path d="M24,61 L19,73 L24,73 L28,63 Z" fill="#1B1D22"/>
+      <path d="M64,61 L69,73 L64,73 L60,63 Z" fill="#1B1D22"/>
+      <!-- Side handles -->
+      <circle cx="17" cy="43" r="6" fill="none" stroke="#3F444E" stroke-width="3"/>
+      <circle cx="71" cy="43" r="6" fill="none" stroke="#22252B" stroke-width="3"/>
+      <!-- Cauldron body -->
+      <ellipse cx="44" cy="49" rx="28" ry="22" fill="url(#${u}iron)" stroke="#0F1014" stroke-width="1"/>
+      <path d="M25,40 A24,18 0 0 0 26,58" fill="none" stroke="#8F96A4" stroke-width="2" stroke-linecap="round" opacity="0.28"/>
+      <ellipse cx="44" cy="30" rx="23.5" ry="6.8" fill="#1B1D22" stroke="#4C525E" stroke-width="2"/>
+      <ellipse cx="44" cy="30" rx="20.5" ry="5.1" fill="url(#${u}brew)"/>
+      <!-- Bubbles -->
+      <circle cx="34" cy="28" r="3.4" fill="#B5FFE2" stroke="#1E9E75" stroke-width="0.6"/>
+      <circle cx="49" cy="26" r="4.2" fill="#88FFCF" stroke="#1E9E75" stroke-width="0.6"/>
+      <circle cx="42" cy="19" r="3.2" fill="#C4FFEA" opacity="0.88"/>
+      <circle cx="54" cy="16" r="2.2" fill="#A0FFDD" opacity="0.78"/>
+      <circle cx="36" cy="14" r="1.8" fill="#A0FFDD" opacity="0.68"/>
+      <circle cx="33" cy="27" r="1" fill="#FFFFFF"/><circle cx="48" cy="24.5" r="1.2" fill="#FFFFFF"/>
     </svg>`;
   }
+
+  // 13. 아르데코 스탠드 (Fluted brass Art Deco floor lamp with glowing pleated amber shade)
   if (kind === "floor_lamp") {
-    return `<svg width="58" height="114" viewBox="0 0 29 57" shape-rendering="geometricPrecision">
-      <ellipse cx="14.5" cy="14" rx="13" ry="11" fill="#FFD27A" opacity="0.28"/>
-      <ellipse cx="14.5" cy="53" rx="8" ry="2.5" fill="rgba(0,0,0,0.38)"/>
-      <ellipse cx="14.5" cy="51.5" rx="7" ry="2.2" fill="#8C6226" stroke="#3A2210" stroke-width="1"/>
-      <rect x="13.2" y="18" width="2.6" height="33" fill="#C9963B" stroke="#4D320E" stroke-width="0.6"/>
-      <polygon points="8,7 21,7 24,18 5,18" fill="#F2E2BE" stroke="#9E6E24" stroke-width="1.2"/>
-      <line x1="11.5" y1="7" x2="10" y2="18" stroke="#D9C296" stroke-width="0.7"/>
-      <line x1="17.5" y1="7" x2="19" y2="18" stroke="#D9C296" stroke-width="0.7"/>
-      <ellipse cx="14.5" cy="18" rx="9" ry="1.8" fill="#FFE6A8" opacity="0.8"/>
+    return `<svg width="62" height="106" viewBox="0 0 62 106" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFF0AC" stop-opacity="0.78"/>
+          <stop offset="45%" stop-color="#FFB242" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#FFB242" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${u}brass" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#5E3E0E"/><stop offset="35%" stop-color="#E8BC58"/><stop offset="70%" stop-color="#9A6818"/><stop offset="100%" stop-color="#4A2E07"/>
+        </linearGradient>
+        <linearGradient id="${u}shade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#D9A84C"/><stop offset="30%" stop-color="#FFF5CC"/><stop offset="65%" stop-color="#FFE08C"/><stop offset="100%" stop-color="#B87E2A"/>
+        </linearGradient>
+      </defs>
+      <circle cx="31" cy="25" r="28" fill="url(#${u}glow)"/>
+      <ellipse cx="31" cy="99" rx="18" ry="4.8" fill="#180F07" opacity="0.36"/>
+      <ellipse cx="31" cy="97" rx="16" ry="4.2" fill="url(#${u}brass)" stroke="#3D2607" stroke-width="0.8"/>
+      <ellipse cx="31" cy="94" rx="10" ry="2.8" fill="url(#${u}brass)"/>
+      <rect x="29" y="28" width="4" height="67" fill="url(#${u}brass)"/>
+      <rect x="27.5" y="55" width="7" height="3.2" rx="1.4" fill="url(#${u}brass)"/>
+      <polygon points="15,12 47,12 56,33 6,33" fill="url(#${u}shade)" stroke="#7B5218" stroke-width="0.9"/>
+      <path d="M22,12 L18,33 M31,12 L31,33 M40,12 L44,33" stroke="#C8933A" stroke-width="0.7" opacity="0.45"/>
+      <ellipse cx="31" cy="33" rx="25" ry="3.2" fill="#FFF3C2" stroke="#9A6818" stroke-width="0.8"/>
+      <ellipse cx="31" cy="12" rx="16" ry="2" fill="#F2CB6B" stroke="#7B5218" stroke-width="0.6"/>
+      <circle cx="31" cy="9.5" r="2.2" fill="url(#${u}brass)"/>
+      <line x1="39" y1="33" x2="39" y2="41" stroke="#B88732" stroke-width="0.8"/>
+      <circle cx="39" cy="41.5" r="1.4" fill="#FFE082"/>
     </svg>`;
   }
+
+  // 14. 황동 보물상자 (Domed oak treasure chest with riveted brass straps & antique lockplate)
   if (kind === "chest_box") {
-    return `<svg width="82" height="66" viewBox="0 0 41 33" shape-rendering="geometricPrecision">
-      <ellipse cx="20.5" cy="29.5" rx="17" ry="2.8" fill="rgba(0,0,0,0.4)"/>
-      <rect x="5" y="14" width="31" height="15" rx="1.5" fill="#7D4A22" stroke="#2E1A0C" stroke-width="1.2"/>
-      <path d="M5 14 Q5 5 20.5 5 Q36 5 36 14 Z" fill="#9E5E2D" stroke="#2E1A0C" stroke-width="1.2"/>
-      <rect x="9" y="6" width="3" height="23" fill="#D9A84C" stroke="#5A3910" stroke-width="0.6"/>
-      <rect x="29" y="6" width="3" height="23" fill="#D9A84C" stroke="#5A3910" stroke-width="0.6"/>
-      <rect x="5" y="13" width="31" height="2.6" fill="#C9963B"/>
-      <rect x="18" y="12.5" width="5" height="6" rx="1" fill="#F0C765" stroke="#5A3910" stroke-width="0.8"/>
-      <circle cx="20.5" cy="15.2" r="0.9" fill="#2A1A0C"/>
+    return `<svg width="82" height="64" viewBox="0 0 82 64" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}oak" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8A542A"/><stop offset="50%" stop-color="#5C3418"/><stop offset="100%" stop-color="#351C0B"/>
+        </linearGradient>
+        <linearGradient id="${u}brass" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6B4610"/><stop offset="40%" stop-color="#F0CA6C"/><stop offset="75%" stop-color="#AD7820"/><stop offset="100%" stop-color="#52350B"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="41" cy="56" rx="35" ry="6" fill="#180D06" opacity="0.38"/>
+      <path d="M12,30 Q12,12 41,12 Q70,12 70,30 Z" fill="url(#${u}oak)" stroke="#2A1608" stroke-width="1"/>
+      <rect x="11" y="30" width="60" height="26" rx="2.5" fill="url(#${u}oak)" stroke="#2A1608" stroke-width="1"/>
+      <path d="M13,40 H69 M13,48 H69" stroke="#2D180A" stroke-width="0.8" opacity="0.6"/>
+      <!-- Brass straps -->
+      <path d="M21,15 L21,56 M26,13.5 L26,56" stroke="#4D310A" stroke-width="0.7"/>
+      <rect x="21" y="13.5" width="5.5" height="42.5" fill="url(#${u}brass)"/>
+      <rect x="55.5" y="13.5" width="5.5" height="42.5" fill="url(#${u}brass)"/>
+      <rect x="10" y="28" width="62" height="4.8" rx="1" fill="url(#${u}brass)" stroke="#4A2E08" stroke-width="0.6"/>
+      <!-- Center lockplate -->
+      <rect x="35" y="26" width="12" height="12.5" rx="2" fill="url(#${u}brass)" stroke="#3D2607" stroke-width="0.8"/>
+      <circle cx="41" cy="31.5" r="2" fill="#2A1906"/><rect x="40.1" y="32" width="1.8" height="3.8" fill="#2A1906"/>
+      <!-- Rivets -->
+      <g fill="#FFF0B0">
+        <circle cx="23.8" cy="21" r="0.8"/><circle cx="23.8" cy="38" r="0.8"/><circle cx="23.8" cy="51" r="0.8"/>
+        <circle cx="58.2" cy="21" r="0.8"/><circle cx="58.2" cy="38" r="0.8"/><circle cx="58.2" cy="51" r="0.8"/>
+      </g>
+      <path d="M17,22 Q41,15 65,22" stroke="#D9A874" stroke-width="0.9" fill="none" opacity="0.4"/>
     </svg>`;
   }
+
+  // 15. 선인장 테라코타 (Ribbed desert saguaro with sunlit terracotta clay pot & tiny coral blossom)
   if (kind === "cactus_pot") {
-    return `<svg width="58" height="74" viewBox="0 0 29 37" shape-rendering="geometricPrecision">
-      <ellipse cx="14.5" cy="34" rx="10" ry="2.4" fill="rgba(0,0,0,0.36)"/>
-      <polygon points="7,21 22,21 19.5,33 9.5,33" fill="#B85D3B" stroke="#4D2414" stroke-width="1"/>
-      <rect x="6" y="19" width="17" height="3.2" rx="1" fill="#CF6F4A" stroke="#4D2414" stroke-width="1"/>
-      <rect x="10.5" y="8" width="8" height="12" rx="4" fill="#4E8A4C" stroke="#213D20" stroke-width="1"/>
-      <path d="M10.5 15 L6.5 15 L6.5 11" fill="none" stroke="#4E8A4C" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M18.5 13.5 L22.5 13.5 L22.5 9.5" fill="none" stroke="#4E8A4C" stroke-width="3.4" stroke-linecap="round"/>
-      <circle cx="14.5" cy="7.5" r="2.2" fill="#F2728C"/><circle cx="14.5" cy="7.5" r="0.9" fill="#FFE082"/>
+    return `<svg width="62" height="78" viewBox="0 0 62 78" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}pot" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#D97C56"/><stop offset="48%" stop-color="#B05535"/><stop offset="100%" stop-color="#6B2E1A"/>
+        </linearGradient>
+        <linearGradient id="${u}cac" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6CB876"/><stop offset="50%" stop-color="#3F844A"/><stop offset="100%" stop-color="#224D2A"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="31" cy="70" rx="20" ry="5" fill="#180F07" opacity="0.34"/>
+      <polygon points="15,48 47,48 42,70 20,70" fill="url(#${u}pot)" stroke="#522212" stroke-width="0.9"/>
+      <rect x="13" y="42" width="36" height="7.5" rx="2.2" fill="url(#${u}pot)" stroke="#522212" stroke-width="0.9"/>
+      <ellipse cx="31" cy="43" rx="16.5" ry="3.2" fill="#4B3423"/>
+      <circle cx="24" cy="43" r="1.4" fill="#9A8876"/><circle cx="38" cy="43.5" r="1.2" fill="#B5A18D"/><circle cx="31" cy="44" r="1.1" fill="#7D6C5C"/>
+      <!-- Cactus body & arms -->
+      <path d="M23,24 Q13,24 13,34 Q13,40 23,40" fill="none" stroke="url(#${u}cac)" stroke-width="7.5" stroke-linecap="round"/>
+      <path d="M39,20 Q49,20 49,30 Q49,36 39,36" fill="none" stroke="url(#${u}cac)" stroke-width="6.8" stroke-linecap="round"/>
+      <rect x="22" y="13" width="18" height="33" rx="9" fill="url(#${u}cac)" stroke="#1B3E21" stroke-width="0.9"/>
+      <path d="M27,16 V44 M31,14 V44 M35,16 V44" stroke="#26542E" stroke-width="0.9" opacity="0.55"/>
+      <!-- Tiny spines -->
+      <g stroke="#FAF2DA" stroke-width="0.8" stroke-linecap="round" opacity="0.85">
+        <line x1="23" y1="20" x2="21" y2="19"/><line x1="23" y1="30" x2="21" y2="29"/>
+        <line x1="39" y1="23" x2="41" y2="22"/><line x1="39" y1="32" x2="41" y2="31"/>
+        <line x1="31" y1="22" x2="31" y2="20"/><line x1="31" y1="33" x2="31" y2="31"/>
+      </g>
+      <!-- Coral blossom -->
+      <circle cx="31" cy="11" r="4.6" fill="#F0737C"/>
+      <circle cx="28" cy="10" r="2.2" fill="#FFA4AA"/><circle cx="34" cy="10" r="2.2" fill="#FFA4AA"/>
+      <circle cx="31" cy="11" r="1.8" fill="#FFE073"/>
     </svg>`;
   }
+
+  // 16. 황동 지구의 (Antique brass meridian globe on carved walnut pedestal)
   if (kind === "globe_stand") {
-    return `<svg width="68" height="84" viewBox="0 0 34 42" shape-rendering="geometricPrecision">
-      <ellipse cx="17" cy="39" rx="10" ry="2.4" fill="rgba(0,0,0,0.36)"/>
-      <ellipse cx="17" cy="37.5" rx="8.5" ry="2.2" fill="#6E4323" stroke="#2E1A0C" stroke-width="1"/>
-      <rect x="15.5" y="28" width="3" height="9" fill="#8C592C"/>
-      <path d="M17 6 A11.5 11.5 0 0 1 17 29" fill="none" stroke="#D9A84C" stroke-width="2"/>
-      <circle cx="16.5" cy="17.5" r="9.5" fill="#467C99" stroke="#243C4A" stroke-width="1.1"/>
-      <path d="M11 13 Q14 10 18 13 Q20 16 17 19 Q12 18 11 13 Z" fill="#6B9E62"/>
-      <path d="M19 20 Q23 19 24 23 Q21 25 18 23 Z" fill="#5D8C54"/>
-      <circle cx="13" cy="12.5" r="2" fill="#FFFFFF" opacity="0.25"/>
+    return `<svg width="68" height="84" viewBox="0 0 68 84" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}ocean" cx="35%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#85BFC2"/><stop offset="55%" stop-color="#3F7E8A"/><stop offset="100%" stop-color="#1E4452"/>
+        </radialGradient>
+        <linearGradient id="${u}brass" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#5E3E0E"/><stop offset="40%" stop-color="#F2CA6B"/><stop offset="80%" stop-color="#A6741D"/><stop offset="100%" stop-color="#4A2E07"/>
+        </linearGradient>
+        <linearGradient id="${u}walnut" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#784C28"/><stop offset="50%" stop-color="#4E2E14"/><stop offset="100%" stop-color="#291608"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="34" cy="77" rx="20" ry="5" fill="#180F07" opacity="0.35"/>
+      <ellipse cx="34" cy="75" rx="18" ry="4.5" fill="url(#${u}walnut)" stroke="#241306" stroke-width="0.8"/>
+      <ellipse cx="34" cy="71" rx="11" ry="2.8" fill="url(#${u}walnut)"/>
+      <rect x="31.5" y="55" width="5" height="17" fill="url(#${u}brass)"/>
+      <ellipse cx="34" cy="56" rx="6" ry="2" fill="url(#${u}brass)"/>
+      <circle cx="34" cy="31" r="19" fill="url(#${u}ocean)" stroke="#1D3E4A" stroke-width="0.8"/>
+      <!-- Continents -->
+      <path d="M23,23 Q29,19 35,23 Q34,30 29,34 Q22,31 23,23 Z" fill="#C9A86A" opacity="0.85"/>
+      <path d="M39,26 Q47,25 49,33 Q45,42 38,39 Q36,33 39,26 Z" fill="#B89558" opacity="0.85"/>
+      <path d="M27,39 Q33,40 34,47 Q28,48 26,42 Z" fill="#C9A86A" opacity="0.82"/>
+      <!-- Latitude / Longitude lines -->
+      <ellipse cx="34" cy="31" rx="18.8" ry="6.2" fill="none" stroke="#E5F2F2" stroke-width="0.5" opacity="0.4"/>
+      <ellipse cx="34" cy="31" rx="8.5" ry="18.8" fill="none" stroke="#E5F2F2" stroke-width="0.5" opacity="0.32"/>
+      <path d="M22,19 A16,16 0 0 1 35,14" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.48"/>
+      <!-- Brass tilted meridian ring -->
+      <path d="M34,8 A23,23 0 0 1 34,54" fill="none" stroke="url(#${u}brass)" stroke-width="3.2"/>
+      <circle cx="34" cy="8.2" r="2.2" fill="#FFF0AE"/><circle cx="34" cy="54" r="2.2" fill="url(#${u}brass)"/>
     </svg>`;
   }
+
+  // 17. 나무 선반 & 덩굴 선반 (Carved walnut wall shelf with realistic pottery, candles, herbs & book)
   if (kind === "shelf") {
-    return `<svg width="110" height="58" viewBox="0 0 44 23" shape-rendering="geometricPrecision">
-      ${pxRect(0, 16, 44, 3, "#6E4323")}${pxRect(0, 16, 44, 1, "#A87447")}${pxRect(4, 19, 4, 4, "#4A2C16")}${pxRect(36, 19, 4, 4, "#4A2C16")}
-      ${pxRect(4, 8, 6, 8, "#D96D18")}${pxRect(5, 6, 4, 2, "#D9A441")}
-      ${pxRect(13, 10, 5, 6, "#2E9E5B")}${pxRect(14, 8, 3, 2, "#7CE0C3")}
-      ${pxRect(22, 5, 4, 11, "#9E3A30")}${pxRect(27, 7, 4, 9, "#35688A")}${pxRect(32, 6, 5, 10, "#C28E2C")}
+    return `<svg width="106" height="58" viewBox="0 0 106 58" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}wood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#A87442"/><stop offset="45%" stop-color="#6E4420"/><stop offset="100%" stop-color="#3B220D"/>
+        </linearGradient>
+        <linearGradient id="${u}pot" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#E6A175"/><stop offset="50%" stop-color="#B8643B"/><stop offset="100%" stop-color="#70361C"/>
+        </linearGradient>
+      </defs>
+      <rect x="7" y="40" width="94" height="10" rx="2" fill="#180F06" opacity="0.28"/>
+      <!-- Cast iron brackets -->
+      <path d="M21,42 L21,54 L31,42" fill="none" stroke="#2D2F36" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M85,42 L85,54 L75,42" fill="none" stroke="#2D2F36" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Shelf plank -->
+      <rect x="5" y="34" width="96" height="8" rx="2" fill="url(#${u}wood)" stroke="#2E1908" stroke-width="0.9"/>
+      <path d="M9,37 Q32,35.5 54,37.8 Q78,39.5 96,36.8" stroke="#C99662" stroke-width="0.7" fill="none" opacity="0.5"/>
+      <!-- Left trailing potted plant -->
+      <polygon points="15,21 31,21 28,34 18,34" fill="url(#${u}pot)" stroke="#542815" stroke-width="0.8"/>
+      <path d="M18,21 Q13,12 19,8 Q23,13 22,21 Z" fill="#3D783B"/>
+      <path d="M22,21 Q24,9 30,11 Q29,17 25,21 Z" fill="#5A9A4E"/>
+      <path d="M27,21 Q33,15 35,20 Q30,23 28,21 Z" fill="#70B063"/>
+      <path d="M16,24 Q10,33 13,44 Q16,49 14,54" stroke="#3F6E3D" stroke-width="1.2" fill="none"/>
+      <ellipse cx="12" cy="36" rx="3" ry="1.8" transform="rotate(-30 12 36)" fill="#5A9A4E"/>
+      <ellipse cx="14" cy="46" rx="2.8" ry="1.7" transform="rotate(25 14 46)" fill="#467E41"/>
+      <!-- Center miniature leaning books -->
+      <rect x="44" y="13" width="6" height="21" rx="1" fill="#782828" stroke="#2D0D0D" stroke-width="0.6"/>
+      <rect x="45" y="17" width="4" height="1.2" fill="#E8C26B"/>
+      <rect x="50.5" y="15" width="5.5" height="19" rx="1" fill="#285942" stroke="#10291D" stroke-width="0.6"/>
+      <rect x="51.2" y="20" width="4" height="1.2" fill="#E8C26B"/>
+      <rect x="56.5" y="17" width="5.5" height="17" rx="1" transform="rotate(8 59 34)" fill="#2D4673" stroke="#121E36" stroke-width="0.6"/>
+      <!-- Right glass potion vial & brass bell -->
+      <path d="M77,15 L81,15 L81,20 L86,28 A6,6 0 0 1 72,28 L77,20 Z" fill="#CBEAF2" stroke="#5A8C99" stroke-width="0.8"/>
+      <path d="M74,27 L84,27 A5.2,5.2 0 0 1 74,27 Z" fill="#46C9B0"/>
+      <rect x="77.2" y="13" width="3.6" height="2.4" rx="0.6" fill="#A67E4E"/>
+      <ellipse cx="75" cy="25" rx="1.2" ry="3.2" fill="#FFFFFF" opacity="0.55"/>
     </svg>`;
   }
+
+  // 18. 아치 창문 (Arched leaded stained-glass window with starry night sky & moonlight shaft)
   if (kind === "window") {
-    return `<svg width="112" height="112" viewBox="0 0 32 32" shape-rendering="geometricPrecision">
-      ${pxRect(2, 2, 28, 28, "#4D2F18")}${pxRect(4, 4, 24, 24, "#9AD0FF")}
-      ${pxRect(4, 18, 24, 10, "#75B4EB")}
-      ${pxRect(8, 8, 6, 3, "#FFF")}${pxRect(10, 7, 4, 2, "#FFF")}${pxRect(20, 11, 5, 2, "#FFF")}
-      ${pxRect(15, 4, 2, 24, "#4D2F18")}${pxRect(4, 15, 24, 2, "#4D2F18")}
-      ${pxRect(1, 28, 30, 3, "#734A28")}
+    return `<svg width="92" height="114" viewBox="0 0 92 114" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0D1930"/><stop offset="55%" stop-color="#1E355E"/><stop offset="100%" stop-color="#3F5C87"/>
+        </linearGradient>
+        <linearGradient id="${u}wood" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#784E28"/><stop offset="50%" stop-color="#523318"/><stop offset="100%" stop-color="#2D1A0B"/>
+        </linearGradient>
+      </defs>
+      <path d="M12,102 L12,48 A34,34 0 0 1 80,48 L80,102 Z" fill="#120B06" opacity="0.32"/>
+      <path d="M11,100 L11,46 A35,35 0 0 1 81,46 L81,100 Z" fill="url(#${u}wood)" stroke="#241407" stroke-width="1.2"/>
+      <path d="M18,95 L18,46 A28,28 0 0 1 74,46 L74,95 Z" fill="url(#${u}sky)"/>
+      <!-- Glowing moon & stars -->
+      <circle cx="58" cy="34" r="9.5" fill="#FFF3C4" opacity="0.22"/>
+      <circle cx="58" cy="34" r="6.2" fill="#FFF5CE"/>
+      <circle cx="31" cy="29" r="1.2" fill="#FFFFFF"/><circle cx="44" cy="24" r="0.9" fill="#FFF4C2"/>
+      <circle cx="28" cy="54" r="0.9" fill="#FFFFFF"/><circle cx="64" cy="60" r="1.1" fill="#FFF4C2"/>
+      <!-- Soft moonlight pane sheen -->
+      <polygon points="18,46 42,20 74,64 74,95 18,95" fill="#C4DCFF" opacity="0.08"/>
+      <!-- Timber mullions -->
+      <rect x="44" y="18" width="4" height="77" fill="url(#${u}wood)"/>
+      <rect x="18" y="48" width="56" height="4" fill="url(#${u}wood)"/>
+      <rect x="18" y="72" width="56" height="3.5" fill="url(#${u}wood)"/>
+      <!-- Thick stone/oak sill -->
+      <rect x="6" y="98" width="80" height="9" rx="2" fill="url(#${u}wood)" stroke="#241407" stroke-width="1"/>
+      <path d="M8,100 H84" stroke="#B58555" stroke-width="0.9" opacity="0.5"/>
     </svg>`;
   }
+
+  // 19. 화분 (Lush multi-leaf monstera/ficus in glazed ceramic terracotta pot)
   if (kind === "plant") {
-    return `<svg width="64" height="80" viewBox="0 0 20 25" shape-rendering="geometricPrecision">
-      ${pxRect(5, 17, 10, 7, "#B4643E")}${pxRect(4, 15, 12, 2, "#CE7A4E")}${pxRect(6, 24, 8, 1, "#5B381E")}
-      ${pxRect(9, 10, 2, 5, "#2B7A43")}
-      ${pxRect(5, 8, 4, 3, "#3FA35C")}${pxRect(11, 9, 4, 3, "#3FA35C")}
-      ${pxRect(7, 4, 3, 5, "#52C270")}${pxRect(10, 5, 3, 4, "#2E8A4B")}
+    return `<svg width="68" height="86" viewBox="0 0 68 86" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}pot" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#D98359"/><stop offset="48%" stop-color="#AD5836"/><stop offset="100%" stop-color="#6A2E1A"/>
+        </linearGradient>
+        <linearGradient id="${u}leaf" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#76C265"/><stop offset="55%" stop-color="#3C8742"/><stop offset="100%" stop-color="#1E4E24"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="34" cy="79" rx="22" ry="5" fill="#180F07" opacity="0.35"/>
+      <!-- Stems -->
+      <path d="M34,54 Q30,36 22,22 M34,54 Q34,30 34,14 M34,54 Q40,34 49,24 M34,54 Q23,44 13,38 M34,54 Q46,44 55,39" stroke="#2D5E2C" stroke-width="2" fill="none"/>
+      <!-- Lush leaves -->
+      <path d="M34,10 C22,16 22,30 34,32 C46,30 46,16 34,10 Z" fill="url(#${u}leaf)"/>
+      <path d="M18,17 C8,22 10,36 24,35 C28,28 26,20 18,17 Z" fill="#3B8240"/>
+      <path d="M51,18 C61,23 59,37 45,36 C41,29 43,21 51,18 Z" fill="#529E4E"/>
+      <path d="M10,34 C2,41 8,51 22,47 C24,41 19,35 10,34 Z" fill="#468E45"/>
+      <path d="M58,34 C66,41 60,51 46,47 C44,41 49,35 58,34 Z" fill="#2F6E33"/>
+      <!-- Leaf center veins -->
+      <g stroke="#A8E89A" stroke-width="0.7" opacity="0.55">
+        <line x1="34" y1="13" x2="34" y2="30"/><line x1="19" y1="20" x2="23" y2="33"/>
+        <line x1="50" y1="21" x2="46" y2="34"/>
+      </g>
+      <!-- Terracotta pot -->
+      <polygon points="18,56 50,56 44,78 24,78" fill="url(#${u}pot)" stroke="#522312" stroke-width="0.9"/>
+      <rect x="16" y="50" width="36" height="8" rx="2.2" fill="url(#${u}pot)" stroke="#522312" stroke-width="0.9"/>
+      <ellipse cx="34" cy="51.2" rx="16.5" ry="2.8" fill="#463120"/>
     </svg>`;
   }
+
+  // 20. 괘종시계 (Antique carved grandfather clock with brass pendulum & Roman dial)
   if (kind === "clock") {
-    return `<svg width="58" height="58" viewBox="0 0 20 20" shape-rendering="geometricPrecision">
-      ${pxRect(4, 2, 12, 16, "#4D2F18")}${pxRect(2, 4, 16, 12, "#4D2F18")}
-      ${pxRect(4, 4, 12, 12, "#F9F0DE")}
-      ${pxRect(9, 5, 2, 1, "#3A2210")}${pxRect(9, 14, 2, 1, "#3A2210")}
-      ${pxRect(5, 9, 1, 2, "#3A2210")}${pxRect(14, 9, 1, 2, "#3A2210")}
-      ${pxRect(9, 6, 1, 4, "#C6362C")}${pxRect(10, 9, 4, 1, "#2B1D12")}
+    return `<svg width="64" height="114" viewBox="0 0 64 114" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}wood" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#855229"/><stop offset="45%" stop-color="#583215"/><stop offset="100%" stop-color="#2D1808"/>
+        </linearGradient>
+        <linearGradient id="${u}gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFF0AC"/><stop offset="55%" stop-color="#C9922E"/><stop offset="100%" stop-color="#6B4610"/>
+        </linearGradient>
+      </defs>
+      <rect x="14" y="9" width="40" height="101" rx="3" fill="#140B05" opacity="0.34"/>
+      <!-- Crown hood -->
+      <path d="M12,24 Q32,4 52,24 Z" fill="url(#${u}wood)" stroke="#241206" stroke-width="1"/>
+      <circle cx="32" cy="8" r="2.6" fill="url(#${u}gold)"/>
+      <!-- Upper clock case -->
+      <rect x="13" y="23" width="38" height="33" rx="2" fill="url(#${u}wood)" stroke="#241206" stroke-width="1"/>
+      <!-- Brass dial -->
+      <circle cx="32" cy="39.5" r="12.5" fill="url(#${u}gold)" stroke="#4A2E08" stroke-width="0.8"/>
+      <circle cx="32" cy="39.5" r="10.4" fill="#FAF0D7"/>
+      <g stroke="#2C2014" stroke-width="0.9">
+        <line x1="32" y1="30.5" x2="32" y2="32.5"/><line x1="32" y1="46.5" x2="32" y2="48.5"/>
+        <line x1="23" y1="39.5" x2="25" y2="39.5"/><line x1="39" y1="39.5" x2="41" y2="39.5"/>
+      </g>
+      <line x1="32" y1="39.5" x2="32" y2="33" stroke="#1E1610" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="32" y1="39.5" x2="37.2" y2="41.5" stroke="#1E1610" stroke-width="1.1" stroke-linecap="round"/>
+      <circle cx="32" cy="39.5" r="1.2" fill="#8C621A"/>
+      <!-- Narrow pendulum trunk -->
+      <rect x="17" y="56" width="30" height="40" fill="url(#${u}wood)" stroke="#241206" stroke-width="1"/>
+      <rect x="22" y="60" width="20" height="32" rx="1" fill="#1C120B" stroke="#7A5226" stroke-width="0.8"/>
+      <line x1="32" y1="60" x2="32" y2="82" stroke="#D9A84C" stroke-width="1.4"/>
+      <circle cx="32" cy="83" r="5" fill="url(#${u}gold)" stroke="#4A2E08" stroke-width="0.7"/>
+      <path d="M23,61 L41,61 L23,82 Z" fill="#FFFFFF" opacity="0.08"/>
+      <!-- Pedestal base -->
+      <rect x="12" y="96" width="40" height="12" rx="2" fill="url(#${u}wood)" stroke="#241206" stroke-width="1"/>
+      <rect x="16" y="99" width="32" height="6" fill="none" stroke="#8C6232" stroke-width="0.7" opacity="0.5"/>
     </svg>`;
   }
+
+  // 21. 황동 등불 (Hanging antique brass oil lantern with glowing amber glass chamber)
   if (kind === "lantern") {
-    return `<svg width="48" height="72" viewBox="0 0 16 24" shape-rendering="geometricPrecision">
-      ${pxRect(7, 0, 2, 6, "#3A2210")}${pxRect(4, 6, 8, 2, "#5B381E")}
-      ${pxRect(3, 8, 10, 9, "#FFE38C")}${pxRect(5, 10, 6, 5, "#FFF7CC")}
-      ${pxRect(3, 8, 1, 9, "#4D2F18")}${pxRect(12, 8, 1, 9, "#4D2F18")}
-      ${pxRect(4, 17, 8, 2, "#5B381E")}
+    return `<svg width="62" height="84" viewBox="0 0 62 84" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFF2B0" stop-opacity="0.86"/>
+          <stop offset="38%" stop-color="#FFAC36" stop-opacity="0.4"/>
+          <stop offset="100%" stop-color="#FF781A" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${u}brass" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#5B3B0B"/><stop offset="40%" stop-color="#F0C86B"/><stop offset="78%" stop-color="#A6741D"/><stop offset="100%" stop-color="#4A2E07"/>
+        </linearGradient>
+      </defs>
+      <circle cx="31" cy="49" r="27" fill="url(#${u}glow)"/>
+      <circle cx="31" cy="8" r="3" fill="none" stroke="#B58A3A" stroke-width="1.5"/>
+      <line x1="31" y1="11" x2="31" y2="23" stroke="#5A3F14" stroke-width="1.6"/>
+      <path d="M18,29 Q31,18 44,29 Z" fill="url(#${u}brass)" stroke="#3D2607" stroke-width="0.8"/>
+      <rect x="20" y="29" width="22" height="4" rx="1" fill="url(#${u}brass)"/>
+      <!-- Glass lantern chamber -->
+      <rect x="21" y="33" width="20" height="29" rx="2" fill="#FFF2BA" stroke="#6B4710" stroke-width="0.9"/>
+      <path d="M31,37 C26,45 27,54 31,56 C35,54 36,45 31,37 Z" fill="#FF921A"/>
+      <path d="M31,42 C28.5,47 29,53 31,54.5 C33,53 33.5,47 31,42 Z" fill="#FFF28C"/>
+      <ellipse cx="31" cy="51.5" rx="1.5" ry="2.2" fill="#FFFFFF"/>
+      <line x1="27" y1="33" x2="27" y2="62" stroke="url(#${u}brass)" stroke-width="1.5"/>
+      <line x1="35" y1="33" x2="35" y2="62" stroke="url(#${u}brass)" stroke-width="1.5"/>
+      <rect x="18" y="61" width="26" height="5" rx="1.5" fill="url(#${u}brass)" stroke="#3D2607" stroke-width="0.8"/>
+      <path d="M24,66 L38,66 L34,71 L28,71 Z" fill="url(#${u}brass)"/>
     </svg>`;
   }
+
+  // 22. 별빛 무드등 (Glowing celestial alabaster crescent lamp with golden star flecks)
   if (kind === "lamp") {
-    return `<svg width="52" height="68" viewBox="0 0 16 21" shape-rendering="geometricPrecision">
-      ${pxRect(7, 0, 2, 5, "#3A2210")}${pxRect(4, 5, 8, 2, "#E8862E")}${pxRect(3, 7, 10, 8, "#FFD0A1")}${pxRect(5, 9, 6, 4, "#FFF7B2")}${pxRect(5, 15, 6, 2, "#5B381E")}
+    return `<svg width="66" height="72" viewBox="0 0 66 72" shape-rendering="geometricPrecision">
+      <defs>
+        <radialGradient id="${u}glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#D9E8FF" stop-opacity="0.82"/>
+          <stop offset="40%" stop-color="#FFE08C" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="#6B8CFF" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${u}orb" cx="38%" cy="32%" r="65%">
+          <stop offset="0%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="#FFF0BC"/><stop offset="100%" stop-color="#C89B46"/>
+        </radialGradient>
+      </defs>
+      <circle cx="33" cy="36" r="30" fill="url(#${u}glow)"/>
+      <circle cx="33" cy="36" r="18" fill="url(#${u}orb)" stroke="#8C6B2C" stroke-width="0.9"/>
+      <path d="M24,27 A12,12 0 0 1 36,22" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.72"/>
+      <polygon points="28,33 29,36 32,37 29,38 28,41 27,38 24,37 27,36" fill="#FFFFFF" opacity="0.85"/>
+      <polygon points="40,28 40.8,30.2 43,31 40.8,31.8 40,34 39.2,31.8 37,31 39.2,30.2" fill="#FFF7D6" opacity="0.9"/>
+      <path d="M21,51 L45,51 L42,57 L24,57 Z" fill="#5A3918" stroke="#2D1B0A" stroke-width="0.8"/>
+      <rect x="23" y="49" width="20" height="3" rx="1" fill="#D9A84C"/>
     </svg>`;
   }
+
+  // 23. 물약병 세트 (Trio of hand-blown apothecary bottles with glowing liquids & cork stoppers)
   if (kind === "potions") {
-    return `<svg width="64" height="58" viewBox="0 0 20 18" shape-rendering="geometricPrecision">
-      ${pxRect(2, 12, 16, 4, "#6E4323")}${pxRect(4, 16, 2, 2, "#3A2210")}${pxRect(14, 16, 2, 2, "#3A2210")}
-      ${pxRect(4, 6, 5, 6, "#D96D18")}${pxRect(5, 4, 3, 2, "#D9A441")}${pxRect(5, 7, 1, 2, "#FFC98B")}
-      ${pxRect(11, 7, 5, 5, "#2E9E5B")}${pxRect(12, 5, 3, 2, "#E8D2AF")}${pxRect(12, 8, 1, 2, "#7CE0C3")}
+    return `<svg width="78" height="62" viewBox="0 0 78 62" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="${u}red" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FF8C94"/><stop offset="100%" stop-color="#A82034"/>
+        </linearGradient>
+        <linearGradient id="${u}blue" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#94ECFF"/><stop offset="100%" stop-color="#1A649E"/>
+        </linearGradient>
+        <linearGradient id="${u}green" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#9CFFBE"/><stop offset="100%" stop-color="#1E7D4A"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="39" cy="54" rx="34" ry="5.5" fill="#180F07" opacity="0.34"/>
+      <!-- Left blue flask -->
+      <path d="M18,22 L23,22 L23,30 L30,44 A10,8 0 0 1 11,44 L18,30 Z" fill="#DDF3F8" fill-opacity="0.72" stroke="#5A8596" stroke-width="0.9"/>
+      <path d="M12,42 L29,42 A9,7 0 0 1 12,42 Z" fill="url(#${u}blue)"/>
+      <rect x="18.2" y="18.5" width="4.6" height="4" rx="1" fill="#B58958"/>
+      <path d="M16,35 L13,43" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/>
+      <!-- Center tall ruby vial -->
+      <rect x="35" y="14" width="8" height="10" fill="#E3F2F5" fill-opacity="0.7" stroke="#5A7D8C" stroke-width="0.9"/>
+      <ellipse cx="39" cy="39" rx="11.5" ry="13.5" fill="#E6F5F8" fill-opacity="0.65" stroke="#5A7D8C" stroke-width="0.9"/>
+      <path d="M28.5,38 A10.5,12 0 0 0 49.5,38 Q39,34 28.5,38 Z" fill="url(#${u}red)"/>
+      <rect x="35.6" y="10" width="6.8" height="4.8" rx="1.2" fill="#C49660"/>
+      <path d="M32,31 A8,10 0 0 0 32,44" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.72"/>
+      <circle cx="37" cy="41" r="1.2" fill="#FFD1D6"/><circle cx="42" cy="45" r="1.4" fill="#FFD1D6"/>
+      <!-- Right emerald bottle -->
+      <rect x="54" y="25" width="12" height="27" rx="4" fill="#E0F5ED" fill-opacity="0.72" stroke="#4D856E" stroke-width="0.9"/>
+      <rect x="55.5" y="34" width="9" height="16.5" rx="2.8" fill="url(#${u}green)"/>
+      <rect x="57" y="21" width="6" height="4.5" rx="1" fill="#A67C4D"/>
+      <line x1="57" y1="29" x2="57" y2="46" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
     </svg>`;
   }
   return "";
@@ -13972,6 +14557,7 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  { date: "2026-12-30 23:54", title: "방 장식품 24종 초고퀄 리얼리스틱 리뉴얼", body: "기존·신규 방 장식품 24종 전체를 멀티 스톱 그라데이션·자연스러운 그림자·유리 반사광·황동 광택·나뭇결·직물 디테일·촛불 후광까지 적용된 고디테일 입체 일러스트로 전면 교체했습니다. (실시간 블러 필터 미사용, 60fps 무렉 유지)" },
   { date: "2026-12-30 23:48", title: "장식 편집 체크 시 3가지 옵션 화면 복귀", body: "장식 편집에서 이동·크기·회전 중 하나를 수정하고 체크(✓)를 누르면 방으로 완전히 빠져나가지 않고 저장 후 바로 3가지 옵션 선택('편집하기') 화면으로 돌아가 이어서 편집할 수 있게 개선했습니다." },
   { date: "2026-12-30 23:46", title: "좌측 상단 뒤로가기 버튼도 방 시점 복귀", body: "강화하기 창뿐 아니라 좌측 상단 '< 방' 버튼으로 나올 때도(각성·복습 화면 포함) 방 시작점이 아닌 캐릭터를 눌렀던 스크롤 위치로 돌아가도록 통일했습니다." },
   { date: "2026-12-30 23:44", title: "강화하기 창 하단 뒤로가기 버튼 & 시점 복귀", body: "방에서 캐릭터를 눌러 강화하기 창으로 들어갈 때 현재 방 스크롤 위치를 기억하고, 하단 '← 뒤로가기' 버튼을 누르면 방 시작이 아닌 눌렀던 그 위치로 정확히 돌아가도록 추가했습니다." },
