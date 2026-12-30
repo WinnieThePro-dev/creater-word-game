@@ -6870,6 +6870,20 @@ window.addEventListener("pagehide", _suspendAllAudio);
 window.addEventListener("beforeunload", _suspendAllAudio);
 window.addEventListener("freeze", _suspendAllAudio);
 window.addEventListener("pageshow", _resumeAudioIfVisible);
+
+// One-time creator test gift (+500 dust for 윈 #0000 only)
+try {
+  loadOwnerProfile();
+  const giftKey = "creator_v3_dev_gift_500_win0000";
+  if (ownerProfile && ownerProfile.name === "윈" && ownerProfile.code === "#0000" && !readJSON(giftKey, false)) {
+    magicDust = (Number(readJSON(LS.dust, magicDust)) || 0) + 500;
+    writeJSON(LS.dust, magicDust);
+    writeJSON(giftKey, true);
+    const dc = document.getElementById("dustCount");
+    if (dc) dc.textContent = magicDust;
+    if (typeof render === "function") render();
+  }
+} catch (e) {}
 </script>
 </body>
 </html>
