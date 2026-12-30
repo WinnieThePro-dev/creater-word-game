@@ -6404,46 +6404,194 @@ function renderCreatorProfileModal() {
 }
 
 // ── FRIENDS MODAL & + SEARCH ──
-function openFriendsModal() {
+
+async function fetchFriendsOverviewOnline() {
+  if (!ownerProfile || !ownerProfile.name) return { friends: [], incoming: [], outgoing: [] };
+  const myId = _ensureOwnerId();
+  const r = await fetch(`${SB_URL}/rest/v1/friend_requests?or=(from_id.eq.${encodeURIComponent(myId)},to_id.eq.${encodeURIComponent(myId)})&select=*`, {
+    headers: _sbHeaders()
+  });
+  if (!r.ok) return { friends: [], incoming: [], outgoing: [] };
+  const reqs = await r.json().catch(() => []);
+  const ids = new Set();
+  reqs.forEach(q => { ids.add(q.from_id); ids.add(q.to_id); });
+  ids.delete(myId);
+  const profMap = {};
+  if (ids.size > 0) {
+    const inList = Array.from(ids).map(x => encodeURIComponent(x)).join(",");
+    const pr = await fetch(`${SB_URL}/rest/v1/profiles?id=in.(${inList})&select=id,name,code,base,skin,hair,beard,acc,words,creatures`, {
+      headers: _sbHeaders()
+    });
+    if (pr.ok) {
+      const rows = await pr.json().catch(() => []);
+      rows.forEach(p => { profMap[p.id] = p; });
+    }
+  }
+  const friends = [], incoming = [], outgoing = [];
+  const seenFr = new Set();
+  reqs.forEach(q => {
+    const otherId = q.from_id === myId ? q.to_id : q.from_id;
+    const prof = profMap[otherId] || { id: otherId, name: otherId, code: "", words: 0, creatures: 0 };
+    if (q.status === "accepted") {
+      if (!seenFr.has(otherId)) {
+        seenFr.add(otherId);
+        friends.push(Object.assign({}, prof, { request_id: q.id }));
+      }
+    } else if (q.status === "pending") {
+      if (q.to_id === myId) incoming.push(Object.assign({}, prof, { request_id: q.id }));
+      else outgoing.push(Object.assign({}, prof, { request_id: q.id }));
+    }
+  });
+  return { friends, incoming, outgoing };
+}
+async function sendFriendRequestOnline(toId) {
+  const fromId = _ensureOwnerId();
+  const rid = `fr_${fromId}_${toId}`;
+  const res = await fetch(`${SB_URL}/rest/v1/friend_requests`, {
+    method: "POST",
+    headers: _sbHeaders({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+    body: JSON.stringify({ id: rid, from_id: fromId, to_id: toId, status: "pending" })
+  });
+  return { ok: res.ok };
+}
+async function respondFriendRequestOnline(requestId, action) {
+  if (action === "accept") {
+    const res = await fetch(`${SB_URL}/rest/v1/friend_requests?id=eq.${encodeURIComponent(requestId)}`, {
+      method: "PATCH",
+      headers: _sbHeaders(),
+      body: JSON.stringify({ status: "accepted" })
+    });
+    return { ok: res.ok };
+  }
+  const res = await fetch(`${SB_URL}/rest/v1/friend_requests?id=eq.${encodeURIComponent(requestId)}`, {
+    method: "DELETE",
+    headers: _sbHeaders()
+  });
+  return { ok: res.ok };
+}
+
+let friendsTab = "friends"; // "friends" | "requests"
+let incomingRequests = [];
+let outgoingRequests = [];
+
+async function refreshFriendsOverview() {
+  if (!ownerProfile || !ownerProfile.name) return;
+  try {
+    const ov = await fetchFriendsOverviewOnline();
+    friendsList = ov.friends || [];
+    incomingRequests = ov.incoming || [];
+    outgoingRequests = ov.outgoing || [];
+    saveFriendsList();
+  } catch (e) {}
+}
+
+function openFriendsModal(tab) {
+  if (tab) friendsTab = tab;
   playSfx("tap");
   loadOwnerProfile();
   loadFriendsList();
+  renderFriendsModalBody();
+  // Sync latest requests & accepted friends from server
+  refreshFriendsOverview().then(() => {
+    const modal = document.getElementById("friendsModalMarker");
+    if (modal) renderFriendsModalBody();
+  });
+}
+
+function renderFriendsModalBody() {
   const root = document.getElementById("modalRoot");
+  const reqCount = incomingRequests.length;
+  const reqBadge = reqCount > 0
+    ? ` <span style="display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:99px;background:#D64545;color:#FFF;font-size:10px;padding:0 4px;margin-left:2px;">${reqCount}</span>`
+    : "";
+
+  let bodyHtml = "";
+  if (friendsTab === "friends") {
+    bodyHtml = friendsList.length === 0 ? `
+      <div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--muted);line-height:1.5;">
+        아직 추가된 친구가 없어요.<br>오른쪽 위 <strong>+</strong> 버튼으로 친구를 찾아 요청해 보세요!
+      </div>
+    ` : `
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        ${friendsList.map(f => `
+          <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#F2E5CE;border:2px solid #7C5130;border-radius:6px;">
+            ${renderCreatorAvatar(f, 44)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;">${esc(f.name)} <span style="font-size:10px;color:var(--muted);">${esc(f.code || "")}</span></div>
+              <div style="font-size:11px;color:var(--muted);">단어 ${f.words || 0} · 생명 ${f.creatures || 0}</div>
+            </div>
+            <button class="px-btn small danger" style="padding:4px 8px;" onclick="removeFriend('${esc(f.id)}','${esc(f.request_id || "")}')">삭제</button>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  } else {
+    bodyHtml = incomingRequests.length === 0 ? `
+      <div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--muted);line-height:1.5;">
+        받은 친구 요청이 없어요.
+      </div>
+    ` : `
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        ${incomingRequests.map(r => `
+          <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#FBF4E6;border:2px solid #8E603A;border-radius:6px;">
+            ${renderCreatorAvatar(r, 44)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;">${esc(r.name)} <span style="font-size:10px;color:var(--muted);">${esc(r.code || "")}</span></div>
+              <div style="font-size:11px;color:var(--muted);">단어 ${r.words || 0} · 생명 ${r.creatures || 0}</div>
+            </div>
+            <button class="px-btn small good" style="min-width:34px;padding:4px 8px;font-size:14px;" onclick="acceptFriendReq('${esc(r.request_id)}')" aria-label="수락">✓</button>
+            <button class="px-btn small danger" style="min-width:34px;padding:4px 8px;font-size:13px;" onclick="rejectFriendReq('${esc(r.request_id)}')" aria-label="거절">✕</button>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
   root.innerHTML = `
-    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div id="friendsModalMarker" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
       <div class="px-box modal-card" style="max-height:82dvh;overflow-y:auto;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <strong style="font-size:14px;">친구 (${friendsList.length})</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:14px;">친구</strong>
           <div style="display:flex;gap:6px;">
             <button class="px-btn small good" style="min-width:34px;font-size:15px;" onclick="openAddFriendModal()" aria-label="친구 추가">+</button>
             <button class="px-btn small" onclick="closeModal()">닫기</button>
           </div>
         </div>
-
-        ${friendsList.length === 0 ? `
-          <div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--muted);line-height:1.5;">
-            아직 추가된 친구가 없어요.<br>오른쪽 위 <strong>+</strong> 버튼으로 친구를 찾아 추가해 보세요!
-          </div>
-        ` : `
-          <div style="display:flex;flex-direction:column;gap:7px;">
-            ${friendsList.map(f => `
-              <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#F2E5CE;border:2px solid #7C5130;border-radius:6px;">
-                ${renderCreatorAvatar(f, 44)}
-                <div style="flex:1;min-width:0;">
-                  <div style="font-size:13px;font-weight:700;">${esc(f.name)} <span style="font-size:10px;color:var(--muted);">${esc(f.code || "")}</span></div>
-                  <div style="font-size:11px;color:var(--muted);">단어 ${f.words || 0} · 생명 ${f.creatures || 0}</div>
-                </div>
-                <button class="px-btn small danger" style="padding:4px 8px;" onclick="removeFriend('${f.id}')">삭제</button>
-              </div>
-            `).join("")}
-          </div>
-        `}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+          <button class="px-btn small ${friendsTab === "friends" ? "magic" : ""}" onclick="friendsTab='friends';renderFriendsModalBody();">친구 (${friendsList.length})</button>
+          <button class="px-btn small ${friendsTab === "requests" ? "magic" : ""}" onclick="friendsTab='requests';renderFriendsModalBody();">요청함${reqBadge}</button>
+        </div>
+        ${bodyHtml}
         <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:10px;">
           ※ 이름 전체 또는 숫자 4자리 #코드를 정확히 입력해 검색하세요.
         </div>
       </div>
     </div>
   `;
+}
+
+function acceptFriendReq(requestId) {
+  playSfx("level");
+  respondFriendRequestOnline(requestId, "accept").then(() => refreshFriendsOverview()).then(() => {
+    renderFriendsModalBody();
+  });
+}
+
+function rejectFriendReq(requestId) {
+  playSfx("tap");
+  respondFriendRequestOnline(requestId, "reject").then(() => refreshFriendsOverview()).then(() => {
+    renderFriendsModalBody();
+  });
+}
+
+function removeFriend(id, requestId) {
+  playSfx("tap");
+  friendsList = friendsList.filter(f => f.id !== id);
+  saveFriendsList();
+  renderFriendsModalBody();
+  if (requestId) {
+    respondFriendRequestOnline(requestId, "remove").then(() => refreshFriendsOverview());
+  }
 }
 
 function openAddFriendModal() {
@@ -6462,6 +6610,7 @@ function openAddFriendModal() {
       </div>
     </div>
   `;
+  refreshFriendsOverview().then(() => renderFriendSearchResults());
   renderFriendSearchResults();
 }
 
@@ -6595,7 +6744,21 @@ function renderFriendSearchResults() {
     }
 
     wrap.innerHTML = list.map((p, idx) => {
-      const added = friendsList.some(f => f.id === p.id || (f.name === p.name && f.code === p.code));
+      const isFriend = friendsList.some(f => f.id === p.id);
+      const isOut = outgoingRequests.some(o => o.id === p.id);
+      const inc = incomingRequests.find(i => i.id === p.id);
+      let actionHtml = "";
+      if (p.isSelf) {
+        actionHtml = `<span class="px-btn small" style="pointer-events:none;background:#E8D5B7;color:#4A2E1A;">나</span>`;
+      } else if (isFriend) {
+        actionHtml = `<button class="px-btn small" disabled>친구</button>`;
+      } else if (isOut) {
+        actionHtml = `<button class="px-btn small" disabled style="background:#EAE0CC;color:#6E573E;">요청됨</button>`;
+      } else if (inc) {
+        actionHtml = `<button class="px-btn small good" onclick="acceptFromSearch('${esc(inc.request_id)}')">수락</button>`;
+      } else {
+        actionHtml = `<button class="px-btn small good" onclick="addFriendByIdx(${idx})">추가</button>`;
+      }
       return `
         <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#FBF4E6;border:2px solid #8E603A;border-radius:6px;">
           ${renderCreatorAvatar(p, 44)}
@@ -6603,10 +6766,7 @@ function renderFriendSearchResults() {
             <div style="font-size:13px;font-weight:700;">${esc(p.name)} <span style="font-size:10px;color:var(--muted);">${esc(p.code)}</span></div>
             <div style="font-size:11px;color:var(--muted);">단어 ${p.words || 0} · 생명 ${p.creatures || 0}</div>
           </div>
-          ${p.isSelf
-            ? `<span class="px-btn small" style="pointer-events:none;background:#E8D5B7;color:#4A2E1A;">나</span>`
-            : `<button class="px-btn small ${added ? "" : "good"}" ${added ? "disabled" : ""} onclick="addFriendByIdx(${idx})">${added ? "추가됨" : "추가"}</button>`
-          }
+          ${actionHtml}
         </div>
       `;
     }).join("");
@@ -6619,12 +6779,28 @@ function renderFriendSearchResults() {
 function addFriendByIdx(idx) {
   const target = _lastSearchProfiles[idx];
   if (!target || target.isSelf) return;
-  if (!friendsList.some(f => f.id === target.id)) {
-    friendsList.push(target);
-    saveFriendsList();
-    playSfx("level");
+  if (!ownerProfile || !ownerProfile.name) {
+    openSetOwnerNameModal(false);
+    return;
   }
-  renderFriendSearchResults();
+  playSfx("tap");
+  sendFriendRequestOnline(target.id).then(res => {
+    if (res && res.ok) {
+      if (!outgoingRequests.some(o => o.id === target.id)) outgoingRequests.push(target);
+      playSfx("correct");
+      renderFriendSearchResults();
+    } else {
+      playSfx("wrong");
+      showTtsFallbackToastSafe("친구 요청 전송에 실패했어요.");
+    }
+  });
+}
+
+function acceptFromSearch(requestId) {
+  playSfx("level");
+  respondFriendRequestOnline(requestId, "accept").then(() => refreshFriendsOverview()).then(() => {
+    renderFriendSearchResults();
+  });
 }
 
 
@@ -6636,13 +6812,6 @@ function addFriend(target) {
     playSfx("level");
   }
   renderFriendSearchResults();
-}
-
-function removeFriend(id) {
-  friendsList = friendsList.filter(f => f.id !== id);
-  saveFriendsList();
-  playSfx("tap");
-  openFriendsModal();
 }
 
 
