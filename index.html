@@ -1477,24 +1477,68 @@ function ensureAudioCtx() {
   } catch (e) { return null; }
 }
 
-function speakEnglish(text, rate = 0.86) {
+let _ttsTimer = null;
+function speakEnglish(text, rate = 0.86, btnEl = null) {
   try {
-    forcePlaybackAudioSession();
-    if (!("speechSynthesis" in window)) return false;
-    window.speechSynthesis.cancel();
+    if (typeof SpeechSynthesisUtterance === "undefined" || !window.speechSynthesis) {
+      showTtsFallbackToast(text, "이 화면은 음성 출력을 지원하지 않아요. 웹사이트(사파리)에서 열어 보세요!");
+      return false;
+    }
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+        navigator.audioSession.type = "playback";
+      }
+    } catch (e) {}
+
+    const synth = window.speechSynthesis;
+    if (_ttsTimer) { clearTimeout(_ttsTimer); _ttsTimer = null; }
+    if (synth.speaking || synth.pending) {
+      try { synth.cancel(); } catch (e) {}
+    }
+    try { synth.resume(); } catch (e) {}
+
     const utter = new SpeechSynthesisUtterance(String(text || ""));
     utter.lang = "en-US";
     utter.rate = rate;
     utter.pitch = 1.0;
-    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    const enVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en-us"))
-      || voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
-    if (enVoice) utter.voice = enVoice;
-    window.speechSynthesis.speak(utter);
+    utter.volume = 1.0;
+
+    try {
+      const voices = synth.getVoices ? synth.getVoices() : [];
+      const enVoice = voices.find(v => v.lang && v.lang.toLowerCase() === "en-us")
+        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
+      if (enVoice) utter.voice = enVoice;
+    } catch (e) {}
+
+    if (btnEl) {
+      const prev = btnEl.dataset.origLabel || btnEl.textContent;
+      btnEl.dataset.origLabel = prev;
+      btnEl.textContent = "🔊 재생중";
+      utter.onend = () => { btnEl.textContent = prev; };
+      utter.onerror = () => { btnEl.textContent = prev; };
+      setTimeout(() => { if (btnEl.textContent === "🔊 재생중") btnEl.textContent = prev; }, 2200);
+    }
+
+    // Small delay avoids iOS WebKit bug where cancel()+speak() swallows audio
+    _ttsTimer = setTimeout(() => {
+      try { synth.resume(); synth.speak(utter); } catch (e) {}
+    }, 60);
     return true;
   } catch (e) {
+    showTtsFallbackToast(text, "소리 재생에 실패했어요. 무음 스위치 또는 브라우저를 확인해 주세요.");
     return false;
   }
+}
+
+function showTtsFallbackToast(word, reason) {
+  const existing = document.getElementById("ttsNoticeBar");
+  if (existing) existing.remove();
+  const bar = document.createElement("div");
+  bar.id = "ttsNoticeBar";
+  bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;background:#2A2018;color:#FFF5DE;border:2px solid #D9B066;padding:10px 12px;font-size:12px;text-align:center;border-radius:4px;";
+  bar.textContent = reason;
+  document.body.appendChild(bar);
+  setTimeout(() => { if (bar.parentNode) bar.remove(); }, 3200);
 }
 
 function makePronDistractors(word) {
@@ -1563,7 +1607,7 @@ function renderQuizOptionsHtml(opts, answered, pickedIdx, answerFnName) {
     const rate = opt.rate || 0.88;
     return `
       <div style="display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:stretch;">
-        <button type="button" class="px-btn small magic" style="min-height:44px;padding:0 12px;" onclick="playSfx('tap');speakEnglish('${safeSpeak}', ${rate})">🔊 듣기</button>
+        <button type="button" class="px-btn small magic" style="min-height:44px;padding:0 12px;" onclick="speakEnglish('${safeSpeak}', ${rate}, this)">🔊 듣기</button>
         <button type="button" class="px-btn quiz-opt ${cls}" style="min-height:44px;margin:0;" ${answered ? "disabled" : ""} onclick="${answerFnName}(${i})">${esc(opt.t)}</button>
       </div>
     `;
