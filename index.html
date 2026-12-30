@@ -10986,14 +10986,24 @@ function updateDomainBowlBadge() {
   if (b && domainState) b.textContent = `${domainState.released.length}/${DOMAIN_MAX_PER_PLAYER}`;
 }
 
-async function openDomainInviteModal() {
-  playSfx("tap");
+function openDomainInviteModal(skipBgRefresh) {
+  if (!skipBgRefresh) playSfx("tap");
   domainState = loadDomainState();
   loadFriendsList();
-  try {
-    if (typeof refreshFriendsOverview === "function") await refreshFriendsOverview();
-  } catch (e) {}
-  await dmFetchOverview();
+  _renderDomainInviteModalHtml();
+  if (!skipBgRefresh) {
+    Promise.all([
+      (typeof refreshFriendsOverview === "function" ? refreshFriendsOverview().catch(() => {}) : Promise.resolve()),
+      dmFetchOverview().catch(() => {})
+    ]).then(() => {
+      if (document.getElementById("domainInviteModalCard")) {
+        _renderDomainInviteModalHtml();
+      }
+    });
+  }
+}
+
+function _renderDomainInviteModalHtml() {
   const root = document.getElementById("modalRoot");
   const myId = _ensureOwnerId();
   const memberIds = new Set([
@@ -11003,7 +11013,7 @@ async function openDomainInviteModal() {
 
   const incomingHtml = (domainIncomingReqs || []).length > 0 ? `
     <div style="margin-bottom:10px;">
-      <div style="font-size:11px;font-weight:800;color:#B54D0A;margin-bottom:5px;">들어온 입장 요청 (${domainIncomingReqs.length})</div>
+      <div style="font-size:12px;font-weight:800;color:#FFD08A !important;margin-bottom:5px;">들어온 입장 요청 (${domainIncomingReqs.length})</div>
       ${domainIncomingReqs.map(req => `
         <div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#FFF4E3;border:1.5px solid #DB6D18;border-radius:12px;margin-bottom:5px;">
           <div style="flex:1;min-width:0;font-size:12px;font-weight:800;color:#1E140B;">${esc(req.from_name || "친구")}</div>
@@ -11014,7 +11024,7 @@ async function openDomainInviteModal() {
 
   const visitHtml = (domainMyMemberships || []).filter(m => m.owner_id !== myId).length > 0 || (domainActiveOwnerId && domainActiveOwnerId !== myId) ? `
     <div style="margin-bottom:10px;">
-      <div style="font-size:11px;font-weight:800;color:#2A5A6C;margin-bottom:5px;">참여 중인 다른 영지</div>
+      <div style="font-size:12px;font-weight:800;color:#A8E4F8 !important;margin-bottom:5px;">참여 중인 다른 영지</div>
       ${(domainActiveOwnerId && domainActiveOwnerId !== myId) ? `
         <button class="px-btn primary small wide" style="margin-bottom:6px;" onclick="visitDomainOwner('${esc(myId)}','내 영지')">내 영지로 돌아가기</button>` : ""}
       ${(domainMyMemberships || []).filter(m => m.owner_id !== myId).map(m => {
@@ -11029,7 +11039,7 @@ async function openDomainInviteModal() {
 
   root.innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-      <div class="px-box modal-card" style="height:440px;max-height:80dvh;display:flex;flex-direction:column;">
+      <div id="domainInviteModalCard" class="px-box modal-card" style="height:440px;max-height:80dvh;display:flex;flex-direction:column;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <strong style="font-size:15px;">영지 멤버 · 친구 초대</strong>
           <button class="px-btn small" onclick="closeModal()">닫기</button>
@@ -11037,7 +11047,7 @@ async function openDomainInviteModal() {
         <div style="flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:7px;padding-bottom:6px;">
           ${incomingHtml}
           ${visitHtml}
-          <div style="font-size:11px;font-weight:800;color:#4E3622;margin-bottom:2px;">내 친구 초대하기 (각 최대 3마리 소환)</div>
+          <div style="font-size:12px;font-weight:800;color:#FFE8C2 !important;margin-bottom:4px;">내 친구 초대하기 (각 최대 3마리 소환)</div>
           ${friendsList.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:16px 0;font-size:12px;">아직 친구 목록이 비어 있어요.</div>` : ""}
           ${friendsList.map(f => {
             const inv = memberIds.has(f.id);
@@ -11090,11 +11100,19 @@ async function inviteFriendToDomain(fid) {
   if (typeof showTtsFallbackToastSafe === "function") {
     showTtsFallbackToastSafe(`${_tName}님을 영지에 초대했어요!`, 2400);
   }
-  openDomainInviteModal();
+  openDomainInviteModal(true);
 }
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:44",
+    title: "영지 친구 초대 모달 즉시 오픈 & 안내 글씨 밝기 개선",
+    items: [
+      "친구 초대 버튼 클릭 시 서버 응답을 기다리지 않고 0ms 즉시 모달 표시 후 백그라운드 갱신",
+      "모달 안 '내 친구 초대하기' 등 섹션 제목을 어두운 배경에 잘 보이는 밝은 크림 골드(#FFE8C2)로 변경"
+    ]
+  },
   {
     dt: "2026-12-30 15:42",
     title: "영지 생명 리스트·친구 초대 모달 0px 찌그러짐 버그 수정",
