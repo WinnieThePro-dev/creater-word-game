@@ -12586,7 +12586,145 @@ async function _duelApiRespond(payload) {
   return null;
 }
 
-async function openDuelInboxModal() {
+async 
+const LS_DUEL_CLAIMS = "creator_v3_duel_claims";
+
+function _getDuelClaimsMap() {
+  return readJSON(LS_DUEL_CLAIMS, {}) || {};
+}
+
+function spareWonDuelCreature(duelId) {
+  const map = _getDuelClaimsMap();
+  map[duelId] = "spared";
+  writeJSON(LS_DUEL_CLAIMS, map);
+  playSfx("tap");
+  openDuelInboxModal();
+}
+
+async function claimWonDuelCreature(duelId) {
+  const map = _getDuelClaimsMap();
+  if (map[duelId]) {
+    playSfx("wrong");
+    if (typeof showTtsFallbackToastSafe === "function") showTtsFallbackToastSafe("이미 처리된 결투 보상이에요!", 2200);
+    return;
+  }
+  const d = (_cachedDuels || []).find(x => x.id === duelId);
+  if (!d) return;
+  const myPid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  if (d.winner_id !== myPid) return;
+  if (magicDust < 10) {
+    playSfx("wrong");
+    if (typeof showTtsFallbackToastSafe === "function") showTtsFallbackToastSafe("마법가루가 10g 이상 있어야 교환할 수 있어요!", 2600);
+    return;
+  }
+
+  const loserId = d.challenger_id === myPid ? d.opponent_id : d.challenger_id;
+  const loserName = d.challenger_id === myPid ? d.opponent_name : d.challenger_name;
+  const targetName = d.challenger_id === myPid ? d.opponent_creature : d.challenger_creature;
+  const myName = ((typeof _safeOwnerProfile === "function" && _safeOwnerProfile()) ? _safeOwnerProfile().name : "") || "나";
+
+  // 1. Fetch actual captured creature JSON from Supabase domain_creatures
+  let captured = null;
+  let matchedRow = null;
+  try {
+    if (typeof SB_URL !== "undefined" && typeof SB_KEY !== "undefined") {
+      const r = await fetch(`${SB_URL}/rest/v1/domain_creatures?player_id=eq.${encodeURIComponent(loserId)}&limit=10`, {
+        headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
+      });
+      if (r.ok) {
+        const rows = await r.json();
+        matchedRow = (rows || []).find(x => x.creature_json && x.creature_json.name === targetName) || (rows || [])[0] || null;
+        if (matchedRow && matchedRow.creature_json) {
+          captured = JSON.parse(JSON.stringify(matchedRow.creature_json));
+        }
+      }
+    }
+  } catch (e) {}
+
+  if (!captured) {
+    captured = {
+      name: targetName || "전리품 생명",
+      taxonClass: "슬라임",
+      taxonOrder: "결투 포획",
+      taxonFamily: "",
+      learnedWords: [],
+      traits: []
+    };
+  }
+
+  // 2. Deduct 10g from winner
+  magicDust -= 10;
+  writeJSON(LS.dust, magicDust);
+  if (typeof syncAllDustDisplays === "function") syncAllDustDisplays();
+
+  // 3. Send +10g exchange gift to loser via existing dust_gifts table
+  try {
+    if (typeof SB_URL !== "undefined" && typeof SB_KEY !== "undefined") {
+      const gid = `dg_${Date.now()}_${Math.floor(Math.random() * 900 + 100)}`;
+      await fetch(`${SB_URL}/rest/v1/dust_gifts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SB_KEY,
+          "Authorization": `Bearer ${SB_KEY}`,
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          id: gid,
+          from_id: myPid,
+          from_name: myName,
+          to_id: loserId,
+          amount: 10,
+          claimed: false
+        })
+      });
+    }
+  } catch (e) {}
+
+  // 4. Find next free slot in winner's Room & save captured creature directly inside winner's Room!
+  let nextSlot = 0;
+  try {
+    while (localStorage.getItem(`${LS.cPrefix}${nextSlot}`)) nextSlot++;
+  } catch (e) {}
+  captured.slot = nextSlot;
+  captured.id = `cap_${Date.now()}_${nextSlot}`;
+  delete captured._ownerName;
+  captured.capturedFrom = loserName || "상대";
+  captured.capturedAt = new Date().toISOString();
+  writeJSON(`${LS.cPrefix}${nextSlot}`, captured);
+  if (Array.isArray(creatures)) {
+    creatures.push(captured);
+  }
+  if (typeof activeSlot !== "undefined") {
+    try { activeSlot = nextSlot; writeJSON(LS.activeSlot, nextSlot); } catch (e) {}
+  }
+
+  // 5. Remove captured creature from loser's Realm row on Supabase so it cannot coexist!
+  if (matchedRow) {
+    try {
+      await fetch(`${SB_URL}/rest/v1/domain_creatures?owner_id=eq.${encodeURIComponent(matchedRow.owner_id)}&player_id=eq.${encodeURIComponent(matchedRow.player_id)}&creature_id=eq.${encodeURIComponent(matchedRow.creature_id)}`, {
+        method: "DELETE",
+        headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
+      });
+    } catch (e) {}
+  }
+
+  // 6. Mark duel reward as claimed (no double claim!)
+  map[duelId] = "claimed";
+  writeJSON(LS_DUEL_CLAIMS, map);
+  playSfx("awaken");
+  if (typeof showTtsFallbackToastSafe === "function") {
+    showTtsFallbackToastSafe(`"${captured.name}" 획득! 10g 교환 지급 완료 · 내 방으로 이동합니다!`, 3200);
+  }
+  // 7. Take winner straight to their Room with the newly captured creature!
+  closeModal();
+  view = "room";
+  if (typeof stopDomainLoop === "function") stopDomainLoop();
+  if (typeof stopDomainSyncPolling === "function") stopDomainSyncPolling();
+  render();
+}
+
+function openDuelInboxModal() {
   playSfx("tap");
   const pid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
   openModal(`<div style="padding:16px;text-align:center;color:#E6D2B5;">결투함 불러오는 중...</div>`);
@@ -12614,12 +12752,26 @@ async function openDuelInboxModal() {
     const isDraw = d.winner_id === "draw";
     const badge = isDraw ? "🤝 무승부" : (iWon ? "🏆 승리" : "💫 패배");
     const color = isDraw ? "#E6D2B5" : (iWon ? "#FFE082" : "#FF9C9C");
+    const _claimState = _getDuelClaimsMap()[d.id] || "";
+    const _targetC = d.challenger_id === pid ? d.opponent_creature : d.challenger_creature;
+    let _rewardRow = "";
+    if (iWon && !_claimState) {
+      _rewardRow = `<div style="display:flex;gap:6px;margin-top:7px;">
+        <button class="px-btn small" style="flex:1;padding:6px 8px;font-size:11px;" onclick="spareWonDuelCreature('${esc(d.id)}')">봐주기</button>
+        <button class="px-btn good small" style="flex:1.6;padding:6px 8px;font-size:11px;" onclick="claimWonDuelCreature('${esc(d.id)}')">⚔️ ${esc(_targetC)} 뺏기 (-10g)</button>
+      </div>`;
+    } else if (iWon && _claimState === "claimed") {
+      _rewardRow = `<div style="font-size:10.5px;color:#B8F2C6;margin-top:5px;">✅ "${esc(_targetC)}" 내 방으로 이동 완료 (-10g 교환 지급됨)</div>`;
+    } else if (iWon && _claimState === "spared") {
+      _rewardRow = `<div style="font-size:10.5px;color:#CBB597;margin-top:5px;">🕊️ "${esc(_targetC)}"을(를) 봐주었어요</div>`;
+    }
     return `<div style="background:rgba(0,0,0,0.24);border-radius:12px;padding:9px 12px;font-size:11.5px;color:#E6D2B5;line-height:1.45;">
       <div style="display:flex;justify-content:space-between;font-weight:800;color:${color};">
         <span>${esc(d.challenger_name)} vs ${esc(d.opponent_name)}</span>
         <span>${badge}</span>
       </div>
       <div>도전자: 정답 ${d.challenger_correct}개 · ${(Number(d.challenger_total_ms)/1000).toFixed(1)}s / 상대: 정답 ${d.opponent_correct}개 · ${(Number(d.opponent_total_ms)/1000).toFixed(1)}s</div>
+      ${_rewardRow}
     </div>`;
   };
 
@@ -12949,6 +13101,16 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:51",
+    title: "Realm 결투 승리 시 상대 생명 뺏기 → 내 방 자동 이동 + 10g 교환 지급 완성",
+    items: [
+      "결투함 '🏆 승리' 카드에 '생명 뺏기 (-10g)' 및 '봐주기' 버튼 추가",
+      "승자가 '생명 뺏기' 선택 시 내 가루 -10g 차감 및 상대 dust_gifts 선물함으로 +10g 자동 교환 지급",
+      "상대 생명의 실제 JSON 데이터를 Supabase domain_creatures에서 가져와 내 방 빈 슬롯(creator_v3_c_N)에 저장하고, 상대 Realm에서는 DELETE 후 바로 내 방으로 이동",
+      "creator_v3_duel_claims로 중복 수령 원천 차단"
+    ]
+  },
   {
     dt: "2026-12-30 17:46",
     title: "Realm 결투 1회 제한 (결과 완료·대기 중 재도전 차단) 3중 잠금",
