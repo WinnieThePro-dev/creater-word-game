@@ -11528,12 +11528,18 @@ async function inviteFriendToDomain(fid) {
 function openRealmsHubModal(skipBgRefresh) {
   if (!skipBgRefresh) playSfx("tap");
   loadFriendsList();
+  if (!skipBgRefresh) window._realmsHubLoading = true;
   _renderRealmsHubModalHtml();
   if (!skipBgRefresh) {
     Promise.all([
       (typeof refreshFriendsOverview === "function" ? refreshFriendsOverview().catch(() => {}) : Promise.resolve()),
       (typeof dmFetchOverview === "function" ? dmFetchOverview().catch(() => {}) : Promise.resolve())
     ]).then(() => {
+      window._realmsHubLoading = false;
+      try {
+        const ids = (domainMyMemberships || []).map(m => m.owner_id).filter(Boolean);
+        writeJSON("creator_v3_joined_realms", ids);
+      } catch (e) {}
       if (document.getElementById("realmsHubModalCard")) {
         _renderRealmsHubModalHtml();
       }
@@ -11548,7 +11554,8 @@ function _renderRealmsHubModalHtml() {
   const unlocked = isWinCreator() || (typeof isDomainUnlocked === "function" && isDomainUnlocked());
 
   // Collect friend Realms: all invited memberships + friends list
-  const memberOwnerIds = new Set((domainMyMemberships || []).map(m => m.owner_id));
+  const _cachedJoined = (typeof readJSON === "function" ? readJSON("creator_v3_joined_realms", []) : []) || [];
+  const memberOwnerIds = new Set([..._cachedJoined, ...(domainMyMemberships || []).map(m => m.owner_id)]);
   const friendRows = [];
   const seen = new Set();
   (friendsList || []).forEach(f => {
@@ -11587,7 +11594,9 @@ function _renderRealmsHubModalHtml() {
             </div>
             ${fr.isMember
               ? `<button class="px-btn good small" style="flex:0 0 auto;padding:6px 12px;font-size:11px;" onclick="closeModal();visitDomainOwner('${esc(fr.id)}','${esc(fr.name)}');">입장</button>`
-              : `<button class="px-btn small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="requestFriendRealmFromHub('${esc(fr.id)}','${esc(fr.name)}');">${requested ? "다시 요청" : "입장 요청"}</button>`}
+              : (window._realmsHubLoading
+                  ? `<button class="px-btn small" disabled style="flex:0 0 auto;padding:6px 10px;font-size:11px;opacity:0.6;">확인 중</button>`
+                  : `<button class="px-btn small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="requestFriendRealmFromHub('${esc(fr.id)}','${esc(fr.name)}');">${requested ? "다시 요청" : "입장 요청"}</button>`)}
           </div>`;
       }).join("");
 
@@ -12655,6 +12664,14 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:04",
+    title: "Realms 허브 '다시 요청' 0.5초 깜빡임 제거",
+    items: [
+      "참여 중인 친구 Realm ID를 localStorage(creator_v3_joined_realms)에 캐시해 허브를 열자마자 0초 만에 '입장' 표시",
+      "서버 확인 중 아직 멤버 여부가 확정되지 않은 친구는 '다시 요청' 대신 '확인 중...'으로 표시해 깜빡임 완전 제거"
+    ]
+  },
   {
     dt: "2026-12-30 17:03",
     title: "친구 Realm 방문 입장 잠금 버그 수정",
