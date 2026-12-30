@@ -6496,6 +6496,40 @@ function _unlockTitleBgmFade() {
   }, { passive: true });
 });
 setTimeout(() => { _unlockTitleBgmFade(); }, 180);
+
+// Pause BGM & suspend AudioContext immediately when leaving tab / going to home screen
+function _suspendAllAudio() {
+  try { stopBgm(); } catch (e) {}
+  try { if (typeof stopWind === "function") stopWind(); } catch (e) {}
+  try {
+    if (audioCtx && audioCtx.state === "running") {
+      audioCtx.suspend().catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function _resumeAudioIfVisible() {
+  if (document.hidden) return;
+  if (settings.bgm === false) return;
+  try {
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().then(() => {
+        if (!document.hidden && !bgmNodes && settings.bgm !== false) startBgm(2.6);
+      }).catch(() => {});
+    } else if (!bgmNodes) {
+      startBgm(2.6);
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) _suspendAllAudio();
+  else _resumeAudioIfVisible();
+});
+window.addEventListener("pagehide", _suspendAllAudio);
+window.addEventListener("beforeunload", _suspendAllAudio);
+window.addEventListener("freeze", _suspendAllAudio);
+window.addEventListener("pageshow", _resumeAudioIfVisible);
 </script>
 </body>
 </html>
