@@ -3652,6 +3652,41 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   transform-origin: 50% 90%;
 }
 
+
+@keyframes duelPoofBurst {
+  0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+  45% { transform: translate(-50%, -50%) scale(1.35); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+}
+@keyframes duelSparkFly {
+  0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(var(--dx, 40px), var(--dy, -50px)) scale(1.25) rotate(220deg); opacity: 0; }
+}
+.duel-capture-fx {
+  position: absolute;
+  pointer-events: none;
+  z-index: 99;
+  width: 140px;
+  height: 140px;
+}
+.duel-capture-ring {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 110px; height: 110px;
+  border-radius: 50%;
+  border: 4px solid #FFE27A;
+  box-shadow: 0 0 28px #FFCC4D, inset 0 0 22px #FFF6C2;
+  animation: duelPoofBurst 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.duel-capture-spark {
+  position: absolute;
+  left: 50%; top: 50%;
+  font-size: 20px;
+  filter: drop-shadow(0 0 6px #FFE07A);
+  animation: duelSparkFly 1.05s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+
 </style>
 
 <style id="SAFE_REALM_VIEWPORT_FIX">
@@ -4756,7 +4791,7 @@ let creatures = [];
 
 function loadCreatures() {
   creatures = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 30; i++) {
     const c = readJSON(LS.cPrefix + i, null);
     if (c) creatures.push(c);
   }
@@ -6467,7 +6502,8 @@ function makeNewCreature(slot, name, x, y) {
 
 // ── CREATOR'S ROOM (WIDE HORIZONTAL SCROLL + DRAGGABLE WOODEN BOWLS) ──
 function renderRoom() {
-  const canCreateMore = creatures.length < 3;
+  const _ownCount = creatures.filter(c => !c.capturedFrom).length;
+  const canCreateMore = _ownCount < 3;
   const isMoving = movingItem !== null;
 
   const propsHtml = roomProps.map(pr => {
@@ -11039,7 +11075,7 @@ function renderDomainJoystick() {
       const _myPidD = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
       let _btnHtml = `<button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${esc(_rid)}')">⚔️ 결투 신청</button>`;
       if (_exDuel) {
-        if (_exDuel.status === "completed") {
+        if (_exDuel.status === "completed" || _exDuel.status === "captured" || _exDuel.status === "spared") {
           const _tag = _exDuel.winner_id === "draw" ? "무승부" : (_exDuel.winner_id === _myPidD ? "승리" : "패배");
           _btnHtml = `<button class="px-btn small" disabled style="padding:6px 11px;font-size:11.5px;white-space:nowrap;opacity:0.62;">✅ 완료 (${_tag})</button>`;
         } else {
@@ -12586,6 +12622,108 @@ async function _duelApiRespond(payload) {
   return null;
 }
 
+
+const LS_LOST_DUELS = "creator_v3_lost_duels";
+
+async function _syncCapturedLossesFromDuels(duelRows) {
+  if (!Array.isArray(duelRows)) return;
+  const myPid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  if (!myPid) return;
+  const processed = readJSON(LS_LOST_DUELS, {}) || {};
+  let changed = false;
+
+  for (const d of duelRows) {
+    if (!d || d.status !== "captured") continue;
+    const iLost = (d.challenger_id === myPid || d.opponent_id === myPid) && d.winner_id && d.winner_id !== "draw" && d.winner_id !== myPid;
+    if (!iLost || processed[d.id]) continue;
+
+    const lostName = d.challenger_id === myPid ? d.challenger_creature : d.opponent_creature;
+    processed[d.id] = true;
+
+    // 1) Remove from local creatures & localStorage slots
+    if (Array.isArray(creatures)) {
+      const idx = creatures.findIndex(c => c && c.name === lostName);
+      if (idx !== -1) {
+        const removed = creatures.splice(idx, 1)[0];
+        if (removed && removed.slot !== undefined) {
+          try { localStorage.removeItem(LS.cPrefix + removed.slot); } catch (e) {}
+        }
+        changed = true;
+      }
+    }
+    try {
+      for (let i = 0; i < 30; i++) {
+        const obj = readJSON(LS.cPrefix + i, null);
+        if (obj && obj.name === lostName) {
+          localStorage.removeItem(LS.cPrefix + i);
+          changed = true;
+        }
+      }
+    } catch (e) {}
+
+    // 2) Remove from Realm released list so it cannot be re-pushed or controlled!
+    if (typeof loadDomainState === "function" && typeof saveDomainState === "function") {
+      const ds = loadDomainState();
+      const beforeLen = (ds.released || []).length;
+      ds.released = (ds.released || []).filter(r => r && r.name !== lostName);
+      if (ds.released.length !== beforeLen) {
+        saveDomainState(ds);
+        changed = true;
+      }
+    }
+
+    // 3) Ensure Supabase domain_creatures is clean for this lost creature
+    try {
+      if (typeof SB_URL !== "undefined" && typeof SB_KEY !== "undefined") {
+        await fetch(`${SB_URL}/rest/v1/domain_creatures?player_id=eq.${encodeURIComponent(myPid)}`, {
+          method: "GET",
+          headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
+        }).then(async r => {
+          if (!r.ok) return;
+          const rows = await r.json();
+          for (const row of (rows || [])) {
+            if (row.creature_json && row.creature_json.name === lostName) {
+              await fetch(`${SB_URL}/rest/v1/domain_creatures?owner_id=eq.${encodeURIComponent(row.owner_id)}&player_id=eq.${encodeURIComponent(row.player_id)}&creature_id=eq.${encodeURIComponent(row.creature_id)}`, {
+                method: "DELETE",
+                headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
+              });
+            }
+          }
+        });
+      }
+    } catch (e) {}
+
+    if (typeof showTtsFallbackToastSafe === "function") {
+      showTtsFallbackToastSafe(`⚔️ 결투 패배로 "${lostName}"을(를) 빼앗겼어요! (+10g 교환 지급)`, 3400);
+    }
+  }
+
+  writeJSON(LS_LOST_DUELS, processed);
+  if (changed) {
+    if (view === "room") render();
+    else if (view === "yard" && typeof renderDomainCreatures === "function") renderDomainCreatures();
+  }
+}
+
+function triggerDuelCapturePoofFx(targetEl, targetX, targetY) {
+  const world = document.getElementById("roomWorld");
+  if (!world) return;
+  const cx = (targetEl ? (parseFloat(targetEl.style.left) + 72) : (targetX + 72));
+  const cy = (targetEl ? (parseFloat(targetEl.style.top) + 72) : (targetY + 72));
+  const fx = document.createElement("div");
+  fx.className = "duel-capture-fx";
+  fx.style.left = cx + "px";
+  fx.style.top = cy + "px";
+  const sparks = [
+    ["✨", -68, -64], ["⭐", 64, -58], ["💫", -76, 18], ["🌟", 74, 24],
+    ["✨", -32, -82], ["⭐", 34, -80], ["💥", 0, -48], ["🌟", 0, 56]
+  ];
+  fx.innerHTML = `<div class="duel-capture-ring"></div>` +
+    sparks.map(([ico, dx, dy]) => `<div class="duel-capture-spark" style="--dx:${dx}px;--dy:${dy}px;">${ico}</div>`).join("");
+  world.appendChild(fx);
+  setTimeout(() => { try { fx.remove(); } catch (e) {} }, 1150);
+}
+
 const LS_DUEL_CLAIMS = "creator_v3_duel_claims";
 
 function _getDuelClaimsMap() {
@@ -12643,7 +12781,7 @@ async function claimWonDuelCreature(duelId) {
   if (!captured) {
     captured = {
       name: targetName || "전리품 생명",
-      taxonClass: "슬라임",
+      taxonClass: null,
       taxonOrder: "결투 포획",
       taxonFamily: "",
       learnedWords: [],
@@ -12687,6 +12825,10 @@ async function claimWonDuelCreature(duelId) {
   } catch (e) {}
   captured.slot = nextSlot;
   captured.id = `cap_${Date.now()}_${nextSlot}`;
+  captured.learnedWords = Array.isArray(captured.learnedWords) ? captured.learnedWords : [];
+  // Force safe floor position (never wall!) in winner's Room
+  captured.x = 180 + ((nextSlot % 3) * 85);
+  captured.y = 268 + ((nextSlot % 2) * 18);
   delete captured._ownerName;
   captured.capturedFrom = loserName || "상대";
   captured.capturedAt = new Date().toISOString();
@@ -12698,10 +12840,18 @@ async function claimWonDuelCreature(duelId) {
     try { activeSlot = nextSlot; writeJSON(LS.activeSlot, nextSlot); } catch (e) {}
   }
 
-  // 5. Remove captured creature from loser's Realm row on Supabase so it cannot coexist!
+  // 5. Mark duel status="captured" on Supabase so loser's device removes it too, AND delete from domain_creatures!
+  try {
+    await fetch(`${SB_URL}/rest/v1/domain_duels?id=eq.${encodeURIComponent(duelId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` },
+      body: JSON.stringify({ status: "captured" })
+    });
+  } catch (e) {}
+
   if (matchedRow) {
     try {
-      await fetch(`${SB_URL}/rest/v1/domain_creatures?owner_id=eq.${encodeURIComponent(matchedRow.owner_id)}&player_id=eq.${encodeURIComponent(matchedRow.player_id)}&creature_id=eq.${encodeURIComponent(matchedRow.creature_id)}`, {
+      await fetch(`${SB_URL}/rest/v1/domain_creatures?player_id=eq.${encodeURIComponent(matchedRow.player_id)}&creature_id=eq.${encodeURIComponent(matchedRow.creature_id)}`, {
         method: "DELETE",
         headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
       });
@@ -12713,14 +12863,20 @@ async function claimWonDuelCreature(duelId) {
   writeJSON(LS_DUEL_CLAIMS, map);
   playSfx("awaken");
   if (typeof showTtsFallbackToastSafe === "function") {
-    showTtsFallbackToastSafe(`"${captured.name}" 획득! 10g 교환 지급 완료 · 내 방으로 이동합니다!`, 3200);
+    showTtsFallbackToastSafe(`✨ 펑! "${captured.name}" 내 방으로 포획 완료! (10g 교환 지급)`, 3400);
   }
-  // 7. Take winner straight to their Room with the newly captured creature!
+  // 7. Take winner straight to their Room, center scroll on captured creature & play poof sparkle FX!
   closeModal();
   view = "room";
   if (typeof stopDomainLoop === "function") stopDomainLoop();
   if (typeof stopDomainSyncPolling === "function") stopDomainSyncPolling();
   render();
+  setTimeout(() => {
+    const vp = document.getElementById("roomViewport");
+    if (vp) vp.scrollLeft = Math.max(0, captured.x - 130);
+    const el = document.getElementById("bowl-" + nextSlot);
+    triggerDuelCapturePoofFx(el, captured.x, captured.y);
+  }, 60);
 }
 
 async function openDuelInboxModal() {
@@ -12754,14 +12910,14 @@ async function openDuelInboxModal() {
     const _claimState = _getDuelClaimsMap()[d.id] || "";
     const _targetC = d.challenger_id === pid ? d.opponent_creature : d.challenger_creature;
     let _rewardRow = "";
-    if (iWon && !_claimState) {
+    if (iWon && !_claimState && d.status !== "captured" && d.status !== "spared") {
       _rewardRow = `<div style="display:flex;gap:6px;margin-top:7px;">
         <button class="px-btn small" style="flex:1;padding:6px 8px;font-size:11px;" onclick="spareWonDuelCreature('${esc(d.id)}')">봐주기</button>
         <button class="px-btn good small" style="flex:1.6;padding:6px 8px;font-size:11px;" onclick="claimWonDuelCreature('${esc(d.id)}')">⚔️ ${esc(_targetC)} 뺏기 (-10g)</button>
       </div>`;
-    } else if (iWon && _claimState === "claimed") {
+    } else if (iWon && (_claimState === "claimed" || d.status === "captured")) {
       _rewardRow = `<div style="font-size:10.5px;color:#B8F2C6;margin-top:5px;">✅ "${esc(_targetC)}" 내 방으로 이동 완료 (-10g 교환 지급됨)</div>`;
-    } else if (iWon && _claimState === "spared") {
+    } else if (iWon && (_claimState === "spared" || d.status === "spared")) {
       _rewardRow = `<div style="font-size:10.5px;color:#CBB597;margin-top:5px;">🕊️ "${esc(_targetC)}"을(를) 봐주었어요</div>`;
     }
     return `<div style="background:rgba(0,0,0,0.24);border-radius:12px;padding:9px 12px;font-size:11.5px;color:#E6D2B5;line-height:1.45;">
@@ -13100,6 +13256,16 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 18:01",
+    title: "Realm 결투 생명 포획 완전판 (상대 화면 삭제·방 바닥 소환·펑 쌰랄랑 이펙트)",
+    items: [
+      "loadCreatures()를 30슬롯까지 확장해 3마리 이상일 때도 뺏어온 생명이 영구 보관되도록 수정",
+      "뺏어온 생명의 기본 taxonClass(null) 및 방 바닥 중앙 좌표(x: 160~330, y: 268~286) 강제 보정으로 모습 누락·벽 소환 버그 해결",
+      "결투 승리 시 domain_duels.status를 'captured'로 갱신하고, 패배자 기기에서도 실시간 동기화로 해당 생명을 방·Realm에서 완전 삭제",
+      "생명 뺏기 즉시 내 방으로 이동하며 황금 별빛 '펑! 쌰랄랑~' 포획 이펙트 & 사운드 연출 추가"
+    ]
+  },
   {
     dt: "2026-12-30 17:51",
     title: "Realm 결투 승리 시 상대 생명 뺏기 → 내 방 자동 이동 + 10g 교환 지급 완성",
