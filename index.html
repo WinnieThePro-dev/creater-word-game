@@ -11083,7 +11083,7 @@ function startDomainLoop() {
             if (!r._lastSfxAt || now - r._lastSfxAt >= cadence) {
               r._lastSfxAt = now;
               if (isJoyControlled) playCreatureMoveSfx(aCls, 0.90);
-              else if (domainCam.scale > 0.42) playCreatureMoveSfx(aCls, 0.22);
+              else if (domainCam.scale > 0.34) playCreatureMoveSfx(aCls, 0.36);
             }
           } else if (el.classList.contains("moving")) {
             el.classList.remove("moving");
@@ -11795,10 +11795,10 @@ function getCreatureMoveAnimClass(c) {
 let _cachedSfxNoiseBuf = null;
 function getCachedNoiseBuf() {
   if (!_cachedSfxNoiseBuf && audioCtx) {
-    const len = Math.floor(audioCtx.sampleRate * 0.12);
+    const len = Math.floor(audioCtx.sampleRate * 0.14);
     const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
     const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1);
     _cachedSfxNoiseBuf = buf;
   }
   return _cachedSfxNoiseBuf;
@@ -11808,86 +11808,111 @@ function playCreatureMoveSfx(animClass, volScale) {
   if (!settings || !settings.sfx) return;
   try {
     ensureAudioCtx();
-    if (!audioCtx || audioCtx.state !== "running") return;
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    if (audioCtx.state !== "running") return;
     const now = audioCtx.currentTime;
-    const v = Math.max(0.02, Math.min(1, volScale == null ? 0.85 : volScale));
+    const v = Math.max(0.08, Math.min(1, volScale == null ? 0.90 : volScale));
 
     if (animClass === "anim-bird") {
-      // Soft airy feather wing-flap whoosh
+      // Crisp airy feather wing-flap whoosh
       const buf = getCachedNoiseBuf();
       if (!buf) return;
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
       const bp = audioCtx.createBiquadFilter();
       bp.type = "bandpass";
-      bp.frequency.setValueAtTime(520, now);
-      bp.frequency.exponentialRampToValueAtTime(190, now + 0.10);
-      bp.Q.value = 1.4;
+      bp.frequency.setValueAtTime(640, now);
+      bp.frequency.exponentialRampToValueAtTime(240, now + 0.11);
+      bp.Q.value = 1.2;
       const g = audioCtx.createGain();
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.14 * v, now + 0.025);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      g.gain.linearRampToValueAtTime(0.22 * v, now + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
       src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
-      src.start(now); src.stop(now + 0.12);
+      src.start(now); src.stop(now + 0.13);
     } else if (animClass === "anim-hop") {
       // Bouncy playful springy hop plop
       const o = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       o.type = "sine";
-      o.frequency.setValueAtTime(185, now);
-      o.frequency.exponentialRampToValueAtTime(380, now + 0.065);
-      o.frequency.exponentialRampToValueAtTime(155, now + 0.14);
+      o.frequency.setValueAtTime(210, now);
+      o.frequency.exponentialRampToValueAtTime(420, now + 0.06);
+      o.frequency.exponentialRampToValueAtTime(170, now + 0.14);
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.11 * v, now + 0.015);
+      g.gain.linearRampToValueAtTime(0.18 * v, now + 0.014);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       o.connect(g); g.connect(audioCtx.destination);
       o.start(now); o.stop(now + 0.16);
     } else if (animClass === "anim-walk") {
-      // Crisp soft grass footstep patter
+      // Distinct crisp soft grass footstep tok-tok (audible on phone speakers!)
+      const o = audioCtx.createOscillator();
+      const og = audioCtx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(190, now);
+      o.frequency.exponentialRampToValueAtTime(95, now + 0.055);
+      og.gain.setValueAtTime(0.001, now);
+      og.gain.linearRampToValueAtTime(0.20 * v, now + 0.008);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      o.connect(og); og.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 0.07);
+
       const buf = getCachedNoiseBuf();
-      if (!buf) return;
-      const src = audioCtx.createBufferSource();
-      src.buffer = buf;
-      const lp = audioCtx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.setValueAtTime(420, now);
-      const g = audioCtx.createGain();
-      g.gain.setValueAtTime(0.12 * v, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-      src.connect(lp); lp.connect(g); g.connect(audioCtx.destination);
-      src.start(now); src.stop(now + 0.05);
+      if (buf) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(750, now);
+        bp.Q.value = 1.0;
+        const ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(0.16 * v, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        src.connect(bp); bp.connect(ng); ng.connect(audioCtx.destination);
+        src.start(now); src.stop(now + 0.06);
+      }
     } else if (animClass === "anim-swim") {
-      // Soft bubbly water swish
+      // Clear bubbly water swish-bloop
       const o = audioCtx.createOscillator();
       const g = audioCtx.createGain();
-      o.type = "triangle";
-      o.frequency.setValueAtTime(280, now);
-      o.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+      o.type = "sine";
+      o.frequency.setValueAtTime(300, now);
+      o.frequency.exponentialRampToValueAtTime(620, now + 0.095);
       g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.075 * v, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+      g.gain.linearRampToValueAtTime(0.17 * v, now + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       o.connect(g); g.connect(audioCtx.destination);
-      o.start(now); o.stop(now + 0.11);
+      o.start(now); o.stop(now + 0.12);
     } else {
-      // Light dry grass rustle-scurry (reptile)
+      // Clear crisp dry grass rustle-scurry (reptile)
       const buf = getCachedNoiseBuf();
       if (!buf) return;
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
-      const hp = audioCtx.createBiquadFilter();
-      hp.type = "highpass";
-      hp.frequency.setValueAtTime(1600, now);
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1450, now);
+      bp.Q.value = 0.9;
       const g = audioCtx.createGain();
-      g.gain.setValueAtTime(0.05 * v, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-      src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
-      src.start(now); src.stop(now + 0.065);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.18 * v, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+      src.start(now); src.stop(now + 0.08);
     }
   } catch (e) {}
 }
 
-
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:30",
+    title: "Realm 5종족 이동 효과음 밸런스 & 무음 버그 완전 수정",
+    items: [
+      "포유류·파충류 소리가 잘리던 공용 노이즈 버퍼 파형(sine 페이드인)을 평탄한 백색 노이즈로 교체",
+      "5종족(조류·양서류/슬라임·포유류·어류·파충류) 모두 아이폰 스피커에서 또렷하게 들리도록 볼륨·주파수 균형 보정",
+      "audioCtx.state === 'suspended' 자동 복구(resume) 추가"
+    ]
+  },
   {
     dt: "2026-12-30 16:28",
     title: "Realm 60fps 초경량 최적화 (화면 밖 컬링 · 노이즈 버퍼 캐시 · DOM 캐시)",
