@@ -12586,7 +12586,6 @@ async function _duelApiRespond(payload) {
   return null;
 }
 
-async 
 const LS_DUEL_CLAIMS = "creator_v3_duel_claims";
 
 function _getDuelClaimsMap() {
@@ -12724,7 +12723,7 @@ async function claimWonDuelCreature(duelId) {
   render();
 }
 
-function openDuelInboxModal() {
+async function openDuelInboxModal() {
   playSfx("tap");
   const pid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
   openModal(`<div style="padding:16px;text-align:center;color:#E6D2B5;">결투함 불러오는 중...</div>`);
