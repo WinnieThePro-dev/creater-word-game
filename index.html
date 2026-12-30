@@ -3528,10 +3528,14 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   inset: 0;
   transform-style: preserve-3d;
   transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   will-change: transform;
 }
 .domain-world {
   transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 .domain-prop-3d {
   position: absolute;
@@ -6162,6 +6166,7 @@ function renderYard() {
           </div>
         </div>
         <div id="domainScreenOverlay" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:12;"></div>
+        <div id="domainHorizonFog" style="position:absolute;inset:0;pointer-events:none;z-index:16;opacity:0;background:linear-gradient(180deg,rgba(24,42,28,0.92) 0%,rgba(38,64,42,0.62) 20%,rgba(68,104,68,0.20) 44%,rgba(68,104,68,0) 68%);transition:opacity 0.1s linear;"></div>
         <div id="domainRemoteLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:14;"></div>
         <div id="domainCreaturesLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:15;"></div>
       </div>
@@ -10230,7 +10235,7 @@ function updateDomainBillboards() {
 
 function toggleDomainTilt() {
   playSfx("tap");
-  domainTiltDeg = domainTiltDeg > 15 ? 0 : 54;
+  domainTiltDeg = domainTiltDeg > 15 ? 0 : 66;
   applyDomainTransform();
 }
 
@@ -10262,7 +10267,7 @@ function buildDomainWorldV2Html() {
     <!-- Subtle inner meadow ring -->
     <div style="position:absolute;left:${C - 820}px;top:${C - 820}px;width:1640px;height:1640px;border-radius:50%;border:2px dashed rgba(255,248,214,0.16);pointer-events:none;"></div>
     <!-- Center stone arena (440x440) -->
-    <svg width="440" height="440" viewBox="0 0 440 440" style="position:absolute;left:${C - 220}px;top:${C - 220}px;pointer-events:none;">
+    <svg width="440" height="440" viewBox="0 0 440 440" shape-rendering="geometricPrecision" style="position:absolute;left:${C - 220}px;top:${C - 220}px;pointer-events:none;transform:translateZ(0);backface-visibility:hidden;">
       <defs>
         <radialGradient id="arenaStoneV2" cx="46%" cy="42%" r="55%">
           <stop offset="0%" stop-color="#E2D9CB"/>
@@ -10483,11 +10488,16 @@ function applyDomainTransform() {
   } else {
     domainCam.y = Math.min(0, Math.max(vh - maxH, domainCam.y));
   }
-  domainTiltDeg = Math.max(0, Math.min(62, domainTiltDeg));
+  domainTiltDeg = Math.max(0, Math.min(72, domainTiltDeg));
   if (stage) {
     stage.style.transform = `rotateX(${domainTiltDeg.toFixed(1)}deg) rotateZ(${domainYawDeg.toFixed(1)}deg)`;
   }
-  world.style.transform = `translate3d(${domainCam.x.toFixed(1)}px, ${domainCam.y.toFixed(1)}px, 0) scale(${domainCam.scale.toFixed(3)})`;
+  world.style.transform = `translate3d(${domainCam.x.toFixed(2)}px, ${domainCam.y.toFixed(2)}px, 0) scale(${domainCam.scale.toFixed(4)})`;
+  const fogEl = document.getElementById("domainHorizonFog");
+  if (fogEl) {
+    const fogOp = Math.max(0, Math.min(1, (domainTiltDeg - 16) / 48));
+    fogEl.style.opacity = fogOp.toFixed(3);
+  }
   updateDomainBillboards();
 }
 
@@ -10939,7 +10949,7 @@ function attachDomainGestures() {
         const dyMid = mid.y - lastPinchMid.y;
         const distChange = lastPinchDist ? Math.abs(dist - lastPinchDist) : 0;
         if (Math.abs(dyMid) > 1.2 && Math.abs(dyMid) > distChange * 0.45 && Math.abs(dyMid) >= Math.abs(dxMid) * 0.65) {
-          domainTiltDeg = Math.max(0, Math.min(62, domainTiltDeg - dyMid * 0.26));
+          domainTiltDeg = Math.max(0, Math.min(72, domainTiltDeg - dyMid * 0.28));
         }
         if (Math.abs(dxMid) > 1.2 && Math.abs(dxMid) > distChange * 0.45 && Math.abs(dxMid) >= Math.abs(dyMid) * 0.65) {
           domainYawDeg = (domainYawDeg - dxMid * 0.36) % 360;
@@ -11498,6 +11508,12 @@ function syncDomainPropsOverlay(force) {
     const u = Math.max(0.16, Math.min(2.2, camS * persp * (item.isTorch ? 1.15 : 1.05 * item.sc)));
     item.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(-50%,-100%) scale(${u.toFixed(3)})`;
     item.el.style.zIndex = String(Math.max(1, (sy | 0)));
+    if (domainTiltDeg > 16) {
+      const distFade = Math.max(0.14, Math.min(1, 1 - ((-z3 - 120) / 760) * ((domainTiltDeg - 16) / 56)));
+      item.el.style.opacity = distFade.toFixed(2);
+    } else if (item.el.style.opacity !== "1") {
+      item.el.style.opacity = "1";
+    }
   }
 }
 
@@ -11543,6 +11559,15 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:09",
+    title: "Realms 원판 떨림 제거 · 72° 저각 3D 시점 · 거리 안개(Fog) 추가",
+    items: [
+      "중앙 돌 원판 및 3D 스테이지에 backface-visibility: hidden 및 서브픽셀 정밀 좌표를 적용해 이동 시 떨림 완화",
+      "최대 3D 기울기를 62°에서 72°로 확대(3D 토글 기본 66°)",
+      "기울기에 비례해 상단 먼 지평선이 안개로 흐려지고, 먼 나무도 거리에 따라 투명도가 부드럽게 낮아지도록 구현"
+    ]
+  },
   {
     dt: "2026-12-30 16:07",
     title: "Realms 손가락 1:1 물리 바닥 그립(회전·기울기 방향 보정)",
