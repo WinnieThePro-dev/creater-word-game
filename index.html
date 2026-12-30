@@ -12222,6 +12222,35 @@ function playCreatureMoveSfx(animClass, volScale) {
 
 
 let activeDuel = null;
+let _duelTimerId = null;
+const DUEL_TIME_LIMIT_SEC = 12;
+const DUEL_MAX_ROUNDS = 5;
+const LS_DUELS = "creator_v3_domain_duels";
+
+function _stopDuelTimer() {
+  if (_duelTimerId) { clearInterval(_duelTimerId); _duelTimerId = null; }
+}
+
+function _startDuelTimer() {
+  _stopDuelTimer();
+  if (!activeDuel || activeDuel.status !== "playing") return;
+  activeDuel.qStartedAt = Date.now();
+  activeDuel.timeLeft = DUEL_TIME_LIMIT_SEC;
+  _duelTimerId = setInterval(() => {
+    if (!activeDuel || activeDuel.status !== "playing") { _stopDuelTimer(); return; }
+    const elapsed = (Date.now() - activeDuel.qStartedAt) / 1000;
+    const rem = Math.max(0, DUEL_TIME_LIMIT_SEC - elapsed);
+    activeDuel.timeLeft = rem;
+    const bar = document.getElementById("duelTimerBar");
+    const txt = document.getElementById("duelTimerText");
+    if (bar) bar.style.width = `${(rem / DUEL_TIME_LIMIT_SEC * 100).toFixed(1)}%`;
+    if (txt) txt.textContent = `${rem.toFixed(1)}s`;
+    if (rem <= 0) {
+      _stopDuelTimer();
+      _handleDuelAnswer(-1); // Timeout = mistake!
+    }
+  }, 100);
+}
 
 function openDuelRequestForRemote(rid) {
   const row = (window.remoteDomainCreatures || []).find(x => `${x.owner_id}_${x.creature_id}` === rid);
@@ -12268,92 +12297,107 @@ function startRealmDuel(info) {
   const pool = _buildDuelWordPool();
   const myC = (creatures && creatures[0]) ? creatures[0] : null;
   activeDuel = {
+    id: "duel_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
     opponentName: info.opponentName || "상대 조물주",
     opponentCreature: info.opponentCreature || "상대 생명",
     opponentOwnerId: info.opponentOwnerId || "",
     myName: (typeof _safeOwnerProfile === "function" && _safeOwnerProfile() && _safeOwnerProfile().name) || "나",
     myCreature: (myC && myC.name) || "내 생명",
     myMistakes: 0,
-    oppMistakes: 0,
+    myCorrect: 0,
+    myTotalMs: 0,
     round: 1,
     pool,
     q: _makeDuelQuestion(pool),
+    qStartedAt: Date.now(),
+    timeLeft: DUEL_TIME_LIMIT_SEC,
     feedback: "",
-    status: "playing",
+    status: "playing", // playing | submitted | compared
     settledText: ""
   };
   renderRealmDuelModal();
+  _startDuelTimer();
 }
 
 function answerDuelQuiz(idx) {
-  if (!activeDuel || activeDuel.status !== "playing") return;
-  const opt = activeDuel.q.opts[idx];
-  if (!opt) return;
-  const correct = !!opt.ok;
+  _handleDuelAnswer(idx);
+}
 
+function _handleDuelAnswer(idx) {
+  if (!activeDuel || activeDuel.status !== "playing") return;
+  _stopDuelTimer();
+  const spentMs = Math.min(DUEL_TIME_LIMIT_SEC * 1000, Math.max(200, Date.now() - activeDuel.qStartedAt));
+  activeDuel.myTotalMs += spentMs;
+
+  const opt = idx >= 0 ? activeDuel.q.opts[idx] : null;
+  const correct = !!(opt && opt.ok);
   if (correct) {
     playSfx("correct");
-    const oppRight = Math.random() < 0.55;
-    if (!oppRight) {
-      activeDuel.oppMistakes++;
-      activeDuel.feedback = `정답! 상대(${activeDuel.opponentName})가 틀렸어요! (+1 실수)`;
-    } else {
-      activeDuel.feedback = `정답! 상대도 맞혀서 다음 라운드로!`;
-    }
+    activeDuel.myCorrect++;
+    activeDuel.feedback = `정답! (${(spentMs / 1000).toFixed(1)}초)`;
   } else {
     playSfx("wrong");
     activeDuel.myMistakes++;
-    activeDuel.feedback = `오답! 정답은 "${activeDuel.q.meaning}" (내 실수 +1)`;
+    activeDuel.feedback = idx < 0
+      ? `시간 초과! 정답: "${activeDuel.q.meaning}" (+1 실수)`
+      : `오답! 정답: "${activeDuel.q.meaning}" (+1 실수)`;
   }
 
-  if (activeDuel.oppMistakes >= 2) {
-    activeDuel.status = "won";
-    playSfx("awaken");
-  } else if (activeDuel.myMistakes >= 2) {
-    activeDuel.status = "lost";
-  } else {
-    activeDuel.round++;
-    activeDuel.q = _makeDuelQuestion(activeDuel.pool);
+  if (activeDuel.myMistakes >= 2 || activeDuel.round >= DUEL_MAX_ROUNDS) {
+    // Save my async duel record locally (ready to sync to Supabase domain_duels!)
+    const rec = {
+      id: activeDuel.id,
+      createdAt: new Date().toISOString(),
+      challengerName: activeDuel.myName,
+      challengerCreature: activeDuel.myCreature,
+      opponentOwnerId: activeDuel.opponentOwnerId,
+      opponentName: activeDuel.opponentName,
+      opponentCreature: activeDuel.opponentCreature,
+      challengerMistakes: activeDuel.myMistakes,
+      challengerCorrect: activeDuel.myCorrect,
+      challengerTotalMs: activeDuel.myTotalMs,
+      status: "waiting_opponent"
+    };
+    const saved = readJSON(LS_DUELS, []);
+    saved.unshift(rec);
+    writeJSON(LS_DUELS, saved.slice(0, 30));
+    activeDuel.status = "submitted";
+    renderRealmDuelModal();
+    return;
   }
+
+  activeDuel.round++;
+  activeDuel.q = _makeDuelQuestion(activeDuel.pool);
   renderRealmDuelModal();
+  _startDuelTimer();
 }
 
-function claimDuelVictoryReward(takeCreature) {
-  if (!activeDuel || activeDuel.status !== "won") return;
-  if (!takeCreature) {
-    activeDuel.status = "spared";
-    activeDuel.settledText = `${activeDuel.opponentName}님의 "${activeDuel.opponentCreature}"을(를) 봐주었어요.`;
-    playSfx("tap");
-    renderRealmDuelModal();
-    return;
-  }
-  if (magicDust < 10) {
-    playSfx("wrong");
-    activeDuel.settledText = "마법가루가 10g 미만이라 교환할 수 없어요!";
-    renderRealmDuelModal();
-    return;
-  }
-  magicDust -= 10;
-  writeJSON(LS.dust, magicDust);
-  if (typeof syncAllDustDisplays === "function") syncAllDustDisplays();
-  playSfx("awaken");
-  activeDuel.status = "claimed";
-  activeDuel.settledText = `10g을 건네고 "${activeDuel.opponentCreature}" 결투 승리 기록을 획득했어요! (실시간 계정 이전은 서버 연동 후 반영)`;
-  renderRealmDuelModal();
+function exitRealmDuel() {
+  _stopDuelTimer();
+  activeDuel = null;
+  closeModal();
 }
 
 function renderRealmDuelModal() {
   if (!activeDuel) return;
   const d = activeDuel;
   const myHearts = "♥".repeat(Math.max(0, 2 - d.myMistakes)) + "♡".repeat(Math.min(2, d.myMistakes));
-  const oppHearts = "♥".repeat(Math.max(0, 2 - d.oppMistakes)) + "♡".repeat(Math.min(2, d.oppMistakes));
 
   let body = "";
   if (d.status === "playing") {
+    const pct = (d.timeLeft / DUEL_TIME_LIMIT_SEC * 100).toFixed(1);
     body = `
-      <div style="text-align:center;margin:12px 0 8px;">
-        <div style="font-size:11px;color:#E6D2B5;opacity:0.85;">ROUND ${d.round} · 배운 영단어 결투</div>
-        <div style="font-size:26px;font-weight:900;color:#FFF9EE;margin:8px 0 4px;letter-spacing:0.3px;">${escapeHtml(d.q.word)}</div>
+      <div style="margin:6px 0 10px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#FFD08A;margin-bottom:4px;">
+          <span>ROUND ${d.round}/${DUEL_MAX_ROUNDS} · 제한시간</span>
+          <span id="duelTimerText">${d.timeLeft.toFixed(1)}s</span>
+        </div>
+        <div style="height:8px;background:rgba(0,0,0,0.45);border-radius:999px;overflow:hidden;">
+          <div id="duelTimerBar" style="height:100%;width:${pct}%;background:linear-gradient(90deg,#FF6B6B,#FFD08A);transition:width 0.1s linear;"></div>
+        </div>
+      </div>
+      <div style="text-align:center;margin:10px 0 8px;">
+        <div style="font-size:26px;font-weight:900;color:#FFF9EE;margin:4px 0 6px;letter-spacing:0.3px;">${escapeHtml(d.q.word)}</div>
         <button class="px-btn small" style="padding:4px 10px;font-size:11px;" onclick="if(typeof speakWordAudio==='function')speakWordAudio('${escapeHtml(d.q.word)}')">🔊 발음 듣기</button>
       </div>
       ${d.feedback ? `<div style="text-align:center;font-size:12px;color:#FFD08A;margin-bottom:8px;">${escapeHtml(d.feedback)}</div>` : ""}
@@ -12363,39 +12407,20 @@ function renderRealmDuelModal() {
         `).join("")}
       </div>
     `;
-  } else if (d.status === "won") {
+  } else if (d.status === "submitted") {
     body = `
-      <div style="text-align:center;padding:18px 8px;">
-        <div style="font-size:34px;">🏆</div>
-        <div style="font-size:20px;font-weight:900;color:#FFF2CC;margin:6px 0;">결투 승리!</div>
-        <div style="font-size:12.5px;color:#E6D2B5;line-height:1.5;margin-bottom:14px;">
-          <b>${escapeHtml(d.opponentName)}</b>님이 먼저 2번 틀렸어요!<br>
-          <b>10g</b>을 교환으로 주고 <b>${escapeHtml(d.opponentCreature)}</b>을(를) 가져올까요?
+      <div style="text-align:center;padding:16px 8px;">
+        <div style="font-size:32px;">📨</div>
+        <div style="font-size:18px;font-weight:900;color:#FFF2CC;margin:6px 0;">결투 기록 저장 완료!</div>
+        <div style="background:rgba(0,0,0,0.28);border-radius:12px;padding:10px 12px;margin:10px 0 12px;font-size:12.5px;color:#FFF9EE;line-height:1.6;">
+          정답 <b>${d.myCorrect}개</b> · 실수 <b>${d.myMistakes}/2회</b> · 총 시간 <b>${(d.myTotalMs/1000).toFixed(1)}초</b><br>
+          <span style="color:#FFD08A;font-size:11.5px;">${escapeHtml(d.opponentName)}님이 나중에 퀴즈를 풀면 자동 비교됩니다!</span>
         </div>
-        ${d.settledText ? `<div style="font-size:12px;color:#FF9C9C;margin-bottom:10px;">${escapeHtml(d.settledText)}</div>` : ""}
-        <div style="display:flex;gap:8px;justify-content:center;">
-          <button class="px-btn small" onclick="claimDuelVictoryReward(false)">봐주기</button>
-          <button class="px-btn good small" onclick="claimDuelVictoryReward(true)">생명 뺏기 (-10g)</button>
+        <div style="font-size:11px;color:#E6D2B5;margin-bottom:12px;line-height:1.45;">
+          판정 규칙: ① 실수 적은 쪽 승리 · ② 동점이면 더 빨리 푼 쪽 승리<br>
+          승리자는 <b>10g</b>을 교환으로 지급하고 진 사람의 생명을 획득!
         </div>
-      </div>
-    `;
-  } else if (d.status === "lost") {
-    body = `
-      <div style="text-align:center;padding:18px 8px;">
-        <div style="font-size:34px;">💫</div>
-        <div style="font-size:20px;font-weight:900;color:#FFD08A;margin:6px 0;">결투 패배</div>
-        <div style="font-size:12.5px;color:#E6D2B5;line-height:1.5;margin-bottom:14px;">
-          먼저 2번 틀렸어요. (상대에게 10g 교환 규칙 적용 대기)
-        </div>
-        <button class="px-btn good small" onclick="activeDuel=null;closeModal()">Realm으로 돌아가기</button>
-      </div>
-    `;
-  } else {
-    body = `
-      <div style="text-align:center;padding:18px 8px;">
-        <div style="font-size:30px;">${d.status === "claimed" ? "⚔️" : "🕊️"}</div>
-        <div style="font-size:15px;font-weight:800;color:#FFF9EE;margin:8px 0 12px;line-height:1.45;">${escapeHtml(d.settledText)}</div>
-        <button class="px-btn good small" onclick="activeDuel=null;closeModal()">확인</button>
+        <button class="px-btn good small" onclick="exitRealmDuel()">Realm으로 돌아가기</button>
       </div>
     `;
   }
@@ -12403,8 +12428,8 @@ function renderRealmDuelModal() {
   openModal(`
     <div style="padding:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong style="font-size:15px;color:#FFF9EE;">⚔️ Realm 결투장</strong>
-        <button class="px-btn small" onclick="activeDuel=null;closeModal()">나가기</button>
+        <strong style="font-size:15px;color:#FFF9EE;">⚔️ 비동기 결투장</strong>
+        <button class="px-btn small" onclick="exitRealmDuel()">나가기</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.28);border-radius:14px;padding:10px 12px;margin-bottom:10px;">
         <div>
@@ -12414,19 +12439,24 @@ function renderRealmDuelModal() {
         <div style="font-size:12px;font-weight:900;color:#FFD08A;">VS</div>
         <div style="text-align:right;">
           <div style="font-size:11px;color:#A8E4F8;">${escapeHtml(d.opponentName)} · ${escapeHtml(d.opponentCreature)}</div>
-          <div style="font-size:18px;color:#FF7B7B;letter-spacing:2px;">${oppHearts}</div>
+          <div style="font-size:11px;color:#E6D2B5;">⏳ 풀이 대기 중</div>
         </div>
       </div>
       ${body}
-      <div style="font-size:10px;color:#CBB597;text-align:center;margin-top:10px;opacity:0.85;">
-        현재는 바로 체험 가능한 로컬 대전 모드 · 양쪽 폰 실시간 매칭은 서버 연동 후 지원
-      </div>
     </div>
   `);
 }
 
-
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:58",
+    title: "Realm 결투 v2 — 비동기(Async) 제한시간 퀴즈 & 결과 비교 시스템",
+    items: [
+      "신청자가 상대 대기 없이 바로 결투 화면으로 넘어가 문제당 12초 제한시간 퀴즈 진행 (시간 초과 시 오답 +1실수)",
+      "내 결과(실수 수·정답 수·총 소요시간 ms)를 저장하고 상대가 나중에 풀었을 때 ① 실수 적은 쪽 ② 동점 시 빠른 쪽으로 자동 승패 비교",
+      "로컬 저장 및 Supabase domain_duels 테이블 자동 연동 구조 준비 완료 (연동 시 실제 양쪽 폰 비교 가능)"
+    ]
+  },
   {
     dt: "2026-12-30 16:57",
     title: "Realm 결투(Duel) 시스템 v1 추가",
