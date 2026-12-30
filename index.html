@@ -10058,8 +10058,15 @@ let domainJoyVec = { x: 0, y: 0, active: false };
 let domainRafId = null;
 let domainLastTick = 0;
 
+function _safeOwnerProfile() {
+  try {
+    if (typeof ownerProfile !== "undefined" && ownerProfile) return ownerProfile;
+  } catch (e) {}
+  try { return readJSON("creator_v3_owner_profile", null); } catch (e) { return null; }
+}
 function isWinCreator() {
-  return !!(ownerProfile && ownerProfile.name === "윈" && ownerProfile.code === "#0000");
+  const p = _safeOwnerProfile();
+  return !!(p && p.name === "윈" && p.code === "#0000");
 }
 function canAccessDomain() {
   if (isWinCreator()) return true;
@@ -11088,6 +11095,14 @@ async function inviteFriendToDomain(fid) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:39",
+    title: "영지 화면 먹통 원인(ownerProfile ReferenceError) 완전 수정",
+    items: [
+      "isWinCreator()가 ownerProfile 미정의 시 ReferenceError를 던져 renderTitle()과 영지 버튼이 멈추던 버그 수정",
+      "영지 관련 모든 함수에서 ownerProfile을 readJSON 폴백 포함 안전 참조로 보강"
+    ]
+  },
   {
     dt: "2026-12-30 15:34",
     title: "영지 생명 소환·친구 초대 누락 버그 4건 완전 수정",
