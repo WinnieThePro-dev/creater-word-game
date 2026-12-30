@@ -5991,7 +5991,7 @@ function renderRoom() {
       <div style="font-size:11px;color:var(--muted);">${esc(themeObj.name)}</div>
     </div>
 
-    <div class="room-viewport theme-${activeTheme}" id="roomViewport" style="${(isMoving && (movingItem.type === "creature" || movingItem.mode === "move")) ? "overflow-x:hidden;touch-action:none;" : ""}">
+    <div class="room-viewport theme-${activeTheme}" id="roomViewport" style="overflow-x:auto;touch-action:pan-x;">
       <div class="room-world" id="roomWorld">
         ${propsHtml}
         ${bowlHtml}
@@ -9668,6 +9668,14 @@ function getDecoIcon(id, cat) {
 /* UPDATE_LOG_JS_INSTALLED */
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 14:25",
+    title: "편집 모드 중 방 배경 좌우 스크롤 허용",
+    items: [
+      "캐릭터·장식 편집 중에도 빈 배경을 손가락으로 밀면 방이 부드럽게 좌우 이동",
+      "편집 대상(.moving-target)을 직접 잡을 때는 기존처럼 대상만 정밀 이동"
+    ]
+  },
   {
     dt: "2026-12-30 14:20",
     title: "스크롤 완전 봉인 & 피클 미니앱 돌벽 배경 복구",
