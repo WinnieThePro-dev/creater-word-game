@@ -3694,6 +3694,29 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   animation: duelSparkFly 1.05s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
 }
 
+
+/* iOS Home Screen Standalone PWA vertical balance (leaves normal Safari unchanged!) */
+@media (display-mode: standalone) {
+  .app {
+    padding-top: max(env(safe-area-inset-top, 0px), 62px) !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 38px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    min-height: 100dvh !important;
+    box-sizing: border-box !important;
+  }
+}
+body.is-standalone .app {
+  padding-top: max(env(safe-area-inset-top, 0px), 62px) !important;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 38px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  min-height: 100dvh !important;
+  box-sizing: border-box !important;
+}
+
 </style>
 
 <style id="SAFE_REALM_VIEWPORT_FIX">
@@ -5906,6 +5929,12 @@ function chooseTaxonFamily(famName) {
   closeModal();
   showTtsFallbackToastSafe(`✦ ${c.name}이(가) ${famName}(으)로 각성했어요! (+150g)`, 5000);
   render();
+
+try {
+  if (window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) {
+    document.body.classList.add('is-standalone');
+  }
+} catch (e) {}
 }
 
 function generateTraitChoices(c) {
@@ -13343,6 +13372,13 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 20:59",
+    title: "iOS 홈 화면 웹앱(standalone) 상단 여백 및 세로 중앙 정렬 보정",
+    items: [
+      "일반 사파리 레이아웃은 그대로 유지하고, 홈 화면에 추가해 연 전체화면(standalone) 모드에서만 상단 여백 확대(62px) 및 전체 화면 세로 중앙 배치 적용"
+    ]
+  },
   {
     dt: "2026-12-30 20:56",
     title: "웹사이트 앱 아이콘 골드 슬라임 A(v3)로 교체",
