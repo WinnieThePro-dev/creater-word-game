@@ -6549,20 +6549,22 @@ function renderFriendsModalBody() {
 
   root.innerHTML = `
     <div id="friendsModalMarker" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-      <div class="px-box modal-card" style="max-height:82dvh;overflow-y:auto;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div class="px-box modal-card" style="height:430px;max-height:78dvh;display:flex;flex-direction:column;">
+        <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <strong style="font-size:14px;">친구</strong>
           <div style="display:flex;gap:6px;">
             <button class="px-btn small good" style="min-width:34px;font-size:15px;" onclick="openAddFriendModal()" aria-label="친구 추가">+</button>
             <button class="px-btn small" onclick="closeModal()">닫기</button>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+        <div style="flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
           <button class="px-btn small ${friendsTab === "friends" ? "magic" : ""}" onclick="friendsTab='friends';renderFriendsModalBody();">친구 (${friendsList.length})</button>
           <button class="px-btn small ${friendsTab === "requests" ? "magic" : ""}" onclick="friendsTab='requests';renderFriendsModalBody();">요청함${reqBadge}</button>
         </div>
-        ${bodyHtml}
-        <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:10px;">
+        <div style="flex:1;min-height:0;overflow-y:auto;">
+          ${bodyHtml}
+        </div>
+        <div style="flex:0 0 auto;font-size:10px;color:var(--muted);text-align:center;margin-top:8px;">
           ※ 이름 전체 또는 숫자 4자리 #코드를 정확히 입력해 검색하세요.
         </div>
       </div>
