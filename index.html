@@ -11028,7 +11028,7 @@ function startDomainLoop() {
     if (domainState && Array.isArray(domainState.released)) {
       let dirty = false;
       domainState.released.forEach(r => {
-        const el = document.querySelector(`.domain-creature[data-did="${CSS.escape(r.id)}"]`);
+        let el = r._el; if (!el || !el.isConnected) { el = document.querySelector(`.domain-creature[data-did="${CSS.escape(r.id)}"]`); r._el = el; }
         let isMovingNow = false;
         let isJoyControlled = false;
         if (r.id === domainSelectedId) {
@@ -11046,7 +11046,7 @@ function startDomainLoop() {
           const _aiCls = (el && el.getAttribute("data-anim")) || "anim-hop";
           if (!r._swimDir) r._swimDir = Math.random() < 0.5 ? 1 : -1;
           const _aiClock = Date.now();
-          if (!r._aiStaggered) { r._aiStaggered = true; r.targetX = null; r.targetY = null; r.waitUntil = _aiClock + 800 + Math.random() * 15500; }
+          if (!r._aiStaggered) { r._aiStaggered = true; r.targetX = null; r.targetY = null; r.waitUntil = _aiClock + 500 + Math.random() * 25500; }
           if (r.targetX == null || r.targetY == null) {
             if (_aiClock >= r.waitUntil) {
               pickSpeciesAiTarget(r, _aiCls, domainState.released);
@@ -11094,9 +11094,13 @@ function startDomainLoop() {
         if (el) {
           const p = projectDomainWorldToScreen(r.x, r.y);
           const u = Math.max(0.22, Math.min(2.2, domainCam.scale * p.persp * 1.18));
-          el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
+          const _tk = `${p.sx.toFixed(1)}|${p.sy.toFixed(1)}|${u.toFixed(3)}`;
+          if (r._lastTfKey !== _tk) {
+            el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
+            r._lastTfKey = _tk;
+          }
           const _cz = Math.max(1, (p.sy | 0)); if (r._lastZ !== _cz) { el.style.zIndex = String(_cz); r._lastZ = _cz; }
-          applyCreatureHeadingTransform(el, !!r.facingRight);
+          const _fr = !!r.facingRight; if (r._lastFr !== _fr) { applyCreatureHeadingTransform(el, _fr); r._lastFr = _fr; }
           if (isMovingNow) {
             if (!el.classList.contains("moving")) el.classList.add("moving");
             const aCls = el.getAttribute("data-anim") || "anim-hop";
@@ -11813,13 +11817,13 @@ function pickSpeciesAiTarget(r, animClass, allReleased) {
     tx = r.x + Math.cos(ang) * dist;
     ty = r.y + Math.sin(ang) * dist;
     speed = 62;
-    waitMs = 8000 + Math.random() * 9000;
+    waitMs = Math.random() < 0.25 ? (2200 + Math.random() * 4300) : (9000 + Math.random() * 24000);
   } else if (animClass === "anim-walk") {
     const dist = 36 + Math.random() * 34;
     tx = r.x + Math.cos(ang) * dist;
     ty = r.y + Math.sin(ang) * dist;
     speed = 48;
-    waitMs = 7500 + Math.random() * 9500;
+    waitMs = Math.random() < 0.25 ? (2200 + Math.random() * 4300) : (9000 + Math.random() * 24000);
   } else if (animClass === "anim-swim") {
     const curAng = Math.atan2(r.y - DOMAIN_CENTER, r.x - DOMAIN_CENTER);
     const nextAng = curAng + (0.08 + Math.random() * 0.14) * (r._swimDir || 1);
@@ -11827,19 +11831,19 @@ function pickSpeciesAiTarget(r, animClass, allReleased) {
     tx = DOMAIN_CENTER + Math.cos(nextAng) * rad;
     ty = DOMAIN_CENTER + Math.sin(nextAng) * rad;
     speed = 32;
-    waitMs = 6500 + Math.random() * 8500;
+    waitMs = Math.random() < 0.30 ? (2000 + Math.random() * 4000) : (8500 + Math.random() * 21000);
   } else if (animClass === "anim-crawl") {
     const dist = 26 + Math.random() * 24;
     tx = r.x + Math.cos(ang) * dist;
     ty = r.y + Math.sin(ang) * dist;
     speed = 42;
-    waitMs = 10500 + Math.random() * 8500;
+    waitMs = Math.random() < 0.20 ? (3000 + Math.random() * 4500) : (12000 + Math.random() * 26000);
   } else {
     const dist = 30 + Math.random() * 30;
     tx = r.x + Math.cos(ang) * dist;
     ty = r.y + Math.sin(ang) * dist;
     speed = 38;
-    waitMs = 8000 + Math.random() * 9000;
+    waitMs = Math.random() < 0.25 ? (2200 + Math.random() * 4300) : (9000 + Math.random() * 24000);
   }
 
   // Strictly clamp inside tree-free safe meadow radius!
@@ -11979,6 +11983,15 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:41",
+    title: "Realm 진짜 60fps 병목 제거([data-did] DOM 캐시·정지 시 쓰기 스킵) & 타이밍 초랜덤화",
+    items: [
+      "매 프레임 실행되던 [data-did] querySelector 호출을 r._el 캐시로 완전 제거",
+      "카메라와 생명 위치가 변하지 않은 정지 프레임에서 transform·facing 스타일 중복 쓰기 스킵",
+      "자율 AI 대기 타이밍을 25%(2~6.5초 빠른 재이동) / 75%(9~33초 여유 휴식) 이중 랜덤 분포 및 초기 시차 0.5~26초로 대폭 확대"
+    ]
+  },
   {
     dt: "2026-12-30 16:40",
     title: "Realm 자율 AI 초자연 튜닝 (개별 랜덤 타이밍 · 드문 빈도 · 짧은 이동)",
