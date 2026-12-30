@@ -6241,8 +6241,6 @@ function renderYard() {
 
       <div class="domain-zoom-controls">
         <button class="domain-zoom-btn" id="domainTiltBtn" style="font-size:11px;" onclick="toggleDomainTilt()" aria-label="2D/3D 시점">2D</button>
-        <button class="domain-zoom-btn" onclick="zoomDomainBy(1.25)" aria-label="확대">+</button>
-        <button class="domain-zoom-btn" onclick="zoomDomainBy(0.80)" aria-label="축소">−</button>
         <button class="domain-zoom-btn" style="font-size:13px;" onclick="domainTiltDeg=0;centerDomainCamera(0.68)" aria-label="중앙으로">⌖</button>
       </div>
 
@@ -11904,6 +11902,13 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:31",
+    title: "Realm 우측 하단 확대/축소(+/−) 버튼 제거",
+    items: [
+      "두 손가락 핀치 줌을 사용하므로 화면을 깔끔하게 하기 위해 우측 하단 +/− 버튼을 제거 (3D·중앙 복귀 버튼 유지)"
+    ]
+  },
   {
     dt: "2026-12-30 16:30",
     title: "Realm 5종족 이동 효과음 밸런스 & 무음 버그 완전 수정",
