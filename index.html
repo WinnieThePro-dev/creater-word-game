@@ -3722,7 +3722,7 @@ function renderTitle() {
         </div>
         <div class="title-window"></div>
         <h1 class="title-logo">조물주,<br>영단어를 곁들인</h1>
-        <div class="title-sprite-stage" id="titleSpriteStage" style="position:relative;cursor:pointer;" onclick="spawnTitleWordBurst(this)" aria-label="캐릭터 터치하여 배운 영단어 띄우기">
+        <div class="title-sprite-stage" id="titleSpriteStage" style="position:relative;cursor:pointer;touch-action:manipulation;" onpointerdown="spawnTitleWordBurst(this)" aria-label="캐릭터 터치하여 배운 영단어 띄우기">
           <div id="titleSpriteInner" style="display:inline-block;transition:transform 0.14s cubic-bezier(0.3,1.5,0.5,1);">
             ${renderPixelCreature(previewCreature, 156)}
           </div>
@@ -6945,9 +6945,12 @@ function spawnTitleWordBurst(stageEl) {
   }
   const inner = document.getElementById("titleSpriteInner");
   if (inner) {
-    inner.style.transform = "scale(1.13, 0.87)";
-    setTimeout(() => { if (inner) inner.style.transform = "scale(0.96, 1.04)"; }, 95);
-    setTimeout(() => { if (inner) inner.style.transform = "scale(1, 1)"; }, 190);
+    if (window._titleBounceT1) clearTimeout(window._titleBounceT1);
+    if (window._titleBounceT2) clearTimeout(window._titleBounceT2);
+    inner.style.transition = "transform 0.06s cubic-bezier(0.3,1.6,0.5,1)";
+    inner.style.transform = "scale(1.12, 0.88)";
+    window._titleBounceT1 = setTimeout(() => { if (inner) inner.style.transform = "scale(0.97, 1.03)"; }, 50);
+    window._titleBounceT2 = setTimeout(() => { if (inner) inner.style.transform = "scale(1, 1)"; }, 105);
   }
   const rect = (stageEl || document.body).getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
