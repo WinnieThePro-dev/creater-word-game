@@ -6182,7 +6182,7 @@ function openYard() {
 }
 
 function renderYard() {
-  if (!canAccessDomain()) {
+  if (!domainActiveOwnerId && !canAccessDomain()) {
     stopDomainLoop();
     stopDomainSyncPolling();
     document.getElementById("main").innerHTML = `
@@ -12655,6 +12655,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:03",
+    title: "친구 Realm 방문 입장 잠금 버그 수정",
+    items: [
+      "친구(초대받은 멤버)가 다른 사람의 Realm에 입장할 때 본인 My Realm의 강·목·과 해금 조건에 막히던 버그 수정",
+      "domainActiveOwnerId가 지정된 방문 모드에서는 무조건 바로 입장되도록 canAccessDomain() 및 renderYard() 수정",
+      "잠금 안내 카드에 남아 있던 '영지' 표기를 'Realm'으로 통일"
+    ]
+  },
   {
     dt: "2026-12-30 17:01",
     title: "Realm 비동기 결투 v3 — Supabase 실시간 연동 & 결투함(응전/결과 비교) 완성",
