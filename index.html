@@ -6548,11 +6548,12 @@ function renderFriendsModalBody() {
       <div style="display:flex;flex-direction:column;gap:7px;">
         ${friendsList.map(f => `
           <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#F2E5CE;border:2px solid #7C5130;border-radius:6px;">
+            <div onclick="openFriendProfileById('${esc(f.id)}','list')" style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;">
             ${renderCreatorAvatar(f, 44)}
             <div style="flex:1;min-width:0;">
               <div style="font-size:13px;font-weight:700;">${esc(f.name)} <span style="font-size:10px;color:var(--muted);">${esc(f.code || "")}</span></div>
               <div style="font-size:11px;color:var(--muted);">단어 ${f.words || 0} · 생명 ${f.creatures || 0}</div>
-            </div>
+            </div></div>
             <button class="px-btn small danger" style="padding:4px 8px;" onclick="removeFriend('${esc(f.id)}','${esc(f.request_id || "")}')">삭제</button>
           </div>
         `).join("")}
@@ -6567,11 +6568,12 @@ function renderFriendsModalBody() {
       <div style="display:flex;flex-direction:column;gap:7px;">
         ${incomingRequests.map(r => `
           <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#FBF4E6;border:2px solid #8E603A;border-radius:6px;">
+            <div onclick="openFriendProfileById('${esc(r.id)}','list')" style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;">
             ${renderCreatorAvatar(r, 44)}
             <div style="flex:1;min-width:0;">
               <div style="font-size:13px;font-weight:700;">${esc(r.name)} <span style="font-size:10px;color:var(--muted);">${esc(r.code || "")}</span></div>
               <div style="font-size:11px;color:var(--muted);">단어 ${r.words || 0} · 생명 ${r.creatures || 0}</div>
-            </div>
+            </div></div>
             <button class="px-btn small good" style="min-width:34px;padding:4px 8px;font-size:14px;" onclick="acceptFriendReq('${esc(r.request_id)}')" aria-label="수락">✓</button>
             <button class="px-btn small danger" style="min-width:34px;padding:4px 8px;font-size:13px;" onclick="rejectFriendReq('${esc(r.request_id)}')" aria-label="거절">✕</button>
           </div>
@@ -6599,6 +6601,56 @@ function renderFriendsModalBody() {
         </div>
         <div style="flex:0 0 auto;font-size:10px;color:var(--muted);text-align:center;margin-top:8px;">
           ※ 이름 전체 또는 숫자 4자리 #코드를 정확히 입력해 검색하세요.
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+
+let _viewedProfilesCache = {};
+function openFriendProfileById(id, backFnName) {
+  const p = _viewedProfilesCache[id]
+    || friendsList.find(f => f.id === id)
+    || incomingRequests.find(r => r.id === id)
+    || (_lastSearchProfiles || []).find(s => s.id === id);
+  if (!p) return;
+  playSfx("tap");
+  const baseLabel = p.base === "grandma" ? "백발 할머니" : "백발 할아버지";
+  const skinLabel = (CREATOR_SKIN_TONES.find(x => x.id === p.skin) || {}).name || "살구빛";
+  const hairLabel = (CREATOR_HAIRS.find(x => x.id === p.hair) || {}).name || "단정한 백발";
+  const beardLabel = p.beard && p.beard !== "none" ? ((CREATOR_BEARDS.find(x => x.id === p.beard) || {}).name || "") : "";
+  const accLabel = p.acc && p.acc !== "none" ? ((CREATOR_ACCS.find(x => x.id === p.acc) || {}).name || "") : "";
+  const tags = [baseLabel, skinLabel, hairLabel, beardLabel, accLabel].filter(Boolean);
+  const backCall = backFnName === "search" ? "openAddFriendModal()" : "renderFriendsModalBody()";
+
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) ${backCall}">
+      <div class="px-box modal-card" style="text-align:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <button class="px-btn small" onclick="${backCall}">&lt; 뒤로</button>
+          <strong style="font-size:14px;">조물주 프로필</strong>
+          <button class="px-btn small" onclick="${backCall}">닫기</button>
+        </div>
+        <div style="margin:6px 0 8px;">
+          ${renderCreatorAvatar(p, 132)}
+        </div>
+        <div style="font-size:17px;font-weight:800;margin-bottom:2px;">
+          ${esc(p.name)} <span style="font-size:12px;color:var(--muted);font-weight:600;">${esc(p.code || "")}</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0 12px;">
+          ${tags.map(t => `<span style="font-size:10px;padding:3px 7px;border-radius:4px;background:#F2E5CE;border:1.5px solid #B6956B;color:#4E3622;">${esc(t)}</span>`).join("")}
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="background:#F2E5CE;border:2px solid #7C5130;border-radius:6px;padding:10px 6px;">
+            <div style="font-size:11px;color:var(--muted);">배운 단어</div>
+            <div style="font-size:18px;font-weight:800;">${p.words || 0}</div>
+          </div>
+          <div style="background:#F2E5CE;border:2px solid #7C5130;border-radius:6px;padding:10px 6px;">
+            <div style="font-size:11px;color:var(--muted);">생명 수</div>
+            <div style="font-size:18px;font-weight:800;">${p.creatures || 0}</div>
+          </div>
         </div>
       </div>
     </div>
@@ -6816,11 +6868,12 @@ function renderFriendSearchResults() {
       }
       return `
         <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#FBF4E6;border:2px solid #8E603A;border-radius:6px;">
+          <div onclick="openFriendProfileById('${esc(p.id)}','search')" style="display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;">
           ${renderCreatorAvatar(p, 44)}
           <div style="flex:1;min-width:0;">
             <div style="font-size:13px;font-weight:700;">${esc(p.name)} <span style="font-size:10px;color:var(--muted);">${esc(p.code)}</span></div>
             <div style="font-size:11px;color:var(--muted);">단어 ${p.words || 0} · 생명 ${p.creatures || 0}</div>
-          </div>
+          </div></div>
           ${actionHtml}
         </div>
       `;
