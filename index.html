@@ -11074,7 +11074,7 @@ function startDomainLoop() {
           const p = projectDomainWorldToScreen(r.x, r.y);
           const u = Math.max(0.22, Math.min(2.2, domainCam.scale * p.persp * 1.18));
           el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
-          el.style.zIndex = String(Math.max(1, (p.sy | 0)));
+          const _cz = Math.max(1, (p.sy | 0)); if (r._lastZ !== _cz) { el.style.zIndex = String(_cz); r._lastZ = _cz; }
           applyCreatureHeadingTransform(el, !!r.facingRight);
           if (isMovingNow) {
             if (!el.classList.contains("moving")) el.classList.add("moving");
