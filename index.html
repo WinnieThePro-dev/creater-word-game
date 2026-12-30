@@ -10904,12 +10904,12 @@ function openDomainBowlModal() {
 
   root.innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-      <div class="px-box modal-card" style="max-height:78dvh;display:flex;flex-direction:column;">
+      <div class="px-box modal-card" style="height:440px;max-height:80dvh;display:flex;flex-direction:column;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <strong style="font-size:15px;">내 생명 리스트 (${count}/${DOMAIN_MAX_PER_PLAYER})</strong>
           <button class="px-btn small" onclick="closeModal()">닫기</button>
         </div>
-        <div style="flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+        <div style="flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-bottom:6px;">
           ${(() => {
             const allList = loadAllRoomCreaturesForDomain();
             if (allList.length === 0) return `<div style="text-align:center;color:var(--muted);padding:20px 0;font-size:12px;">아직 방에 있는 생명이 없어요.</div>`;
@@ -11029,12 +11029,12 @@ async function openDomainInviteModal() {
 
   root.innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-      <div class="px-box modal-card" style="max-height:80dvh;display:flex;flex-direction:column;">
+      <div class="px-box modal-card" style="height:440px;max-height:80dvh;display:flex;flex-direction:column;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <strong style="font-size:15px;">영지 멤버 · 친구 초대</strong>
           <button class="px-btn small" onclick="closeModal()">닫기</button>
         </div>
-        <div style="flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;">
+        <div style="flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:7px;padding-bottom:6px;">
           ${incomingHtml}
           ${visitHtml}
           <div style="font-size:11px;font-weight:800;color:#4E3622;margin-bottom:2px;">내 친구 초대하기 (각 최대 3마리 소환)</div>
@@ -11095,6 +11095,14 @@ async function inviteFriendToDomain(fid) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:42",
+    title: "영지 생명 리스트·친구 초대 모달 0px 찌그러짐 버그 수정",
+    items: [
+      "두 모달 카드에 명시적 height(440px)를 부여해 flex:1 목록 영역이 0px로 접히던 현상 완전 해결",
+      "퐁퐁이·똥·철수 및 친구 목록(위니 #3658)이 정상 스크롤 리스트로 바로 표시"
+    ]
+  },
   {
     dt: "2026-12-30 15:39",
     title: "영지 화면 먹통 원인(ownerProfile ReferenceError) 완전 수정",
