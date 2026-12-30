@@ -3278,6 +3278,237 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   -webkit-text-fill-color: #6B5D50 !important;
 }
 
+
+
+/* ═══ DOMAIN_V1_SYSTEM ═══ */
+.domain-shell {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - 122px);
+  min-height: 440px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 224, 178, 0.42);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 246, 228, 0.28);
+  background: #1C351E;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.domain-hud-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.domain-hud-top > * { pointer-events: auto; }
+.domain-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(28, 20, 14, 0.80) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 224, 178, 0.48) !important;
+  color: #FFF7E8 !important;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.40);
+  cursor: pointer;
+}
+.domain-hud-btn:active { transform: scale(0.95); }
+.domain-hud-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #DB6D18;
+  color: #FFFDF8;
+  font-size: 10px;
+  font-weight: 800;
+}
+.domain-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.domain-viewport:active { cursor: grabbing; }
+.domain-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1400px;
+  height: 1400px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.domain-creature {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  margin-left: -39px;
+  margin-top: -54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+  z-index: 12;
+  touch-action: none;
+  transition: filter 0.15s ease;
+}
+.domain-creature.selected::before {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 62px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid #FFE47A;
+  background: radial-gradient(circle, rgba(255, 228, 122, 0.34), rgba(255, 228, 122, 0.04));
+  box-shadow: 0 0 12px rgba(255, 214, 102, 0.85);
+  pointer-events: none;
+}
+.domain-creature-shadow {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(16, 26, 12, 0.38);
+  pointer-events: none;
+}
+.domain-creature-sprite {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  transition: transform 0.12s linear;
+}
+.domain-creature-tag {
+  position: relative;
+  z-index: 3;
+  margin-top: -2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(24, 18, 12, 0.78);
+  border: 1px solid rgba(255, 228, 178, 0.40);
+  color: #FFF7E8;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.domain-creature.selected .domain-creature-tag {
+  background: #FFE47A;
+  color: #1F140A;
+  border-color: #9C6914;
+}
+.domain-zoom-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.domain-zoom-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 224, 178, 0.48) !important;
+  background: rgba(28, 20, 14, 0.80) !important;
+  color: #FFF7E8 !important;
+  font-size: 18px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.domain-zoom-btn:active { transform: scale(0.92); }
+.domain-joystick-wrap {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  touch-action: none;
+}
+.domain-joystick-label {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(28, 20, 14, 0.78);
+  border: 1px solid rgba(255, 224, 178, 0.45);
+  color: #FFE47A;
+  font-size: 10px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.domain-joystick-base {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 224, 0.14) 0%, rgba(28, 20, 14, 0.62) 100%);
+  border: 2px solid rgba(255, 224, 178, 0.58);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.42);
+  touch-action: none;
+}
+.domain-joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  margin-top: -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFF3CF 0%, #E0A858 55%, #8F5B1B 100%);
+  border: 2px solid #FFF7E0;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  will-change: transform;
+}
+.domain-hint-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 25;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(24, 18, 12, 0.72);
+  border: 1px solid rgba(255, 224, 178, 0.34);
+  color: #FFF7E8;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 </style>
 </head>
 <body>
@@ -5686,7 +5917,7 @@ function render() {
 
 function handleBackBtn() {
   playSfx("tap");
-  if (view === "assess" || view === "room" || view === "yard") view = "title";
+  if (view === "assess" || view === "room" || view === "yard") { if (view === "yard" && typeof stopDomainLoop === "function") stopDomainLoop(); view = "title"; }
   else if (view === "assessResult") view = "assess";
   else if (view === "detail" || view === "awaken1" || view === "review" || view === "awaken2") view = "room";
   else if (view === "dustQuiz") { dustQuiz = null; view = hasRoomData() ? "room" : "title"; }
@@ -5779,7 +6010,7 @@ function renderTitle() {
           ? `<button class="px-btn primary wide" onclick="enterMyRoom()">${esc(roomName)}으로</button>`
           : `<button class="px-btn primary wide" onclick="startNewRoomFlow()">시작하기</button>`
         }
-        <button class="px-btn good wide" ${hasRoom ? "" : "disabled style=\"opacity:0.42;cursor:not-allowed;\""} onclick="if(hasRoomData()) openYard()">
+        <button class="px-btn good wide" ${(hasRoom || isWinCreator()) ? "" : "disabled style=\"opacity:0.42;cursor:not-allowed;\""} onclick="if(hasRoomData() || isWinCreator()) openYard()">
           내 영지로
         </button>
         <div class="title-sub-row">
@@ -5806,30 +6037,74 @@ function openYard() {
 }
 
 function renderYard() {
+  if (!canAccessDomain()) {
+    stopDomainLoop();
+    document.getElementById("main").innerHTML = `
+      <div class="px-box panel-card" style="margin-top:0;text-align:center;">
+        <div style="padding:18px 12px;margin-bottom:12px;background:radial-gradient(circle at 78% 18%,#FFF6C4 0%,#FFE694 12%,transparent 32%),linear-gradient(180deg,#9AD8FF 0%,#D8F2FF 44%,#7ED36B 44%,#58AF49 100%);border-radius:20px;border:3px solid var(--wood-deep);position:relative;min-height:140px;display:flex;align-items:flex-end;justify-content:center;">
+          <svg width="160" height="72" viewBox="0 0 40 18" shape-rendering="geometricPrecision">
+            <rect x="2" y="10" width="36" height="2" fill="#8B5A32"/>
+            <rect x="2" y="14" width="36" height="2" fill="#6E4323"/>
+            <rect x="4" y="6" width="3" height="12" fill="#A67141"/>
+            <rect x="14" y="6" width="3" height="12" fill="#A67141"/>
+            <rect x="24" y="6" width="3" height="12" fill="#A67141"/>
+            <rect x="33" y="6" width="3" height="12" fill="#A67141"/>
+          </svg>
+        </div>
+        <h2>내 영지</h2>
+        <p style="color:var(--ink);font-size:13px;line-height:1.6;">
+          영지는 <strong>강, 목, 과</strong> 까지 끝낸 생명이 <strong>1마리 이상</strong>이어야 열 수 있습니다.
+        </p>
+        <div style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#23180F;color:#FFE49E;border:3px solid #C89660;font-size:12px;margin-bottom:14px;">
+          영지 만드는 데 마법가루 <strong>50g</strong>
+        </div>
+        <button class="px-btn good wide" disabled>
+          새 영지 만들기 (잠김)
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  domainState = loadDomainState();
   document.getElementById("main").innerHTML = `
-    <div class="px-box panel-card" style="margin-top:0;text-align:center;">
-      <div style="padding:18px 12px;margin-bottom:12px;background:radial-gradient(circle at 78% 18%,#FFF6C4 0%,#FFE694 12%,transparent 32%),linear-gradient(180deg,#9AD8FF 0%,#D8F2FF 44%,#7ED36B 44%,#58AF49 100%);border-radius:20px;border:3px solid var(--wood-deep);position:relative;min-height:140px;display:flex;align-items:flex-end;justify-content:center;">
-        <svg width="160" height="72" viewBox="0 0 40 18" shape-rendering="geometricPrecision">
-          <rect x="2" y="10" width="36" height="2" fill="#8B5A32"/>
-          <rect x="2" y="14" width="36" height="2" fill="#6E4323"/>
-          <rect x="4" y="6" width="3" height="12" fill="#A67141"/>
-          <rect x="14" y="6" width="3" height="12" fill="#A67141"/>
-          <rect x="24" y="6" width="3" height="12" fill="#A67141"/>
-          <rect x="33" y="6" width="3" height="12" fill="#A67141"/>
-        </svg>
+    <div class="domain-shell" id="domainShell">
+      <div class="domain-hud-top">
+        <button class="domain-hud-btn" onclick="openDomainBowlModal()" aria-label="내 생명 소환">
+          ${getTiltedBowlSvg()}
+          <span class="domain-hud-badge" id="domainBowlBadge">${domainState.released.length}/${DOMAIN_MAX_PER_PLAYER}</span>
+        </button>
+        <button class="domain-hud-btn" onclick="openDomainInviteModal()">
+          친구 초대 (${(domainState.invitedFriendIds || []).length})
+        </button>
       </div>
-      <h2>내 영지</h2>
-      <p style="color:var(--ink);font-size:13px;line-height:1.6;">
-        영지는 <strong>강, 목, 과</strong> 까지 끝낸 생명이 <strong>1마리 이상</strong>이어야 열 수 있습니다.
-      </p>
-      <div style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#23180F;color:#FFE49E;border:3px solid #C89660;font-size:12px;margin-bottom:14px;">
-        영지 만드는 데 마법가루 <strong>50g</strong>
+
+      <div class="domain-viewport" id="domainViewport">
+        <div class="domain-world" id="domainWorld">
+          ${buildDomainWorldSvg()}
+          <div id="domainCreaturesLayer" style="position:absolute;inset:0;"></div>
+        </div>
       </div>
-      <button class="px-btn good wide" disabled>
-        새 영지 만들기 (잠김)
-      </button>
+
+      <div class="domain-zoom-controls">
+        <button class="domain-zoom-btn" onclick="zoomDomainBy(1.22)" aria-label="확대">+</button>
+        <button class="domain-zoom-btn" onclick="zoomDomainBy(0.82)" aria-label="축소">−</button>
+        <button class="domain-zoom-btn" style="font-size:13px;" onclick="centerDomainCamera(0.72)" aria-label="중앙으로">⌖</button>
+      </div>
+
+      <div class="domain-hint-bottom">두 손가락 줌 · 내 생명 터치 시 조이스틱</div>
     </div>
   `;
+
+  renderDomainCreatures();
+  if (domainSelectedId) renderDomainJoystick();
+  attachDomainGestures();
+  if (!domainCam.initialized) {
+    setTimeout(() => centerDomainCamera(0.72), 20);
+  } else {
+    setTimeout(() => applyDomainTransform(), 20);
+  }
+  startDomainLoop();
 }
 
 function enterMyRoom() {
@@ -8864,7 +9139,8 @@ function openFriendProfileById(id, backFnName) {
           </div>
         </div>
         ${(ownerProfile && p.id !== ownerProfile.id)
-          ? `<button class="px-btn magic wide" style="margin-top:12px;" onclick="openSendDustGiftModal('${esc(p.id)}','${esc(p.name)}','${backFnName}')">✦ 마법가루 날려주기</button>`
+          ? `<button class="px-btn magic wide" style="margin-top:12px;" onclick="openSendDustGiftModal('${esc(p.id)}','${esc(p.name)}','${backFnName}')">✦ 마법가루 날려주기</button>
+             <button class="px-btn good wide" style="margin-top:8px;" ${hasSentDomainRequest(p.id) ? "disabled" : ""} onclick="requestFriendDomainEntry('${esc(p.id)}','${esc(p.name)}','${backFnName}')">${hasSentDomainRequest(p.id) ? `${esc(p.name)}의 영지 입장 요청됨 ✓` : `${esc(p.name)}의 영지 입장 요청하기`}</button>`
           : ""}
       </div>
     </div>
@@ -9733,7 +10009,652 @@ function getDecoIcon(id, cat) {
 <script>
 /* UPDATE_LOG_JS_INSTALLED */
 
+
+// ═══ DOMAIN_V1_SYSTEM ═══
+const LS_DOMAIN_STATE = "creator_v3_domain_state";
+const LS_DOMAIN_REQUESTS = "creator_v3_domain_requests";
+const DOMAIN_SIZE = 1400;
+const DOMAIN_CENTER = 700;
+const DOMAIN_MAX_PER_PLAYER = 3;
+
+let domainState = null;
+let domainSelectedId = null;
+let domainCam = { x: 0, y: 0, scale: 0.72, initialized: false };
+let domainJoyVec = { x: 0, y: 0, active: false };
+let domainRafId = null;
+let domainLastTick = 0;
+
+function isWinCreator() {
+  return !!(ownerProfile && ownerProfile.name === "윈" && ownerProfile.code === "#0000");
+}
+function canAccessDomain() {
+  if (isWinCreator()) return true;
+  return Array.isArray(creatures) && creatures.some(c => !!c.taxonFamily);
+}
+function loadDomainState() {
+  const def = { released: [], invitedFriendIds: [], members: [] };
+  const raw = readJSON(LS_DOMAIN_STATE, def);
+  if (!raw || typeof raw !== "object") return def;
+  if (!Array.isArray(raw.released)) raw.released = [];
+  if (!Array.isArray(raw.invitedFriendIds)) raw.invitedFriendIds = [];
+  if (!Array.isArray(raw.members)) raw.members = [];
+  return raw;
+}
+function saveDomainState() {
+  if (domainState) writeJSON(LS_DOMAIN_STATE, domainState);
+}
+function loadDomainRequests() {
+  const raw = readJSON(LS_DOMAIN_REQUESTS, []);
+  return Array.isArray(raw) ? raw : [];
+}
+function saveDomainRequests(list) {
+  writeJSON(LS_DOMAIN_REQUESTS, list);
+}
+function hasSentDomainRequest(friendId) {
+  return loadDomainRequests().some(r => r && r.toId === friendId);
+}
+function requestFriendDomainEntry(friendId, friendName, backFnName) {
+  const list = loadDomainRequests();
+  if (!list.some(r => r && r.toId === friendId)) {
+    list.push({
+      toId: friendId,
+      toName: friendName,
+      fromId: ownerProfile ? ownerProfile.id : "local",
+      fromName: ownerProfile ? ownerProfile.name : "조물주",
+      createdAt: Date.now()
+    });
+    saveDomainRequests(list);
+  }
+  playSfx("correct");
+  if (typeof showTtsFallbackToastSafe === "function") {
+    showTtsFallbackToastSafe(`${friendName}님의 영지 입장 요청을 보냈어요! (기기 간 실시간 연동은 DB 설정 후 지원)`, 3200);
+  }
+  openFriendProfileById(friendId, backFnName);
+}
+
+function stopDomainLoop() {
+  if (domainRafId) {
+    cancelAnimationFrame(domainRafId);
+    domainRafId = null;
+  }
+}
+
+function buildDomainWorldSvg() {
+  // Deterministic PRNG for trees & flowers so the forest looks rich and consistent
+  let seed = 20261230;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const parts = [];
+
+  // Forest ring trees (r from 475 to 670)
+  for (let i = 0; i < 115; i++) {
+    const ang = rand() * Math.PI * 2;
+    const rad = 475 + rand() * 195;
+    const tx = Math.round(DOMAIN_CENTER + Math.cos(ang) * rad);
+    const ty = Math.round(DOMAIN_CENTER + Math.sin(ang) * rad);
+    const s = 0.8 + rand() * 0.65;
+    const c1 = i % 3 === 0 ? "#24542B" : (i % 3 === 1 ? "#2F6836" : "#1F4926");
+    const c2 = i % 3 === 0 ? "#3E8044" : (i % 3 === 1 ? "#4B914E" : "#34723B");
+    parts.push(`<g transform="translate(${tx},${ty}) scale(${s.toFixed(2)})">
+      <ellipse cx="0" cy="14" rx="22" ry="9" fill="rgba(12,24,10,0.34)"/>
+      <rect x="-5" y="0" width="10" height="16" rx="3" fill="#5D3E26"/>
+      <circle cx="-11" cy="-6" r="16" fill="${c1}"/>
+      <circle cx="11" cy="-5" r="15" fill="${c1}"/>
+      <circle cx="0" cy="-16" r="20" fill="${c2}"/>
+      <circle cx="-4" cy="-22" r="7" fill="rgba(164,224,132,0.32)"/>
+    </g>`);
+  }
+
+  // Meadow wildflowers & grass tufts (r from 245 to 450)
+  const flowerCols = ["#FFF5C2", "#FFD1DC", "#D8F2FF", "#FFE49E"];
+  for (let i = 0; i < 65; i++) {
+    const ang = rand() * Math.PI * 2;
+    const rad = 248 + rand() * 200;
+    const fx = Math.round(DOMAIN_CENTER + Math.cos(ang) * rad);
+    const fy = Math.round(DOMAIN_CENTER + Math.sin(ang) * rad);
+    if (i % 2 === 0) {
+      const col = flowerCols[i % flowerCols.length];
+      parts.push(`<circle cx="${fx}" cy="${fy}" r="4" fill="${col}" opacity="0.9"/>
+        <circle cx="${fx}" cy="${fy}" r="1.6" fill="#E8A42A"/>`);
+    } else {
+      parts.push(`<path d="M${fx-5},${fy} Q${fx-2},${fy-7} ${fx},${fy} Q${fx+3},${fy-8} ${fx+5},${fy}" fill="none" stroke="#4F8F3D" stroke-width="2" stroke-linecap="round"/>`);
+    }
+  }
+
+  // Radial stone slabs in the circular arena (r <= 198)
+  const arenaSlabs = [];
+  for (let i = 0; i < 16; i++) {
+    const a1 = (i / 16) * Math.PI * 2;
+    const x1 = DOMAIN_CENTER + Math.cos(a1) * 76;
+    const y1 = DOMAIN_CENTER + Math.sin(a1) * 76;
+    const x2 = DOMAIN_CENTER + Math.cos(a1) * 194;
+    const y2 = DOMAIN_CENTER + Math.sin(a1) * 194;
+    arenaSlabs.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(90,78,66,0.45)" stroke-width="2.5"/>`);
+  }
+
+  // 4 warm glowing stone torches at N, E, S, W around arena rim
+  const torches = [
+    [DOMAIN_CENTER, DOMAIN_CENTER - 216],
+    [DOMAIN_CENTER + 216, DOMAIN_CENTER],
+    [DOMAIN_CENTER, DOMAIN_CENTER + 216],
+    [DOMAIN_CENTER - 216, DOMAIN_CENTER],
+  ].map(([tx, ty]) => `
+    <g transform="translate(${tx},${ty})">
+      <circle cx="0" cy="0" r="34" fill="url(#torchGlow)"/>
+      <circle cx="0" cy="0" r="11" fill="#5D5146" stroke="#2D251E" stroke-width="2"/>
+      <circle cx="0" cy="-1" r="6" fill="#FF9F38"/>
+      <circle cx="0" cy="-2" r="3" fill="#FFF2A8"/>
+    </g>`).join("");
+
+  return `
+  <svg width="${DOMAIN_SIZE}" height="${DOMAIN_SIZE}" viewBox="0 0 ${DOMAIN_SIZE} ${DOMAIN_SIZE}" style="position:absolute;inset:0;pointer-events:none;">
+    <defs>
+      <radialGradient id="meadowBase" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#9BD976"/>
+        <stop offset="52%" stop-color="#76BC58"/>
+        <stop offset="68%" stop-color="#569841"/>
+        <stop offset="100%" stop-color="#275029"/>
+      </radialGradient>
+      <radialGradient id="arenaStone" cx="46%" cy="42%" r="55%">
+        <stop offset="0%" stop-color="#DCD3C4"/>
+        <stop offset="58%" stop-color="#BEB2A0"/>
+        <stop offset="88%" stop-color="#938676"/>
+        <stop offset="100%" stop-color="#6B6054"/>
+      </radialGradient>
+      <radialGradient id="torchGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="rgba(255,184,78,0.58)"/>
+        <stop offset="60%" stop-color="rgba(255,148,48,0.18)"/>
+        <stop offset="100%" stop-color="rgba(255,148,48,0)"/>
+      </radialGradient>
+    </defs>
+
+    <!-- Forest + Meadow Base -->
+    <rect width="${DOMAIN_SIZE}" height="${DOMAIN_SIZE}" fill="#224524"/>
+    <circle cx="${DOMAIN_CENTER}" cy="${DOMAIN_CENTER}" r="695" fill="url(#meadowBase)"/>
+
+    <!-- Dirt stepping paths leading toward the arena -->
+    <rect x="${DOMAIN_CENTER - 24}" y="220" width="48" height="960" rx="24" fill="#B59B74" opacity="0.40"/>
+    <rect x="220" y="${DOMAIN_CENTER - 24}" width="960" height="48" rx="24" fill="#B59B74" opacity="0.40"/>
+
+    <!-- Outer arena grass shadow & raised stone rim -->
+    <circle cx="${DOMAIN_CENTER}" cy="${DOMAIN_CENTER + 6}" r="218" fill="rgba(18,30,14,0.34)"/>
+    <circle cx="${DOMAIN_CENTER}" cy="${DOMAIN_CENTER}" r="212" fill="#7D7163" stroke="#4D4339" stroke-width="6"/>
+    <circle cx="${DOMAIN_CENTER}" cy="${DOMAIN_CENTER}" r="196" fill="url(#arenaStone)" stroke="#5E5245" stroke-width="3"/>
+
+    <!-- Stone tile seams & combat rings -->
+    ${arenaSlabs.join("")}
+    <circle cx="${DOMAIN_CENTER}" cy="${DOMAIN_CENTER}" r="142" fill="none" stroke="rgba(110,94,76,0.45)" stroke-width="3"/>
+    <circle cx="${DOMAIN_CENTER}" cy="${DOMAIN_CENTER}" r="76" fill="rgba(196,184,166,0.42)" stroke="rgba(96,80,62,0.55)" stroke-width="3"/>
+    <circle cx="${DOMAIN_CENTER}" cy="${DOMAIN_CENTER}" r="18" fill="#E3D9C8" stroke="#8C7B68" stroke-width="3"/>
+
+    <!-- 4 corner torches -->
+    ${torches}
+
+    <!-- Meadow flowers & Forest trees -->
+    ${parts.join("")}
+  </svg>`;
+}
+
+function getTiltedBowlSvg() {
+  return `<svg width="24" height="24" viewBox="0 0 28 28" fill="none" style="flex:0 0 auto;">
+    <g transform="rotate(45 14 14)">
+      <path d="M5 13C5 18.2 9 22 14 22C19 22 23 18.2 23 13H5Z" fill="#C98A52" stroke="#FFF4DF" stroke-width="2" stroke-linejoin="round"/>
+      <ellipse cx="14" cy="13" rx="9" ry="3.2" fill="#6F4423" stroke="#FFF4DF" stroke-width="1.8"/>
+    </g>
+    <circle cx="8" cy="7" r="1.7" fill="#FFE47A"/>
+    <circle cx="5" cy="11" r="1.2" fill="#FFF7D6"/>
+  </svg>`;
+}
+
+function applyDomainTransform() {
+  const world = document.getElementById("domainWorld");
+  const vp = document.getElementById("domainViewport");
+  if (!world || !vp) return;
+  const vw = vp.clientWidth || 360;
+  const vh = vp.clientHeight || 520;
+  const minScale = Math.max(0.38, Math.min(vw, vh) / DOMAIN_SIZE);
+  domainCam.scale = Math.max(minScale, Math.min(1.9, domainCam.scale));
+  const maxW = DOMAIN_SIZE * domainCam.scale;
+  const maxH = DOMAIN_SIZE * domainCam.scale;
+  if (maxW <= vw) {
+    domainCam.x = (vw - maxW) / 2;
+  } else {
+    domainCam.x = Math.min(0, Math.max(vw - maxW, domainCam.x));
+  }
+  if (maxH <= vh) {
+    domainCam.y = (vh - maxH) / 2;
+  } else {
+    domainCam.y = Math.min(0, Math.max(vh - maxH, domainCam.y));
+  }
+  world.style.transform = `translate3d(${domainCam.x.toFixed(1)}px, ${domainCam.y.toFixed(1)}px, 0) scale(${domainCam.scale.toFixed(3)})`;
+}
+
+function centerDomainCamera(targetScale) {
+  const vp = document.getElementById("domainViewport");
+  if (!vp) return;
+  const vw = vp.clientWidth || 360;
+  const vh = vp.clientHeight || 520;
+  if (typeof targetScale === "number") domainCam.scale = targetScale;
+  domainCam.x = vw / 2 - DOMAIN_CENTER * domainCam.scale;
+  domainCam.y = vh / 2 - DOMAIN_CENTER * domainCam.scale;
+  domainCam.initialized = true;
+  applyDomainTransform();
+}
+
+function zoomDomainBy(factor) {
+  const vp = document.getElementById("domainViewport");
+  if (!vp) return;
+  const vw = vp.clientWidth || 360;
+  const vh = vp.clientHeight || 520;
+  const cx = vw / 2, cy = vh / 2;
+  const oldScale = domainCam.scale;
+  const newScale = Math.max(0.42, Math.min(1.9, oldScale * factor));
+  const wx = (cx - domainCam.x) / oldScale;
+  const wy = (cy - domainCam.y) / oldScale;
+  domainCam.scale = newScale;
+  domainCam.x = cx - wx * newScale;
+  domainCam.y = cy - wy * newScale;
+  applyDomainTransform();
+}
+
+function renderDomainCreatures() {
+  const layer = document.getElementById("domainCreaturesLayer");
+  if (!layer || !domainState) return;
+  const validReleased = domainState.released.filter(r => creatures.some(c => c.id === r.id));
+  if (validReleased.length !== domainState.released.length) {
+    domainState.released = validReleased;
+    saveDomainState();
+  }
+  layer.innerHTML = validReleased.map(r => {
+    const c = creatures.find(x => x.id === r.id);
+    if (!c) return "";
+    const isSel = domainSelectedId === c.id;
+    const facing = r.facing === -1 ? "scaleX(-1)" : "scaleX(1)";
+    return `<div class="domain-creature ${isSel ? "selected" : ""}" data-did="${esc(c.id)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
+      <div class="domain-creature-shadow"></div>
+      <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58)}</div>
+      <div class="domain-creature-tag">${esc(c.name)}</div>
+    </div>`;
+  }).join("");
+
+  layer.querySelectorAll(".domain-creature").forEach(el => {
+    el.addEventListener("pointerdown", e => {
+      e.stopPropagation();
+      const id = el.getAttribute("data-did");
+      if (domainSelectedId !== id) {
+        playSfx("tap");
+        domainSelectedId = id;
+        renderDomainCreatures();
+        renderDomainJoystick();
+      }
+    });
+  });
+}
+
+function renderDomainJoystick() {
+  const old = document.getElementById("domainJoystickWrap");
+  if (old) old.remove();
+  const shell = document.getElementById("domainShell");
+  if (!shell || !domainSelectedId) return;
+  const c = creatures.find(x => x.id === domainSelectedId);
+  if (!c) return;
+  const wrap = document.createElement("div");
+  wrap.id = "domainJoystickWrap";
+  wrap.className = "domain-joystick-wrap";
+  wrap.innerHTML = `
+    <div class="domain-joystick-label">${esc(c.name)} 조종</div>
+    <div class="domain-joystick-base" id="domainJoyBase">
+      <div class="domain-joystick-knob" id="domainJoyKnob"></div>
+    </div>
+  `;
+  shell.appendChild(wrap);
+
+  const base = wrap.querySelector("#domainJoyBase");
+  const knob = wrap.querySelector("#domainJoyKnob");
+  const maxR = 38;
+
+  const updateStick = (clientX, clientY) => {
+    const rect = base.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    knob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    domainJoyVec.x = dx / maxR;
+    domainJoyVec.y = dy / maxR;
+    domainJoyVec.active = true;
+  };
+  const resetStick = () => {
+    knob.style.transform = "translate3d(0, 0, 0)";
+    domainJoyVec.x = 0;
+    domainJoyVec.y = 0;
+    domainJoyVec.active = false;
+  };
+
+  let activePid = null;
+  base.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    e.preventDefault();
+    activePid = e.pointerId;
+    try { base.setPointerCapture(e.pointerId); } catch (_) {}
+    updateStick(e.clientX, e.clientY);
+  });
+  base.addEventListener("pointermove", e => {
+    if (activePid !== e.pointerId) return;
+    e.stopPropagation();
+    e.preventDefault();
+    updateStick(e.clientX, e.clientY);
+  });
+  const endJoy = e => {
+    if (activePid !== e.pointerId) return;
+    activePid = null;
+    resetStick();
+  };
+  base.addEventListener("pointerup", endJoy);
+  base.addEventListener("pointercancel", endJoy);
+}
+
+function startDomainLoop() {
+  stopDomainLoop();
+  domainLastTick = performance.now();
+  const step = now => {
+    if (view !== "yard" || !document.getElementById("domainShell")) {
+      domainRafId = null;
+      return;
+    }
+    const dt = Math.min(0.06, Math.max(0.008, (now - domainLastTick) / 1000));
+    domainLastTick = now;
+
+    if (domainState && Array.isArray(domainState.released)) {
+      let dirty = false;
+      domainState.released.forEach(r => {
+        const el = document.querySelector(`.domain-creature[data-did="${CSS.escape(r.id)}"]`);
+        if (r.id === domainSelectedId) {
+          if (domainJoyVec.active && (Math.abs(domainJoyVec.x) > 0.04 || Math.abs(domainJoyVec.y) > 0.04)) {
+            const speed = 210;
+            r.x = Math.max(90, Math.min(DOMAIN_SIZE - 90, r.x + domainJoyVec.x * speed * dt));
+            r.y = Math.max(90, Math.min(DOMAIN_SIZE - 90, r.y + domainJoyVec.y * speed * dt));
+            if (Math.abs(domainJoyVec.x) > 0.1) r.facing = domainJoyVec.x < 0 ? -1 : 1;
+            dirty = true;
+          }
+        } else {
+          // Gentle autonomous wander in the meadow/arena
+          if (!r.waitUntil) r.waitUntil = now + 800 + Math.random() * 1800;
+          if (r.targetX == null || r.targetY == null) {
+            if (now >= r.waitUntil) {
+              const ang = Math.random() * Math.PI * 2;
+              const rad = 60 + Math.random() * 340;
+              r.targetX = DOMAIN_CENTER + Math.cos(ang) * rad;
+              r.targetY = DOMAIN_CENTER + Math.sin(ang) * rad;
+            }
+          } else {
+            const dx = r.targetX - r.x;
+            const dy = r.targetY - r.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 10) {
+              r.targetX = null;
+              r.targetY = null;
+              r.waitUntil = now + 1500 + Math.random() * 2600;
+            } else {
+              const wanderSpeed = 38;
+              r.x += (dx / dist) * wanderSpeed * dt;
+              r.y += (dy / dist) * wanderSpeed * dt;
+              r.facing = dx < 0 ? -1 : 1;
+            }
+          }
+        }
+        if (el) {
+          el.style.left = `${r.x.toFixed(1)}px`;
+          el.style.top = `${r.y.toFixed(1)}px`;
+          const sp = el.querySelector(".domain-creature-sprite");
+          if (sp) sp.style.transform = r.facing === -1 ? "scaleX(-1)" : "scaleX(1)";
+        }
+      });
+      if (dirty) {
+        // Save lightly without thrashing localStorage
+        if (!window._domSaveT) {
+          window._domSaveT = setTimeout(() => { window._domSaveT = null; saveDomainState(); }, 450);
+        }
+      }
+    }
+    domainRafId = requestAnimationFrame(step);
+  };
+  domainRafId = requestAnimationFrame(step);
+}
+
+function attachDomainGestures() {
+  const vp = document.getElementById("domainViewport");
+  if (!vp) return;
+  const pointers = new Map();
+  let lastPan = null;
+  let lastPinchDist = null;
+  let lastPinchMid = null;
+  let movedDist = 0;
+
+  vp.addEventListener("pointerdown", e => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+    if (pointers.size === 1) {
+      lastPan = { x: e.clientX, y: e.clientY };
+      movedDist = 0;
+    } else if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      lastPinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    }
+  });
+  vp.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1 && lastPan) {
+      const dx = e.clientX - lastPan.x;
+      const dy = e.clientY - lastPan.y;
+      movedDist += Math.hypot(dx, dy);
+      domainCam.x += dx;
+      domainCam.y += dy;
+      lastPan = { x: e.clientX, y: e.clientY };
+      applyDomainTransform();
+    } else if (pointers.size >= 2) {
+      const pts = Array.from(pointers.values()).slice(0, 2);
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      const rect = vp.getBoundingClientRect();
+      if (lastPinchDist && dist > 10) {
+        const factor = dist / lastPinchDist;
+        const oldScale = domainCam.scale;
+        const newScale = Math.max(0.42, Math.min(1.9, oldScale * factor));
+        const mx = mid.x - rect.left;
+        const my = mid.y - rect.top;
+        const wx = (mx - domainCam.x) / oldScale;
+        const wy = (my - domainCam.y) / oldScale;
+        domainCam.scale = newScale;
+        domainCam.x = mx - wx * newScale;
+        domainCam.y = my - wy * newScale;
+        if (lastPinchMid) {
+          domainCam.x += (mid.x - lastPinchMid.x);
+          domainCam.y += (mid.y - lastPinchMid.y);
+        }
+        applyDomainTransform();
+      }
+      lastPinchDist = dist;
+      lastPinchMid = mid;
+    }
+  });
+  const endPtr = e => {
+    const wasSingleTap = pointers.size === 1 && movedDist < 8;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) {
+      lastPinchDist = null;
+      lastPinchMid = null;
+    }
+    if (pointers.size === 1) {
+      const rem = Array.from(pointers.values())[0];
+      lastPan = { x: rem.x, y: rem.y };
+    } else {
+      lastPan = null;
+    }
+    if (wasSingleTap && domainSelectedId) {
+      domainSelectedId = null;
+      domainJoyVec.active = false;
+      renderDomainCreatures();
+      renderDomainJoystick();
+    }
+  };
+  vp.addEventListener("pointerup", endPtr);
+  vp.addEventListener("pointercancel", endPtr);
+}
+
+function openDomainBowlModal() {
+  playSfx("tap");
+  domainState = loadDomainState();
+  const root = document.getElementById("modalRoot");
+  const releasedIds = new Set(domainState.released.map(r => r.id));
+  const count = domainState.released.length;
+
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="px-box modal-card" style="max-height:78dvh;display:flex;flex-direction:column;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:15px;">내 생명 리스트 (${count}/${DOMAIN_MAX_PER_PLAYER})</strong>
+          <button class="px-btn small" onclick="closeModal()">닫기</button>
+        </div>
+        <div style="flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          ${creatures.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:20px 0;font-size:12px;">아직 방에 있는 생명이 없어요.</div>` : ""}
+          ${creatures.map(c => {
+            const isOut = releasedIds.has(c.id);
+            const stage = c.taxonFamily ? `과(${c.taxonFamily})` : (c.taxonOrder ? `목(${c.taxonOrder})` : (c.taxonClass ? `강(${c.taxonClass})` : "슬라임"));
+            return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#F6ECDC;border:1.5px solid rgba(124,81,48,0.40);border-radius:14px;">
+              <div style="flex:0 0 auto;">${renderPixelCreature(c, 46)}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:13px;font-weight:800;color:#1E140B;">${esc(c.name)}</div>
+                <div style="font-size:10.5px;color:#6A5038;">${esc(stage)} · ${isOut ? "영지에 소환됨" : "그릇 안"}</div>
+              </div>
+              ${isOut
+                ? `<button class="px-btn small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="recallCreatureFromDomain('${esc(c.id)}')">그릇에 다시 담기</button>`
+                : `<button class="px-btn good small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="releaseCreatureToDomain('${esc(c.id)}')">이 영지에 풀어놓기</button>`}
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function releaseCreatureToDomain(id) {
+  domainState = loadDomainState();
+  if (domainState.released.some(r => r.id === id)) return;
+  if (domainState.released.length >= DOMAIN_MAX_PER_PLAYER) {
+    playSfx("wrong");
+    if (typeof showTtsFallbackToastSafe === "function") {
+      showTtsFallbackToastSafe(`영지에는 내 생명을 최대 ${DOMAIN_MAX_PER_PLAYER}마리까지만 풀어놓을 수 있어요!`, 2600);
+    }
+    return;
+  }
+  const ang = Math.random() * Math.PI * 2;
+  const rad = 60 + Math.random() * 140;
+  domainState.released.push({
+    id,
+    x: DOMAIN_CENTER + Math.cos(ang) * rad,
+    y: DOMAIN_CENTER + Math.sin(ang) * rad,
+    facing: 1,
+    targetX: null,
+    targetY: null,
+    waitUntil: Date.now() + 1200
+  });
+  saveDomainState();
+  playSfx("correct");
+  renderDomainCreatures();
+  updateDomainBowlBadge();
+  openDomainBowlModal();
+}
+
+function recallCreatureFromDomain(id) {
+  domainState = loadDomainState();
+  domainState.released = domainState.released.filter(r => r.id !== id);
+  if (domainSelectedId === id) {
+    domainSelectedId = null;
+    domainJoyVec.active = false;
+    renderDomainJoystick();
+  }
+  saveDomainState();
+  playSfx("tap");
+  renderDomainCreatures();
+  updateDomainBowlBadge();
+  openDomainBowlModal();
+}
+
+function updateDomainBowlBadge() {
+  const b = document.getElementById("domainBowlBadge");
+  if (b && domainState) b.textContent = `${domainState.released.length}/${DOMAIN_MAX_PER_PLAYER}`;
+}
+
+function openDomainInviteModal() {
+  playSfx("tap");
+  domainState = loadDomainState();
+  loadFriendsList();
+  const invitedSet = new Set(domainState.invitedFriendIds || []);
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="px-box modal-card" style="max-height:78dvh;display:flex;flex-direction:column;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:15px;">영지 친구 초대</strong>
+          <button class="px-btn small" onclick="closeModal()">닫기</button>
+        </div>
+        <div style="font-size:11px;color:#5A4430;margin-bottom:8px;line-height:1.45;">
+          초대한 친구는 자기 생명을 최대 3마리까지 이 영지에 소환할 수 있어요.<br>
+          <span style="opacity:0.85;">※ 기기 간 실시간 공동 플레이는 Supabase 영지 테이블 연동 후 지원됩니다.</span>
+        </div>
+        <div style="flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;">
+          ${friendsList.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:18px 0;font-size:12px;">아직 친구 목록이 비어 있어요.</div>` : ""}
+          ${friendsList.map(f => {
+            const inv = invitedSet.has(f.id);
+            return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#F6ECDC;border:1.5px solid rgba(124,81,48,0.38);border-radius:14px;">
+              <div style="flex:0 0 auto;">${renderCreatorAvatar(f, 38)}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12.5px;font-weight:800;color:#000000 !important;">${esc(f.name)} <span style="font-size:10.5px;color:#4D3A2A;">${esc(f.code || "")}</span></div>
+              </div>
+              <button class="px-btn small ${inv ? "" : "good"}" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" ${inv ? "disabled" : ""} onclick="inviteFriendToDomain('${esc(f.id)}')">
+                ${inv ? "초대됨 ✓" : "초대하기"}
+              </button>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function inviteFriendToDomain(fid) {
+  domainState = loadDomainState();
+  if (!domainState.invitedFriendIds.includes(fid)) {
+    domainState.invitedFriendIds.push(fid);
+    saveDomainState();
+  }
+  playSfx("correct");
+  openDomainInviteModal();
+}
+
+
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:10",
+    title: "영지(Domain) v1 오픈 — 결투장·초원·숲·조이스틱·45° 그릇",
+    items: [
+      "윈 #0000 전용으로 과 달성 전에도 영지 바로 입장 권한 부여",
+      "중앙 원형 돌 결투장 + 드넓은 초원 + 외곽 나무숲 (1400×1400, 두 손가락 줌인/아웃 + 한 손가락 이동)",
+      "상단 45° 기울어진 그릇 버튼으로 내 생명 리스트에서 이 영지에 풀어놓기 / 그릇에 다시 담기 (최대 3마리)",
+      "내 생명 터치 시 원형 조이스틱 등장 및 실시간 조종 (미선택 시 자유롭게 돌아다니며 놀기)",
+      "친구 초대 목록 모달 및 친구 프로필에 '{이름}의 영지 입장 요청하기' 버튼 추가"
+    ]
+  },
   {
     dt: "2026-12-30 15:05",
     title: "“마당” 명칭을 “영지”로 전체 변경",
