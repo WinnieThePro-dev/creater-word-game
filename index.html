@@ -2399,6 +2399,189 @@ input[type="text"], input[type="number"], input[type="search"], textarea, select
   letter-spacing: 0.01em;
 }
 
+
+/* ═══ REF_PHOTO_LIQUID_METAL ═══ */
+
+/* ══════════════════════════════════════════════════════════════════
+   REFERENCE-PHOTO EXACT LIQUID METAL DESIGN
+   1. Soft sage-mist backdrop (#E1E8E0 -> #D4DED4) so metal pops naturally
+   2. Double hairline chrome bezel rings on EVERY capsule & hero card
+   3. Left-top specular droplet + right-side liquid ripple refraction
+   4. Champagne-Gold / Silver-Sage / Dark Smoky Titanium 3-tier capsules
+   5. Deep Espresso-Bronze glass hero frame with crisp 2D pixel creature
+   ══════════════════════════════════════════════════════════════════ */
+
+:root {
+  --ref-bg: #DCE4DC;
+  --ref-bg-hi: #E7EEE6;
+  --ref-bg-lo: #CFD9CE;
+  --ref-ink-dark: #231D16;
+  --ref-ink-light: #FFF8EE;
+}
+
+/* Soft sage-mist background matching the reference photo */
+html, body {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 62%),
+    linear-gradient(180deg, var(--ref-bg-hi) 0%, var(--ref-bg) 56%, var(--ref-bg-lo) 100%) !important;
+  color: var(--ref-ink-dark) !important;
+}
+
+/* Topbar transparent over sage-mist ground, clean spacing */
+.topbar, .title-topbar {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+/* Central Hero Frame: Deep espresso-bronze glass with double hairline chrome bezel */
+.title-hero, .room-viewport, .room-wrap {
+  border-radius: 30px !important;
+  border: 2px solid #2A231B !important;
+  background:
+    radial-gradient(ellipse 58% 48% at 50% 10%, rgba(186, 144, 96, 0.34), transparent 64%),
+    radial-gradient(ellipse 80% 50% at 50% 100%, rgba(42, 28, 16, 0.85), transparent 65%),
+    linear-gradient(180deg, #3A2C1E 0%, #241910 48%, #1A120B 100%) !important;
+  box-shadow:
+    /* Inner double hairline chrome bezel ring */
+    inset 0 0 0 1.5px rgba(255, 248, 232, 0.78),
+    inset 0 0 0 4px rgba(42, 32, 22, 0.90),
+    inset 0 0 0 5px rgba(214, 198, 174, 0.32),
+    /* Ambient contact shadow on sage ground */
+    0 14px 28px rgba(26, 32, 26, 0.24),
+    0 3px 8px rgba(26, 32, 26, 0.16) !important;
+}
+
+/* ═══ BASE CAPSULE: Dark Smoky Titanium Liquid Metal (bottom row + round icons) ═══ */
+.px-btn, .icon-btn, .dust-pill, .tab-btn, .chip-btn, .decay-btn {
+  position: relative !important;
+  border-radius: 999px !important;
+  border: 1.5px solid #4E4842 !important;
+  background:
+    /* Left-top bright liquid droplet specular */
+    radial-gradient(ellipse 26% 42% at 11% 28%, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.14) 55%, transparent 78%),
+    /* Right-side dark curved liquid ripple refraction */
+    radial-gradient(ellipse 34% 68% at 78% 72%, rgba(22, 20, 18, 0.68) 0%, rgba(180, 176, 170, 0.28) 38%, rgba(30, 28, 25, 0.45) 56%, transparent 76%),
+    /* Bottom-right subtle rim reflection */
+    radial-gradient(ellipse 28% 24% at 62% 90%, rgba(255, 250, 242, 0.36), transparent 72%),
+    /* Horizontal-vertical metallic body */
+    linear-gradient(180deg, #98948E 0%, #635F5A 26%, #45413D 52%, #3A3632 76%, #7E7A74 100%) !important;
+  color: #FFF9F0 !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+  box-shadow:
+    /* Double hairline chrome wire rim */
+    inset 0 0 0 1.2px rgba(255, 255, 255, 0.66),
+    inset 0 2px 4px rgba(255, 255, 255, 0.34),
+    inset 0 -3px 5px rgba(18, 16, 14, 0.56),
+    /* Soft realistic lift shadow on sage ground */
+    0 7px 14px rgba(24, 30, 24, 0.22),
+    0 2px 4px rgba(24, 30, 24, 0.14) !important;
+  transition: transform 0.10s ease, filter 0.10s ease !important;
+}
+.px-btn:active:not(:disabled), .icon-btn:active, .dust-pill:active, .decay-btn:active {
+  transform: translateY(2px) scale(0.985) !important;
+  filter: brightness(0.94);
+}
+
+/* ═══ PRIMARY / MAGIC CAPSULE: Champagne Gold-Bronze Liquid Metal (Row 1!) ═══ */
+.px-btn.primary, .px-btn.magic {
+  border: 1.5px solid #5E4E3B !important;
+  background:
+    /* Left-top bright warm droplet specular */
+    radial-gradient(ellipse 24% 44% at 10% 30%, rgba(255, 253, 244, 0.94) 0%, rgba(255, 244, 214, 0.34) 48%, transparent 76%),
+    /* Bottom-center golden horizon reflection */
+    radial-gradient(ellipse 40% 32% at 50% 88%, rgba(255, 240, 198, 0.80) 0%, rgba(212, 178, 130, 0.18) 58%, transparent 80%),
+    /* Right-side liquid bronze ripple refraction */
+    radial-gradient(ellipse 34% 72% at 78% 72%, rgba(56, 42, 28, 0.58) 0%, rgba(235, 214, 180, 0.38) 38%, rgba(72, 54, 34, 0.42) 56%, transparent 78%),
+    /* Champagne bronze metallic body */
+    linear-gradient(180deg, #EDE1CC 0%, #BFA886 24%, #9C8362 50%, #7C6548 76%, #D6C3A4 100%) !important;
+  color: #1F160E !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255, 248, 232, 0.65) !important;
+  box-shadow:
+    inset 0 0 0 1.3px rgba(255, 252, 242, 0.84),
+    inset 0 2px 4px rgba(255, 252, 240, 0.46),
+    inset 0 -3px 5px rgba(58, 42, 24, 0.42),
+    0 8px 16px rgba(32, 28, 22, 0.22),
+    0 2px 5px rgba(32, 28, 22, 0.14) !important;
+}
+
+/* ═══ SECONDARY / GOOD CAPSULE: Silver-Sage Liquid Chrome (Row 2: 내 마당으로!) ═══ */
+.px-btn.good {
+  border: 1.5px solid #4A5450 !important;
+  background:
+    /* Left-top bright cool chrome specular */
+    radial-gradient(ellipse 24% 44% at 10% 30%, rgba(255, 255, 255, 0.96) 0%, rgba(234, 244, 240, 0.38) 46%, transparent 76%),
+    /* Right-side liquid mercury ripple refraction */
+    radial-gradient(ellipse 36% 74% at 78% 72%, rgba(32, 42, 38, 0.56) 0%, rgba(220, 232, 226, 0.48) 38%, rgba(44, 56, 52, 0.42) 56%, transparent 78%),
+    /* Silver-sage liquid chrome body */
+    linear-gradient(180deg, #E4ECE8 0%, #A9B8B2 24%, #7A8A84 50%, #5B6B65 76%, #CED9D4 100%) !important;
+  color: #18201C !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+  box-shadow:
+    inset 0 0 0 1.3px rgba(255, 255, 255, 0.86),
+    inset 0 2px 4px rgba(255, 255, 255, 0.48),
+    inset 0 -3px 5px rgba(30, 38, 34, 0.42),
+    0 8px 16px rgba(24, 34, 30, 0.22),
+    0 2px 5px rgba(24, 34, 30, 0.14) !important;
+}
+
+/* ═══ DANGER CAPSULE: Burnished Rose-Titanium Liquid Metal ═══ */
+.px-btn.danger {
+  border: 1.5px solid #5E342C !important;
+  background:
+    radial-gradient(ellipse 24% 44% at 10% 30%, rgba(255, 244, 240, 0.86) 0%, transparent 72%),
+    radial-gradient(ellipse 32% 68% at 78% 72%, rgba(62, 22, 16, 0.58) 0%, rgba(235, 186, 174, 0.32) 42%, transparent 76%),
+    linear-gradient(180deg, #DFABA0 0%, #B86E60 28%, #8E4438 56%, #6B2E24 80%, #C98678 100%) !important;
+  color: #FFF9F7 !important;
+  text-shadow: 0 1px 2px rgba(42, 12, 8, 0.60) !important;
+}
+
+/* Round topbar icon buttons: exact concave-convex circular smoky chrome coins */
+.icon-btn, .decay-btn {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.dust-pill {
+  height: 40px !important;
+  padding: 0 14px !important;
+  background:
+    radial-gradient(ellipse 28% 46% at 16% 28%, rgba(255, 246, 232, 0.80) 0%, transparent 72%),
+    radial-gradient(ellipse 34% 68% at 78% 72%, rgba(22, 18, 14, 0.65) 0%, rgba(206, 188, 166, 0.28) 44%, transparent 76%),
+    linear-gradient(180deg, #988C7E 0%, #645A50 32%, #443C34 64%, #7E7468 100%) !important;
+  color: #FFF9F0 !important;
+}
+
+/* Clean dark espresso ink for labels sitting on the bright sage-mist ground */
+.title-badge-row, .title-badge-row span, .room-hint-line, .room-scroll-hint {
+  color: #2B2620 !important;
+  text-shadow: none !important;
+}
+
+/* Modals stay refined dark espresso-bronze liquid metal with double chrome rim */
+.px-box, .modal-card, .assess-head, .settings-card, .about-card, .detail-card {
+  border-radius: 26px !important;
+  border: 1.5px solid #3A3128 !important;
+  box-shadow:
+    inset 0 0 0 1.2px rgba(255, 248, 234, 0.44),
+    0 16px 34px rgba(20, 26, 22, 0.34) !important;
+}
+
+/* Kill any lingering ::before/::after glare overlays */
+.px-btn::before, .px-btn::after, .icon-btn::before, .icon-btn::after, .dust-pill::before, .dust-pill::after {
+  display: none !important;
+  content: none !important;
+}
+
 </style>
 </head>
 <body>
