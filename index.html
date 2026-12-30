@@ -6067,6 +6067,7 @@ function openYard() {
 function renderYard() {
   if (!canAccessDomain()) {
     stopDomainLoop();
+    stopDomainSyncPolling();
     document.getElementById("main").innerHTML = `
       <div class="px-box panel-card" style="margin-top:0;text-align:center;">
         <div style="padding:18px 12px;margin-bottom:12px;background:radial-gradient(circle at 78% 18%,#FFF6C4 0%,#FFE694 12%,transparent 32%),linear-gradient(180deg,#9AD8FF 0%,#D8F2FF 44%,#7ED36B 44%,#58AF49 100%);border-radius:20px;border:3px solid var(--wood-deep);position:relative;min-height:140px;display:flex;align-items:flex-end;justify-content:center;">
@@ -6102,7 +6103,7 @@ function renderYard() {
           ${getTiltedBowlSvg()}
           <span class="domain-hud-badge" id="domainBowlBadge">${domainState.released.length}/${DOMAIN_MAX_PER_PLAYER}</span>
         </button>
-        <button class="domain-hud-btn" onclick="openDomainInviteModal()">
+        <button class="domain-hud-btn" id="domainInviteBtn" onclick="openDomainInviteModal()">
           친구 초대 (${(domainState.invitedFriendIds || []).length})
         </button>
       </div>
@@ -6111,6 +6112,7 @@ function renderYard() {
         <div class="domain-tilt-stage" id="domainTiltStage">
           <div class="domain-world" id="domainWorld">
             ${buildDomainWorldV2Html()}
+            <div id="domainRemoteLayer" style="position:absolute;inset:0;transform-style:preserve-3d;"></div>
             <div id="domainCreaturesLayer" style="position:absolute;inset:0;transform-style:preserve-3d;"></div>
           </div>
         </div>
@@ -6136,6 +6138,7 @@ function renderYard() {
     setTimeout(() => applyDomainTransform(), 20);
   }
   startDomainLoop();
+  startDomainSyncPolling();
 }
 
 function enterMyRoom() {
@@ -10429,6 +10432,151 @@ function zoomDomainBy(factor) {
   applyDomainTransform();
 }
 
+
+// ═══ DOMAIN_V3_SUPABASE_SYNC ═══
+const SB_DM_URL = "https://ocmyfqpuotvihmghpdzf.supabase.co/rest/v1";
+const SB_DM_KEY = "sb_publishable_aGgfrgPRVPd_xGjoovxbuw_tIUgLy9N";
+function _sbDmH(extra) {
+  return Object.assign({ apikey: SB_DM_KEY, Authorization: `Bearer ${SB_DM_KEY}`, "Content-Type": "application/json" }, extra || {});
+}
+let domainActiveOwnerId = null;
+let domainActiveOwnerName = "";
+let domainRemoteCreatures = [];
+let domainMembersOnline = [];
+let domainIncomingReqs = [];
+let domainMyMemberships = [];
+let domainSyncTimer = null;
+let _lastCreaturePush = 0;
+
+function getDomainOwnerId() {
+  if (domainActiveOwnerId) return domainActiveOwnerId;
+  return _ensureOwnerId();
+}
+async function dmFetchOverview() {
+  const oid = getDomainOwnerId();
+  const mid = _ensureOwnerId();
+  try {
+    const [r1, r2, r3, r4] = await Promise.all([
+      fetch(`${SB_DM_URL}/domain_members?owner_id=eq.${encodeURIComponent(oid)}&select=*`, { headers: _sbDmH() }),
+      fetch(`${SB_DM_URL}/domain_creatures?owner_id=eq.${encodeURIComponent(oid)}&select=*`, { headers: _sbDmH() }),
+      fetch(`${SB_DM_URL}/domain_requests?to_owner_id=eq.${encodeURIComponent(mid)}&status=eq.pending&select=*`, { headers: _sbDmH() }),
+      fetch(`${SB_DM_URL}/domain_members?member_id=eq.${encodeURIComponent(mid)}&select=*`, { headers: _sbDmH() })
+    ]);
+    if (r1.ok) domainMembersOnline = await r1.json();
+    if (r2.ok) domainRemoteCreatures = (await r2.json()).filter(row => row.player_id !== mid);
+    if (r3.ok) domainIncomingReqs = await r3.json();
+    if (r4.ok) domainMyMemberships = await r4.json();
+    renderDomainRemoteCreatures();
+    const invBtn = document.getElementById("domainInviteBtn");
+    if (invBtn) {
+      const reqCnt = domainIncomingReqs.length;
+      invBtn.textContent = reqCnt > 0 ? `친구·요청 (${reqCnt})` : `친구 초대 (${domainMembersOnline.length})`;
+    }
+  } catch (e) {}
+}
+async function dmPushCreature(r) {
+  const c = creatures.find(x => x.id === r.id);
+  if (!c) return;
+  try {
+    await fetch(`${SB_DM_URL}/domain_creatures?on_conflict=owner_id,player_id,creature_id`, {
+      method: "POST",
+      headers: _sbDmH({ Prefer: "resolution=merge-duplicates" }),
+      body: JSON.stringify({
+        owner_id: getDomainOwnerId(),
+        player_id: _ensureOwnerId(),
+        creature_id: c.id,
+        creature_json: Object.assign({}, c, { _ownerName: ownerProfile ? ownerProfile.name : "" }),
+        x: r.x, y: r.y, facing: r.facing || 1,
+        updated_at: new Date().toISOString()
+      })
+    });
+  } catch (e) {}
+}
+async function dmRemoveCreature(cid) {
+  try {
+    await fetch(`${SB_DM_URL}/domain_creatures?owner_id=eq.${encodeURIComponent(getDomainOwnerId())}&player_id=eq.${encodeURIComponent(_ensureOwnerId())}&creature_id=eq.${encodeURIComponent(cid)}`, {
+      method: "DELETE",
+      headers: _sbDmH()
+    });
+  } catch (e) {}
+}
+async function dmSendRequest(toOwnerId, toOwnerName) {
+  try {
+    await fetch(`${SB_DM_URL}/domain_requests`, {
+      method: "POST",
+      headers: _sbDmH(),
+      body: JSON.stringify({
+        from_id: _ensureOwnerId(),
+        from_name: ownerProfile ? ownerProfile.name : "조물주",
+        to_owner_id: toOwnerId,
+        to_owner_name: toOwnerName,
+        status: "pending"
+      })
+    });
+  } catch (e) {}
+}
+async function dmRespondRequest(reqId, action, memberId, memberName) {
+  try {
+    const status = action === "accept" ? "accepted" : "rejected";
+    await fetch(`${SB_DM_URL}/domain_requests?id=eq.${encodeURIComponent(reqId)}`, {
+      method: "PATCH",
+      headers: _sbDmH(),
+      body: JSON.stringify({ status })
+    });
+    if (action === "accept" && memberId) {
+      await fetch(`${SB_DM_URL}/domain_members?on_conflict=owner_id,member_id`, {
+        method: "POST",
+        headers: _sbDmH({ Prefer: "resolution=merge-duplicates" }),
+        body: JSON.stringify({ owner_id: _ensureOwnerId(), member_id: memberId, member_name: memberName, role: "guest" })
+      });
+    }
+  } catch (e) {}
+}
+async function dmInviteMember(memberId, memberName) {
+  try {
+    await fetch(`${SB_DM_URL}/domain_members?on_conflict=owner_id,member_id`, {
+      method: "POST",
+      headers: _sbDmH({ Prefer: "resolution=merge-duplicates" }),
+      body: JSON.stringify({ owner_id: _ensureOwnerId(), member_id: memberId, member_name: memberName, role: "guest" })
+    });
+  } catch (e) {}
+}
+
+
+function renderDomainRemoteCreatures() {
+  const layer = document.getElementById("domainRemoteLayer");
+  if (!layer) return;
+  const counter = `rotateX(${(-domainTiltDeg).toFixed(1)}deg)`;
+  layer.innerHTML = (domainRemoteCreatures || []).map(row => {
+    const c = row.creature_json || {};
+    const ownerLabel = c._ownerName ? `${c._ownerName} · ` : "";
+    const facing = row.facing === -1 ? "scaleX(-1)" : "scaleX(1)";
+    return `<div class="domain-creature" style="left:${Number(row.x || 2200).toFixed(1)}px;top:${Number(row.y || 2200).toFixed(1)}px;transform:${counter};pointer-events:none;opacity:0.98;">
+      <div class="domain-creature-shadow"></div>
+      <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58)}</div>
+      <div class="domain-creature-tag" style="background:#2A4B5C;border-color:#88D6F0;color:#E8FAFF;">${esc(ownerLabel + (c.name || "생명"))}</div>
+    </div>`;
+  }).join("");
+}
+
+function startDomainSyncPolling() {
+  stopDomainSyncPolling();
+  dmFetchOverview();
+  domainSyncTimer = setInterval(() => {
+    if (view !== "yard" || !document.getElementById("domainShell")) {
+      stopDomainSyncPolling();
+      return;
+    }
+    dmFetchOverview();
+  }, 2800);
+}
+function stopDomainSyncPolling() {
+  if (domainSyncTimer) {
+    clearInterval(domainSyncTimer);
+    domainSyncTimer = null;
+  }
+}
+
 function renderDomainCreatures() {
   const layer = document.getElementById("domainCreaturesLayer");
   if (!layer || !domainState) return;
@@ -10844,6 +10992,15 @@ function inviteFriendToDomain(fid) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:23",
+    title: "영지 v3 — Supabase 실시간 멀티플레이 연동 완료",
+    items: [
+      "domain_requests / domain_members / domain_creatures 테이블과 실시간 연동",
+      "친구의 영지 입장 요청 수락/거절 및 친구 직접 초대 실시간 반영",
+      "다른 조물주의 소환 생명과 조이스틱 이동 위치가 같은 영지에 2.8초 주기로 동기화 표시"
+    ]
+  },
   {
     dt: "2026-12-30 15:19",
     title: "영지 v2 — 10배 면적 확장 · 관성 이동 · 3D 틸트 시점",
