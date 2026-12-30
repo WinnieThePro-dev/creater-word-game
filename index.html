@@ -11268,7 +11268,7 @@ function releaseCreatureToDomain(id) {
   if (domainState.released.length >= DOMAIN_MAX_PER_PLAYER) {
     playSfx("wrong");
     if (typeof showTtsFallbackToastSafe === "function") {
-      showTtsFallbackToastSafe(`영지에는 내 생명을 최대 ${DOMAIN_MAX_PER_PLAYER}마리까지만 풀어놓을 수 있어요!`, 2600);
+      showTtsFallbackToastSafe(`이 Realm에는 멤버당 내 생명을 최대 ${DOMAIN_MAX_PER_PLAYER}마리까지 풀어놓을 수 있어요!`, 2600);
     }
     return;
   }
@@ -11399,7 +11399,7 @@ function _renderDomainInviteModalHtml() {
           <button class="px-btn good small" style="padding:5px 10px;font-size:11px;" onclick="respondDomainReqUI('${esc(req.id)}','accept','${esc(req.from_id)}','${esc(req.from_name)}')">수락</button>
         </div>`).join("")}</div>`}
 
-    <div style="font-size:12px;font-weight:800;color:#FFE8C2 !important;margin-bottom:4px;">내 친구 초대하기 (각 최대 3마리 소환)</div>
+    <div style="font-size:12px;font-weight:800;color:#FFE8C2 !important;margin-bottom:4px;">내 친구 초대하기 (멤버당 최대 3마리 소환)</div>
     ${(friendsList || []).length === 0 ? `<div style="text-align:center;color:#E6D2B5;padding:16px 0;font-size:12px;">아직 친구 목록이 비어 있어요.</div>` : ""}
     ${(friendsList || []).map(f => {
       const inv = memberIds.has(f.id);
@@ -11552,7 +11552,7 @@ function _renderRealmsHubModalHtml() {
             <div style="flex:0 0 auto;">${me ? renderCreatorAvatar(me, 46) : `<div style="width:46px;height:46px;border-radius:50%;background:#D9A95E;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2E1B08;">R</div>`}</div>
             <div style="flex:1;min-width:0;">
               <div style="font-size:14px;font-weight:900;color:#1D1208 !important;">${me ? esc(me.name) + "의 Realm" : "My Realm"}</div>
-              <div style="font-size:10.5px;color:#5C3E1C;">${unlocked ? "입장 가능 · 최대 3마리 소환" : "강 · 목 · 과 완성 시 해금"}</div>
+              <div style="font-size:10.5px;color:#5C3E1C;">${unlocked ? "입장 가능 · 멤버당 최대 3마리" : "강 · 목 · 과 완성 시 해금"}</div>
             </div>
             <button class="px-btn ${unlocked ? "good" : ""} small" style="flex:0 0 auto;padding:7px 14px;font-size:11.5px;" ${unlocked ? "" : "disabled"} onclick="closeModal();domainActiveOwnerId=null;domainActiveOwnerName='';openYard();">입장</button>
           </div>
@@ -11902,6 +11902,14 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:32",
+    title: "Realm 생명 제한 안내 문구를 '멤버당 최대 3마리'로 명확히 통일",
+    items: [
+      "로직은 이미 멤버별 최대 3마리(DOMAIN_MAX_PER_PLAYER = 3)로 동작 중임을 재확인",
+      "친구 초대·Realms 허브·소환 초과 안내 문구를 모두 '멤버당 최대 3마리' 및 'Realm' 표기로 통일"
+    ]
+  },
   {
     dt: "2026-12-30 16:31",
     title: "Realm 우측 하단 확대/축소(+/−) 버튼 제거",
