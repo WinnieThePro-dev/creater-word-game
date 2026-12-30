@@ -4791,9 +4791,27 @@ let creatures = [];
 
 function loadCreatures() {
   creatures = [];
+  const _validT = ["fish", "amphibian", "mammal", "bird", "reptile"];
   for (let i = 0; i < 30; i++) {
     const c = readJSON(LS.cPrefix + i, null);
-    if (c) creatures.push(c);
+    if (c) {
+      let dirty = false;
+      if (c.taxonClass && !_validT.includes(c.taxonClass)) {
+        c.taxonClass = null;
+        dirty = true;
+      }
+      if (c.capturedFrom && (typeof c.y !== "number" || c.y < 252)) {
+        c.y = 268 + ((i % 2) * 18);
+        if (typeof c.x !== "number" || c.x < 40) c.x = 180 + ((i % 3) * 85);
+        dirty = true;
+      }
+      if (!Array.isArray(c.learnedWords)) {
+        c.learnedWords = [];
+        dirty = true;
+      }
+      if (dirty) writeJSON(LS.cPrefix + i, c);
+      creatures.push(c);
+    }
   }
 }
 function saveCreature(c) {
@@ -4879,7 +4897,8 @@ function renderPixelCreature(c, size = 128, opts = {}) {
   const eyeCol = eyeColObj.hex;
 
   let body = "";
-  const taxon = c.taxonClass || null;
+  const _validTaxons = ["fish", "amphibian", "mammal", "bird", "reptile"];
+  const taxon = (c && _validTaxons.includes(c.taxonClass)) ? c.taxonClass : null;
   const order = c.taxonOrder || "";
 
   // Helper to paint an eye pixel faithfully in each creature's real eye spot
@@ -6047,7 +6066,7 @@ function render() {
   } else if (view === "room") {
     setBodyMode("room");
     headerTitle.innerHTML = `${esc(roomName)} <button onclick="openEditRoomNameModal()" aria-label="방 이름 변경" style="appearance:none;background:#1A1410;border:2px solid #FFE49E;padding:3px;margin-left:6px;cursor:pointer;vertical-align:middle;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #3A2210;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFE4BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button>`;
-    headerSub.textContent = `${profile ? TIER_LABELS[profile.level] : "Lv.4"} · 생명 ${creatures.length}/3`;
+    headerSub.textContent = `${profile ? TIER_LABELS[profile.level] : "Lv.4"} · 생명 ${creatures.filter(c=>!c.capturedFrom).length}/3${creatures.some(c=>c.capturedFrom) ? ` + 포획 ${creatures.filter(c=>c.capturedFrom).length}` : ''}`;
     backBtn.textContent = "< 타이틀";
     renderRoom();
   } else if (view === "detail") {
@@ -6502,6 +6521,13 @@ function makeNewCreature(slot, name, x, y) {
 
 // ── CREATOR'S ROOM (WIDE HORIZONTAL SCROLL + DRAGGABLE WOODEN BOWLS) ──
 function renderRoom() {
+  if (typeof _duelApiList === "function") {
+    const _nowR = Date.now();
+    if (!window._lastRoomDuelSyncAt || _nowR - window._lastRoomDuelSyncAt > 6000) {
+      window._lastRoomDuelSyncAt = _nowR;
+      _duelApiList();
+    }
+  }
   const _ownCount = creatures.filter(c => !c.capturedFrom).length;
   const canCreateMore = _ownCount < 3;
   const isMoving = movingItem !== null;
@@ -6565,7 +6591,7 @@ function renderRoom() {
     ${!isMoving ? `
     <div class="room-bottom-bar">
       <button class="px-btn primary wide" ${canCreateMore ? "" : "disabled"} onclick="openCreateCreatureModal()">
-        ${canCreateMore ? `새 생명 빚기 (${creatures.length}/3)` : "최대 3마리 완성"}
+        ${canCreateMore ? `새 생명 빚기 (${creatures.filter(c=>!c.capturedFrom).length}/3)` : `내 생명 3/3 완성${creatures.some(c=>c.capturedFrom) ? ` · 포획 ${creatures.filter(c=>c.capturedFrom).length}` : ''}`}
       </button>
     </div>` : `
     <div class="edit-tool-stack">
@@ -7973,7 +7999,7 @@ function renderAbout() {
       <div class="about-kv"><span class="k">학습 구조</span><span class="v">5영역 3문제 퀴즈 + 종합 5문제 시험</span></div>
       <div class="about-kv"><span class="k">레벨 시스템</span><span class="v">15단어 스크롤 진단 (Lv.1~Lv.5)</span></div>
       <div class="about-kv"><span class="k">각성 단계</span><span class="v">1차(강/류) → 1시간 → 복습 → 2차(목)</span></div>
-      <div class="about-kv"><span class="k">현재 상태</span><span class="v">생명 ${creatures.length}/3 · 단어장 ${notebook.length}개</span></div>
+      <div class="about-kv"><span class="k">현재 상태</span><span class="v">생명 ${creatures.filter(c=>!c.capturedFrom).length}/3${creatures.some(c=>c.capturedFrom) ? ` + 포획 ${creatures.filter(c=>c.capturedFrom).length}` : ''} · 단어장 ${notebook.length}개</span></div>
 
       <p style="margin-top:12px;">
         직접 디렉팅한 픽셀아트 스타일 조물주 단어 육성 게임입니다. 아는 단어보다 살짝 어려운 단어를 골라, 틀리기 쉬운 발음·철자·어법 퀴즈를 통과하며 나만의 생명을 키워 보세요.
@@ -13256,6 +13282,16 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 18:07",
+    title: "결투 포획 생명 4중 정밀 보정 (기존 빈 그릇·벽 좌표 자동 복구 · 방 자동 동기화)",
+    items: [
+      "renderPixelCreature()와 loadCreatures()에 유효 종족 가드를 추가해 기존 저장된 taxonClass='슬라임'도 즉시 정상 슬라임으로 자동 복구",
+      "loadCreatures()에서 포획 생명의 벽 좌표(y < 252)를 방 바닥(y = 276)으로 자동 이동 및 저장",
+      "_duelApiList() 기반 패배 삭제 동기화(_syncCapturedLossesFromDuels)를 앱 시작 · 방 화면 진입 시에도 자동 실행해 패배자 방 카운트(2/3 → 1/3) 즉시 반영",
+      "방 상단 배지를 포획 수 포함('생명 3/3 + 포획 1')으로 정확하게 표시"
+    ]
+  },
   {
     dt: "2026-12-30 18:01",
     title: "Realm 결투 생명 포획 완전판 (상대 화면 삭제·방 바닥 소환·펑 쌰랄랑 이펙트)",
