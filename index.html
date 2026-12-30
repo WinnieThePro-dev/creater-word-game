@@ -11104,20 +11104,13 @@ function renderDomainJoystick() {
       bar.id = "domainJoystickWrap";
       bar.style.cssText = "position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:10020;display:flex;align-items:center;gap:8px;background:rgba(28,20,14,0.92);border:1px solid rgba(255,214,138,0.52);padding:8px 12px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,0.48);";
       const _oPid = (_row && (_row.player_id || _row.member_id || _row.owner_id)) || "";
-      const _exDuel = (typeof _findExistingDuel === "function") ? _findExistingDuel(_oPid, _rName) : null;
-      const _myPidD = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
       const _oppWC = (typeof _getOpponentLearnedWordCount === "function") ? _getOpponentLearnedWordCount(_oPid, _rName) : 0;
-      let _btnHtml = `<button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${esc(_rid)}')">⚔️ 결투 신청</button>`;
-      if (!_exDuel && _oppWC < 1) {
+      const _availC = (typeof _getAvailableMyDuelCreatures === "function") ? _getAvailableMyDuelCreatures(_oPid, _rName) : [];
+      let _btnHtml = `<button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${esc(_rid)}')">⚔️ 결투 신청${_availC.length > 1 ? ` (${_availC.length})` : ""}</button>`;
+      if (_oppWC < 1) {
         _btnHtml = `<button class="px-btn small" disabled style="padding:6px 11px;font-size:11.5px;white-space:nowrap;opacity:0.62;">📚 단어 0개 · 불가</button>`;
-      }
-      if (_exDuel) {
-        if (_exDuel.status === "completed" || _exDuel.status === "captured" || _exDuel.status === "spared") {
-          const _tag = _exDuel.winner_id === "draw" ? "무승부" : (_exDuel.winner_id === _myPidD ? "승리" : "패배");
-          _btnHtml = `<button class="px-btn small" disabled style="padding:6px 11px;font-size:11.5px;white-space:nowrap;opacity:0.62;">✅ 완료 (${_tag})</button>`;
-        } else {
-          _btnHtml = `<button class="px-btn small" disabled style="padding:6px 11px;font-size:11.5px;white-space:nowrap;opacity:0.68;">⏳ 응답 대기 중</button>`;
-        }
+      } else if (_availC.length === 0) {
+        _btnHtml = `<button class="px-btn small" disabled style="padding:6px 11px;font-size:11.5px;white-space:nowrap;opacity:0.62;">✅ 모든 캐릭터 완료</button>`;
       }
       bar.innerHTML = `<span style="font-size:12.5px;font-weight:800;color:#FFF9EE;white-space:nowrap;">${esc(_rName)} <small style="color:#E6D2B5;font-weight:500;">(${esc(_oName)})</small></span>${_btnHtml}`;
       shell.appendChild(bar);
@@ -12990,7 +12983,7 @@ function acceptIncomingDuel(duelId) {
   const row = _cachedDuels.find(d => d.id === duelId);
   if (!row) return;
   const pool = _buildDuelWordPool();
-  const myC = (creatures && creatures[0]) ? creatures[0] : null;
+  const myC = (info && info.myCreature && Array.isArray(creatures) ? creatures.find(x => x && x.name === info.myCreature) : null) || (creatures && creatures[0]) || null;
   activeDuel = {
     id: row.id,
     isResponse: true,
@@ -13039,15 +13032,49 @@ function _startDuelTimer() {
 }
 
 
-function _findExistingDuel(opponentOwnerId, opponentCreature) {
+function _findExistingDuel(opponentOwnerId, opponentCreature, myCreatureName) {
   const myPid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
   const list = Array.isArray(_cachedDuels) ? _cachedDuels : [];
+  const oc = String(opponentCreature || "").trim();
+  const mc = String(myCreatureName || "").trim();
   return list.find(d => {
-    const samePair = (d.challenger_id === myPid && d.opponent_id === opponentOwnerId) ||
-                     (d.challenger_id === opponentOwnerId && d.opponent_id === myPid);
-    if (!samePair) return false;
-    return !opponentCreature || d.opponent_creature === opponentCreature || d.challenger_creature === opponentCreature;
+    const dc = String(d.challenger_creature || "").trim();
+    const do_ = String(d.opponent_creature || "").trim();
+    if (mc) {
+      const fwd = d.challenger_id === myPid && d.opponent_id === opponentOwnerId && dc === mc && do_ === oc;
+      const rev = d.challenger_id === opponentOwnerId && d.opponent_id === myPid && dc === oc && do_ === mc;
+      return fwd || rev;
+    }
+    // Fallback when no specific myCreature passed: check if ANY available creature remains
+    return false;
   }) || null;
+}
+
+function _getAvailableMyDuelCreatures(opponentOwnerId, opponentCreature) {
+  const all = Array.isArray(creatures) ? creatures.filter(c => c && c.name) : [];
+  return all.filter(c => !_findExistingDuel(opponentOwnerId, opponentCreature, c.name));
+}
+
+function _openDuelFighterPicker(opponentName, opponentCreature, opponentOwnerId, avail) {
+  const btns = avail.map(c => {
+    const n = String(c.name || "");
+    const words = Array.isArray(c.learnedWords) ? c.learnedWords.length : 0;
+    return `<button class="px-btn good wide" style="padding:11px 14px;display:flex;justify-content:space-between;align-items:center;" onclick="closeModal();startRealmDuel({opponentName:'${esc(opponentName)}',opponentCreature:'${esc(opponentCreature)}',opponentOwnerId:'${esc(opponentOwnerId)}',myCreature:'${esc(n)}'})">
+      <span>⚔️ ${esc(n)}</span>
+      <span style="font-size:11px;opacity:0.86;">단어 ${words}개</span>
+    </button>`;
+  }).join("");
+  openModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;color:#FFF9EE;">출전 캐릭터 선택</strong>
+      <button class="px-btn small" onclick="closeModal()">닫기</button>
+    </div>
+    <div style="font-size:12px;color:#E6D2B5;margin-bottom:10px;">
+      상대: <b>${esc(opponentCreature)}</b> (${esc(opponentName)})<br>
+      <span style="opacity:0.82;">이미 이 상대와 붙은 캐릭터는 제외하고 보여 드려요.</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;">${btns}</div>
+  `);
 }
 
 
@@ -13075,15 +13102,6 @@ function openDuelRequestForRemote(rid) {
   const opponentName = rc._ownerName || (row && row.owner_name) || "상대 조물주";
   const opponentCreature = rc.name || "생명";
   const opponentOwnerId = (row && (row.player_id || row.member_id || row.owner_id)) || "";
-  const existing = _findExistingDuel(opponentOwnerId, opponentCreature);
-  if (existing) {
-    playSfx("wrong");
-    const _doneStatuses = ["completed", "captured", "spared"];
-    if (typeof showTtsFallbackToastSafe === "function") {
-      showTtsFallbackToastSafe(_doneStatuses.includes(existing.status) ? "이미 결투가 완료된 상대라 다시 신청할 수 없어요!" : "이미 결투 응답을 기다리는 중이에요!", 2400);
-    }
-    return;
-  }
   const _oppWordCnt = _getOpponentLearnedWordCount(opponentOwnerId, opponentCreature);
   if (_oppWordCnt < 1) {
     playSfx("wrong");
@@ -13092,8 +13110,20 @@ function openDuelRequestForRemote(rid) {
     }
     return;
   }
+  const _avail = _getAvailableMyDuelCreatures(opponentOwnerId, opponentCreature);
+  if (_avail.length === 0) {
+    playSfx("wrong");
+    if (typeof showTtsFallbackToastSafe === "function") {
+      showTtsFallbackToastSafe("이 상대와 붙을 수 있는 남은 캐릭터가 없어요!", 2400);
+    }
+    return;
+  }
   playSfx("tap");
-  startRealmDuel({ opponentName, opponentCreature, opponentOwnerId });
+  if (_avail.length === 1) {
+    startRealmDuel({ opponentName, opponentCreature, opponentOwnerId, myCreature: _avail[0].name });
+  } else {
+    _openDuelFighterPicker(opponentName, opponentCreature, opponentOwnerId, _avail);
+  }
 }
 
 function _buildDuelWordPool() {
@@ -13313,6 +13343,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 18:38",
+    title: "결투 패배 후 다른 캐릭터로 재도전 가능 · 출전 캐릭터 선택 피커 추가",
+    items: [
+      "중복 판정 키를 '상대 캐릭터' 단일 기준에서 '(내 캐릭터 vs 상대 캐릭터)' 정확한 매치업 단위로 개편 (app.py + 프론트 동시 반영)",
+      "이미 패배하거나 완료된 캐릭터만 비활성화되고, 다른 내 캐릭터가 남아 있으면 언제든 새로 도전 가능",
+      "출전 가능한 내 캐릭터가 2마리 이상일 때 '출전 캐릭터 선택' 모달 제공"
+    ]
+  },
   {
     dt: "2026-12-30 18:32",
     title: "웹사이트 홈 화면 앱 아이콘 · 파비콘 · 공유 미리보기 이미지 적용",
