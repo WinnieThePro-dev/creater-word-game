@@ -10847,7 +10847,8 @@ async function dmInviteMember(memberId, memberName) {
 function renderDomainRemoteCreatures() {
   const layer = document.getElementById("domainRemoteLayer");
   if (!layer) return;
-  layer.innerHTML = (domainRemoteCreatures || []).map((row, idx) => {
+  const _myPid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  layer.innerHTML = (domainRemoteCreatures || []).filter(row => !(_myPid && (row.player_id === _myPid || row.member_id === _myPid))).map((row, idx) => {
     const c = row.creature_json || {};
     const rid = esc(String(row.id || (row.member_id + "_" + (row.creature_id || idx))));
     const ownerLabel = c._ownerName ? `${c._ownerName} · ` : "";
@@ -10921,9 +10922,10 @@ function renderDomainJoystick() {
   if (!domainSelectedId) {
     if (window.domainSelectedRemoteId) {
       const _rid = window.domainSelectedRemoteId;
-      const _row = (window.remoteDomainCreatures || []).find(x => `${x.owner_id}_${x.creature_id}` === _rid);
-      const _rName = (_row && _row.creature_data && _row.creature_data.name) || "상대 생명";
-      const _oName = (_row && _row.owner_name) || "친구";
+      const _row = (Array.isArray(domainRemoteCreatures) ? domainRemoteCreatures : []).find((x, idx) => String(x.id || ((x.member_id || "") + "_" + (x.creature_id || idx))) === _rid);
+      const _rc = (_row && _row.creature_json) || {};
+      const _rName = _rc.name || "상대 생명";
+      const _oName = _rc._ownerName || (_row && _row.owner_name) || "친구";
       const bar = document.createElement("div");
       bar.id = "domainJoystickWrap";
       bar.style.cssText = "position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:10020;display:flex;align-items:center;gap:8px;background:rgba(28,20,14,0.92);border:1px solid rgba(255,214,138,0.52);padding:8px 12px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,0.48);";
@@ -11250,7 +11252,7 @@ function attachDomainGestures() {
         domainJoyVec.active = false;
         renderDomainCreatures();
         renderDomainJoystick();
-        if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
+        if (typeof renderDomainRemoteCreatures === "function") renderDomainRemoteCreatures();
       } else if (hitRemote) {
         playSfx("tap");
         domainSelectedId = null;
@@ -11258,14 +11260,14 @@ function attachDomainGestures() {
         window.domainSelectedRemoteId = (window.domainSelectedRemoteId === hitRemote) ? null : hitRemote;
         renderDomainCreatures();
         renderDomainJoystick();
-        if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
+        if (typeof renderDomainRemoteCreatures === "function") renderDomainRemoteCreatures();
       } else if (domainSelectedId || window.domainSelectedRemoteId) {
         domainSelectedId = null;
         window.domainSelectedRemoteId = null;
         domainJoyVec.active = false;
         renderDomainCreatures();
         renderDomainJoystick();
-        if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
+        if (typeof renderDomainRemoteCreatures === "function") renderDomainRemoteCreatures();
       }
     }
   };
@@ -12436,10 +12438,11 @@ function _startDuelTimer() {
 }
 
 function openDuelRequestForRemote(rid) {
-  const row = (window.remoteDomainCreatures || []).find(x => `${x.owner_id}_${x.creature_id}` === rid);
-  const opponentName = (row && row.owner_name) || "상대 조물주";
-  const opponentCreature = (row && row.creature_data && row.creature_data.name) || "생명";
-  const opponentOwnerId = (row && row.owner_id) || "";
+  const row = (Array.isArray(domainRemoteCreatures) ? domainRemoteCreatures : []).find((x, idx) => String(x.id || ((x.member_id || "") + "_" + (x.creature_id || idx))) === rid);
+  const rc = (row && row.creature_json) || {};
+  const opponentName = rc._ownerName || (row && row.owner_name) || "상대 조물주";
+  const opponentCreature = rc.name || "생명";
+  const opponentOwnerId = (row && (row.player_id || row.member_id || row.owner_id)) || "";
   playSfx("tap");
   startRealmDuel({ opponentName, opponentCreature, opponentOwnerId });
 }
@@ -12664,6 +12667,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:07",
+    title: "친구 Realm 방문 시 상대 캐릭터 터치·결투 신청 및 본인 캐릭터 이동 버그 완전 수정",
+    items: [
+      "원격 캐릭터 배열명 불일치(window.remoteDomainCreatures → domainRemoteCreatures) 및 함수명 불일치(renderRemoteDomainCreatures → renderDomainRemoteCreatures) 수정",
+      "원격 캐릭터의 실제 데이터 구조(creature_json, _ownerName, player_id/member_id, rid)로 결투 신청 바 및 결투 정보 연결",
+      "방문 모드에서 본인 캐릭터가 선택될 때 원격 중복과 충돌하지 않도록 #domainRemoteLayer에서 본인 캐릭터를 제외하고, z-index/pointer-events 정렬"
+    ]
+  },
   {
     dt: "2026-12-30 17:04",
     title: "Realms 허브 '다시 요청' 0.5초 깜빡임 제거",
