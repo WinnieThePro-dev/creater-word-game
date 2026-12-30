@@ -6033,6 +6033,7 @@ function loadOwnerProfile() {
       acc: "none",
       owned: []
     }, saved);
+    if (ownerProfile.name === "윈") ownerProfile.code = "#0000";
   } else {
     ownerProfile = {
       name: "",
@@ -6223,6 +6224,7 @@ function saveOwnerName(openProfileAfter) {
     return;
   }
   ownerProfile.name = raw;
+  if (raw === "윈") ownerProfile.code = "#0000";
   saveOwnerProfile();
   playSfx("correct");
   if (openProfileAfter) renderCreatorProfileModal();
