@@ -3386,25 +3386,28 @@ input.px-input::placeholder, textarea.px-input::placeholder {
 }
 .domain-creature-shadow {
   position: absolute;
-  bottom: 7px;
+  bottom: 2px;
   left: 50%;
   transform: translateX(-50%);
-  width: 44px;
-  height: 12px;
+  width: 34px;
+  height: 9px;
   border-radius: 50%;
-  background: rgba(16, 26, 12, 0.38);
+  background: rgba(16, 26, 12, 0.34);
   pointer-events: none;
 }
 .domain-creature-sprite {
   position: relative;
   z-index: 2;
+  margin-bottom: -14px;
   pointer-events: none;
-  transition: transform 0.12s linear;
+  transition: transform 0.08s linear;
 }
 .domain-creature-tag {
-  position: relative;
+  position: absolute;
+  top: 100%;
+  left: 50%;
   z-index: 3;
-  margin-top: -2px;
+  margin-top: 3px;
   padding: 2px 7px;
   border-radius: 999px;
   background: rgba(24, 18, 12, 0.78);
@@ -3415,7 +3418,7 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(3px);
+  transform: translate(-50%, 3px);
   transition: opacity 0.14s ease, transform 0.14s ease;
 }
 .domain-creature.selected .domain-creature-tag {
@@ -3423,7 +3426,7 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   color: #1F140A;
   border-color: #9C6914;
   opacity: 1;
-  transform: translateY(0);
+  transform: translate(-50%, 0);
 }
 .domain-zoom-controls {
   position: absolute;
@@ -6372,7 +6375,10 @@ function renderRoom() {
     return `<div class="room-prop interactive ${movingCls}" id="prop-${pr.uid}" data-uid="${pr.uid}" data-zone="${pr.zone}" style="left:${px}px;top:${py}px;transform:scale(${sc}) rotate(${rt}deg);transform-origin:center center;">${roomPropSvg(pr.kind)}</div>`;
   }).join("");
 
-  const bowlHtml = creatures.map(c => {
+  const _realmOutIds = new Set(((typeof loadDomainState === "function" ? loadDomainState().released : []) || []).map(r => r && r.id));
+  const _roomCreatures = creatures.filter(c => !_realmOutIds.has(typeof getDomainCreatureKey === "function" ? getDomainCreatureKey(c) : ("slot_" + c.slot)));
+  const _realmOutCount = creatures.length - _roomCreatures.length;
+  const bowlHtml = _roomCreatures.map(c => {
     const coreCnt = getCoreTraitCount(c);
     let badge = `단어 ${c.learnedWords.length}/3`;
     let badgeCls = "";
@@ -6405,7 +6411,7 @@ function renderRoom() {
   document.getElementById("main").innerHTML = `
     <div class="room-meta" style="visibility:${isMoving ? "hidden" : "visible"};pointer-events:${isMoving ? "none" : "auto"};">
       <div class="scroll-hint" style="color:#FFF9EE !important;"><span class="sh-arrow" style="color:#FFD08A !important;">←</span><span style="color:#FFF9EE !important;opacity:1 !important;">좌우 스크롤 · 길게 눌러 편집</span><span class="sh-arrow" style="color:#FFD08A !important;">→</span></div>
-      <div class="room-theme-pill">${esc(themeObj.name)}</div>
+      <div class="room-theme-pill">${esc(themeObj.name)}${_realmOutCount > 0 ? ` · Realm ${_realmOutCount}` : ""}</div>
     </div>
 
     <div class="room-viewport theme-${activeTheme}" id="roomViewport" style="overflow-x:auto;touch-action:pan-x;">
@@ -11503,6 +11509,14 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:03",
+    title: "Realm 생명 발끝-그림자 밀착 & Realm 외출 생명 방에서 숨김",
+    items: [
+      "숨겨진 이름표가 아래 공간을 차지하지 않도록 absolute로 변경하고, 그릇 제거 후 빈 여백을 보정해 생명 발끝이 그림자 위에 딱 붙도록 수정",
+      "Realm에 풀어놓은 생명은 내 방에서 자동으로 보이지 않으며, 그릇에 다시 담으면 방에 그대로 복귀"
+    ]
+  },
   {
     dt: "2026-12-30 16:00",
     title: "Realm 생명 나무 그릇 제거 & 그릇에서 떨어지는 소환 애니메이션 추가",
