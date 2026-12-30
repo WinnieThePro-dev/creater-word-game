@@ -10917,7 +10917,21 @@ function renderDomainJoystick() {
   const old = document.getElementById("domainJoystickWrap");
   if (old) old.remove();
   const shell = document.getElementById("domainShell");
-  if (!shell || !domainSelectedId) return;
+  if (!shell) return;
+  if (!domainSelectedId) {
+    if (window.domainSelectedRemoteId) {
+      const _rid = window.domainSelectedRemoteId;
+      const _row = (window.remoteDomainCreatures || []).find(x => `${x.owner_id}_${x.creature_id}` === _rid);
+      const _rName = (_row && _row.creature_data && _row.creature_data.name) || "상대 생명";
+      const _oName = (_row && _row.owner_name) || "친구";
+      const bar = document.createElement("div");
+      bar.id = "domainJoystickWrap";
+      bar.style.cssText = "position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:10020;display:flex;align-items:center;gap:8px;background:rgba(28,20,14,0.92);border:1px solid rgba(255,214,138,0.52);padding:8px 12px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,0.48);";
+      bar.innerHTML = `<span style="font-size:12.5px;font-weight:800;color:#FFF9EE;white-space:nowrap;">${escapeHtml(_rName)} <small style="color:#E6D2B5;font-weight:500;">(${escapeHtml(_oName)})</small></span><button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${escapeHtml(_rid)}')">⚔️ 결투 신청</button>`;
+      shell.appendChild(bar);
+    }
+    return;
+  }
   const c = loadAllRoomCreaturesForDomain().find(x => getDomainCreatureKey(x) === domainSelectedId);
   if (!c) return;
   const wrap = document.createElement("div");
@@ -12206,7 +12220,222 @@ function playCreatureMoveSfx(animClass, volScale) {
   } catch (e) {}
 }
 
+
+let activeDuel = null;
+
+function openDuelRequestForRemote(rid) {
+  const row = (window.remoteDomainCreatures || []).find(x => `${x.owner_id}_${x.creature_id}` === rid);
+  const opponentName = (row && row.owner_name) || "상대 조물주";
+  const opponentCreature = (row && row.creature_data && row.creature_data.name) || "생명";
+  const opponentOwnerId = (row && row.owner_id) || "";
+  playSfx("tap");
+  startRealmDuel({ opponentName, opponentCreature, opponentOwnerId });
+}
+
+function _buildDuelWordPool() {
+  const pool = [];
+  const seen = new Set();
+  const addW = (w) => {
+    if (!w || !w.word || !w.meaning || seen.has(w.word.toLowerCase())) return;
+    seen.add(w.word.toLowerCase());
+    pool.push({ word: w.word, meaning: w.meaning });
+  };
+  (notebook || []).forEach(addW);
+  (creatures || []).forEach(c => (c.learnedWords || []).forEach(addW));
+  if (pool.length < 4 && typeof ASSESSMENT_WORDS !== "undefined") {
+    ASSESSMENT_WORDS.slice(0, 12).forEach(w => addW({ word: w.word, meaning: w.meaning || w.ko || "뜻" }));
+  }
+  if (pool.length < 4) {
+    [
+      { word: "serendipity", meaning: "우연한 행운" },
+      { word: "resilient", meaning: "회복력이 강한" },
+      { word: "ephemeral", meaning: "덧없는, 짧은" },
+      { word: "lucid", meaning: "명쾌한, 맑은" },
+      { word: "candid", meaning: "솔직한" }
+    ].forEach(addW);
+  }
+  return pool;
+}
+
+function _makeDuelQuestion(pool) {
+  const ans = pool[Math.floor(Math.random() * pool.length)];
+  const wrongs = shuffle(pool.filter(x => x.word !== ans.word)).slice(0, 3);
+  const opts = shuffle([{ t: ans.meaning, ok: true }, ...wrongs.map(w => ({ t: w.meaning, ok: false }))]);
+  return { word: ans.word, meaning: ans.meaning, opts };
+}
+
+function startRealmDuel(info) {
+  const pool = _buildDuelWordPool();
+  const myC = (creatures && creatures[0]) ? creatures[0] : null;
+  activeDuel = {
+    opponentName: info.opponentName || "상대 조물주",
+    opponentCreature: info.opponentCreature || "상대 생명",
+    opponentOwnerId: info.opponentOwnerId || "",
+    myName: (typeof _safeOwnerProfile === "function" && _safeOwnerProfile() && _safeOwnerProfile().name) || "나",
+    myCreature: (myC && myC.name) || "내 생명",
+    myMistakes: 0,
+    oppMistakes: 0,
+    round: 1,
+    pool,
+    q: _makeDuelQuestion(pool),
+    feedback: "",
+    status: "playing",
+    settledText: ""
+  };
+  renderRealmDuelModal();
+}
+
+function answerDuelQuiz(idx) {
+  if (!activeDuel || activeDuel.status !== "playing") return;
+  const opt = activeDuel.q.opts[idx];
+  if (!opt) return;
+  const correct = !!opt.ok;
+
+  if (correct) {
+    playSfx("correct");
+    const oppRight = Math.random() < 0.55;
+    if (!oppRight) {
+      activeDuel.oppMistakes++;
+      activeDuel.feedback = `정답! 상대(${activeDuel.opponentName})가 틀렸어요! (+1 실수)`;
+    } else {
+      activeDuel.feedback = `정답! 상대도 맞혀서 다음 라운드로!`;
+    }
+  } else {
+    playSfx("wrong");
+    activeDuel.myMistakes++;
+    activeDuel.feedback = `오답! 정답은 "${activeDuel.q.meaning}" (내 실수 +1)`;
+  }
+
+  if (activeDuel.oppMistakes >= 2) {
+    activeDuel.status = "won";
+    playSfx("awaken");
+  } else if (activeDuel.myMistakes >= 2) {
+    activeDuel.status = "lost";
+  } else {
+    activeDuel.round++;
+    activeDuel.q = _makeDuelQuestion(activeDuel.pool);
+  }
+  renderRealmDuelModal();
+}
+
+function claimDuelVictoryReward(takeCreature) {
+  if (!activeDuel || activeDuel.status !== "won") return;
+  if (!takeCreature) {
+    activeDuel.status = "spared";
+    activeDuel.settledText = `${activeDuel.opponentName}님의 "${activeDuel.opponentCreature}"을(를) 봐주었어요.`;
+    playSfx("tap");
+    renderRealmDuelModal();
+    return;
+  }
+  if (magicDust < 10) {
+    playSfx("wrong");
+    activeDuel.settledText = "마법가루가 10g 미만이라 교환할 수 없어요!";
+    renderRealmDuelModal();
+    return;
+  }
+  magicDust -= 10;
+  writeJSON(LS.dust, magicDust);
+  if (typeof syncAllDustDisplays === "function") syncAllDustDisplays();
+  playSfx("awaken");
+  activeDuel.status = "claimed";
+  activeDuel.settledText = `10g을 건네고 "${activeDuel.opponentCreature}" 결투 승리 기록을 획득했어요! (실시간 계정 이전은 서버 연동 후 반영)`;
+  renderRealmDuelModal();
+}
+
+function renderRealmDuelModal() {
+  if (!activeDuel) return;
+  const d = activeDuel;
+  const myHearts = "♥".repeat(Math.max(0, 2 - d.myMistakes)) + "♡".repeat(Math.min(2, d.myMistakes));
+  const oppHearts = "♥".repeat(Math.max(0, 2 - d.oppMistakes)) + "♡".repeat(Math.min(2, d.oppMistakes));
+
+  let body = "";
+  if (d.status === "playing") {
+    body = `
+      <div style="text-align:center;margin:12px 0 8px;">
+        <div style="font-size:11px;color:#E6D2B5;opacity:0.85;">ROUND ${d.round} · 배운 영단어 결투</div>
+        <div style="font-size:26px;font-weight:900;color:#FFF9EE;margin:8px 0 4px;letter-spacing:0.3px;">${escapeHtml(d.q.word)}</div>
+        <button class="px-btn small" style="padding:4px 10px;font-size:11px;" onclick="if(typeof speakWordAudio==='function')speakWordAudio('${escapeHtml(d.q.word)}')">🔊 발음 듣기</button>
+      </div>
+      ${d.feedback ? `<div style="text-align:center;font-size:12px;color:#FFD08A;margin-bottom:8px;">${escapeHtml(d.feedback)}</div>` : ""}
+      <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px;">
+        ${d.q.opts.map((o, i) => `
+          <button class="px-btn wide" style="padding:11px 12px;font-size:13.5px;" onclick="answerDuelQuiz(${i})">${escapeHtml(o.t)}</button>
+        `).join("")}
+      </div>
+    `;
+  } else if (d.status === "won") {
+    body = `
+      <div style="text-align:center;padding:18px 8px;">
+        <div style="font-size:34px;">🏆</div>
+        <div style="font-size:20px;font-weight:900;color:#FFF2CC;margin:6px 0;">결투 승리!</div>
+        <div style="font-size:12.5px;color:#E6D2B5;line-height:1.5;margin-bottom:14px;">
+          <b>${escapeHtml(d.opponentName)}</b>님이 먼저 2번 틀렸어요!<br>
+          <b>10g</b>을 교환으로 주고 <b>${escapeHtml(d.opponentCreature)}</b>을(를) 가져올까요?
+        </div>
+        ${d.settledText ? `<div style="font-size:12px;color:#FF9C9C;margin-bottom:10px;">${escapeHtml(d.settledText)}</div>` : ""}
+        <div style="display:flex;gap:8px;justify-content:center;">
+          <button class="px-btn small" onclick="claimDuelVictoryReward(false)">봐주기</button>
+          <button class="px-btn good small" onclick="claimDuelVictoryReward(true)">생명 뺏기 (-10g)</button>
+        </div>
+      </div>
+    `;
+  } else if (d.status === "lost") {
+    body = `
+      <div style="text-align:center;padding:18px 8px;">
+        <div style="font-size:34px;">💫</div>
+        <div style="font-size:20px;font-weight:900;color:#FFD08A;margin:6px 0;">결투 패배</div>
+        <div style="font-size:12.5px;color:#E6D2B5;line-height:1.5;margin-bottom:14px;">
+          먼저 2번 틀렸어요. (상대에게 10g 교환 규칙 적용 대기)
+        </div>
+        <button class="px-btn good small" onclick="activeDuel=null;closeModal()">Realm으로 돌아가기</button>
+      </div>
+    `;
+  } else {
+    body = `
+      <div style="text-align:center;padding:18px 8px;">
+        <div style="font-size:30px;">${d.status === "claimed" ? "⚔️" : "🕊️"}</div>
+        <div style="font-size:15px;font-weight:800;color:#FFF9EE;margin:8px 0 12px;line-height:1.45;">${escapeHtml(d.settledText)}</div>
+        <button class="px-btn good small" onclick="activeDuel=null;closeModal()">확인</button>
+      </div>
+    `;
+  }
+
+  openModal(`
+    <div style="padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:15px;color:#FFF9EE;">⚔️ Realm 결투장</strong>
+        <button class="px-btn small" onclick="activeDuel=null;closeModal()">나가기</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.28);border-radius:14px;padding:10px 12px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px;color:#FFE8C2;">${escapeHtml(d.myName)} · ${escapeHtml(d.myCreature)}</div>
+          <div style="font-size:18px;color:#FF7B7B;letter-spacing:2px;">${myHearts}</div>
+        </div>
+        <div style="font-size:12px;font-weight:900;color:#FFD08A;">VS</div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:#A8E4F8;">${escapeHtml(d.opponentName)} · ${escapeHtml(d.opponentCreature)}</div>
+          <div style="font-size:18px;color:#FF7B7B;letter-spacing:2px;">${oppHearts}</div>
+        </div>
+      </div>
+      ${body}
+      <div style="font-size:10px;color:#CBB597;text-align:center;margin-top:10px;opacity:0.85;">
+        현재는 바로 체험 가능한 로컬 대전 모드 · 양쪽 폰 실시간 매칭은 서버 연동 후 지원
+      </div>
+    </div>
+  `);
+}
+
+
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:57",
+    title: "Realm 결투(Duel) 시스템 v1 추가",
+    items: [
+      "다른 플레이어의 캐릭터를 탭하면 이름표와 함께 하단에 '⚔️ 결투 신청' 버튼이 뜨도록 추가",
+      "전용 결투 화면 구현: 양측 2목숨(♥♥), 이전에 배운 영단어 랜덤 1문제씩 퀴즈 진행",
+      "먼저 2번 틀린 쪽이 패배하며, 승리 시 '생명 뺏기 (-10g 교환 지급)' 또는 '봐주기' 선택 가능 (즉시 체험용 로컬 대전 모드 지원)"
+    ]
+  },
   {
     dt: "2026-12-30 16:50",
     title: "Realm 캐릭터 빠른 '톡' 터치 이중 토글 버그 완전 해결",
