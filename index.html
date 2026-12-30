@@ -6925,22 +6925,23 @@ function spawnTitleWordBurst(stageEl) {
   `;
   document.body.appendChild(el);
 
-  // Random direction around the character
-  const angle = Math.random() * Math.PI * 2;
-  const dist = 125 + Math.random() * 85;
-  const dx = Math.cos(angle) * dist;
-  const dy = Math.sin(angle) * dist - 18;
-  const rot = (Math.random() - 0.5) * 28;
+  // Spawn from center, pop BIG beside the character (left or right), then accelerate outward
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const popX = side * (86 + Math.random() * 34);
+  const popY = (Math.random() - 0.55) * 76;
+  const endX = popX + side * (72 + Math.random() * 58);
+  const endY = popY + (Math.random() - 0.65) * 90;
+  const rot = side * (4 + Math.random() * 14);
 
   if (el.animate) {
     const anim = el.animate([
-      { transform: "translate(-50%, -50%) scale(0.35) rotate(0deg)", opacity: 1, offset: 0 },
-      { transform: `translate(calc(-50% + ${dx * 0.06}px), calc(-50% + ${dy * 0.06}px)) scale(1.22) rotate(${rot * 0.12}deg)`, opacity: 1, offset: 0.12 },
-      { transform: `translate(calc(-50% + ${dx * 0.14}px), calc(-50% + ${dy * 0.14}px)) scale(1.06) rotate(${rot * 0.25}deg)`, opacity: 0.96, offset: 0.30 },
-      { transform: `translate(calc(-50% + ${dx * 0.42}px), calc(-50% + ${dy * 0.42}px)) scale(0.82) rotate(${rot * 0.6}deg)`, opacity: 0.72, offset: 0.65 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.28) rotate(${rot}deg)`, opacity: 0, offset: 1 }
+      { transform: "translate(-50%, -50%) scale(0.28) rotate(0deg)", opacity: 0.95, offset: 0 },
+      { transform: `translate(calc(-50% + ${popX}px), calc(-50% + ${popY}px)) scale(1.22) rotate(${rot * 0.15}deg)`, opacity: 1, offset: 0.16 },
+      { transform: `translate(calc(-50% + ${popX + side * 10}px), calc(-50% + ${popY - 4}px)) scale(1.12) rotate(${rot * 0.30}deg)`, opacity: 0.98, offset: 0.38 },
+      { transform: `translate(calc(-50% + ${(popX + endX) * 0.52}px), calc(-50% + ${(popY + endY) * 0.52}px)) scale(0.76) rotate(${rot * 0.68}deg)`, opacity: 0.68, offset: 0.72 },
+      { transform: `translate(calc(-50% + ${endX}px), calc(-50% + ${endY}px)) scale(0.24) rotate(${rot}deg)`, opacity: 0, offset: 1 }
     ], {
-      duration: 1850,
+      duration: 1900,
       easing: "cubic-bezier(0.55, 0.02, 0.88, 0.28)",
       fill: "forwards"
     });
