@@ -6888,8 +6888,32 @@ try {
 } catch (e) {}
 
 // ── TITLE CHARACTER TAP: random learned English word burst with accelerating drift ──
+function playSatisfyingPop() {
+  if (settings.sfx === false) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "sine";
+    // Crisp cork/bubble pop: quick upward pitch sweep + velvety decay
+    const base = 185 + Math.random() * 55;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 3.1, now + 0.052);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.9, now + 0.095);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.28, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  } catch (e) {}
+}
+
 function spawnTitleWordBurst(stageEl) {
-  playSfx("squish");
+  playSatisfyingPop();
   const inner = document.getElementById("titleSpriteInner");
   if (inner) {
     inner.style.transform = "scale(1.13, 0.87)";
@@ -6913,7 +6937,7 @@ function spawnTitleWordBurst(stageEl) {
     top:${cy}px;
     transform:translate(-50%,-50%) scale(0.32);
     font-family:'Press Start 2P','Galmuri11',monospace;
-    font-size:${words.length > 0 ? 15 : 22}px;
+    font-size:${words.length > 0 ? 11.5 : 18}px;
     font-weight:800;
     color:#FFF6DC;
     text-shadow:2px 2px 0 #3C2415,-1px -1px 0 #3C2415,1px -1px 0 #3C2415,-1px 1px 0 #3C2415,0 4px 12px rgba(90,48,176,0.55);
@@ -6935,14 +6959,14 @@ function spawnTitleWordBurst(stageEl) {
 
   if (el.animate) {
     const anim = el.animate([
-      { transform: "translate(-50%, -50%) scale(0.28) rotate(0deg)", opacity: 0.95, offset: 0 },
-      { transform: `translate(calc(-50% + ${popX}px), calc(-50% + ${popY}px)) scale(1.22) rotate(${rot * 0.15}deg)`, opacity: 1, offset: 0.16 },
-      { transform: `translate(calc(-50% + ${popX + side * 10}px), calc(-50% + ${popY - 4}px)) scale(1.12) rotate(${rot * 0.30}deg)`, opacity: 0.98, offset: 0.38 },
-      { transform: `translate(calc(-50% + ${(popX + endX) * 0.52}px), calc(-50% + ${(popY + endY) * 0.52}px)) scale(0.76) rotate(${rot * 0.68}deg)`, opacity: 0.68, offset: 0.72 },
-      { transform: `translate(calc(-50% + ${endX}px), calc(-50% + ${endY}px)) scale(0.24) rotate(${rot}deg)`, opacity: 0, offset: 1 }
+      { transform: "translate(-50%, -50%) scale(0.25) rotate(0deg)", opacity: 1, offset: 0 },
+      { transform: `translate(calc(-50% + ${popX}px), calc(-50% + ${popY}px)) scale(0.98) rotate(${rot * 0.15}deg)`, opacity: 1, offset: 0.09 },
+      { transform: `translate(calc(-50% + ${popX + side * 8}px), calc(-50% + ${popY - 3}px)) scale(0.94) rotate(${rot * 0.28}deg)`, opacity: 0.96, offset: 0.30 },
+      { transform: `translate(calc(-50% + ${(popX + endX) * 0.54}px), calc(-50% + ${(popY + endY) * 0.54}px)) scale(0.68) rotate(${rot * 0.68}deg)`, opacity: 0.65, offset: 0.68 },
+      { transform: `translate(calc(-50% + ${endX}px), calc(-50% + ${endY}px)) scale(0.22) rotate(${rot}deg)`, opacity: 0, offset: 1 }
     ], {
-      duration: 1900,
-      easing: "cubic-bezier(0.55, 0.02, 0.88, 0.28)",
+      duration: 1480,
+      easing: "cubic-bezier(0.52, 0.02, 0.88, 0.28)",
       fill: "forwards"
     });
     anim.onfinish = () => { if (el.parentNode) el.remove(); };
