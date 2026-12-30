@@ -6057,7 +6057,7 @@ function renderCreatorAvatar(p, size = 96) {
   const skinObj = CREATOR_SKIN_TONES.find(x => x.id === (p && p.skin)) || CREATOR_SKIN_TONES[0];
   const skin = skinObj.hex;
   const shade = skinObj.shade;
-  const isBlackHair = (p && p.hairColor === "black");
+  const isBlackHair = !!(p && (p.hairColor === "black" || p.hair_color === "black"));
   const hairCol = isBlackHair ? "#2C2629" : "#ECEEF2";
   const hairShade = isBlackHair ? "#171315" : "#C7CDD6";
   const hair = (p && p.hair) || ((p && p.base) === "grandma" ? "bun" : "neat");
@@ -6389,8 +6389,8 @@ function renderCreatorProfileModal() {
 
   root.innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-      <div class="px-box modal-card" style="max-height:86dvh;overflow-y:auto;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div class="px-box modal-card" style="height:520px;max-height:86dvh;display:flex;flex-direction:column;">
+        <div style="flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <strong style="font-size:14px;">조물주 프로필</strong>
           <div style="display:flex;align-items:center;gap:6px;">
             <span style="font-size:11px;font-weight:700;color:#6B44B8;">가루 ${magicDust}g</span>
@@ -6430,7 +6430,9 @@ function renderCreatorProfileModal() {
           <button class="px-btn small ${profileTab === "acc" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='acc';renderCreatorProfileModal();">장식</button>
         </div>
 
-        ${tabBody}
+        <div style="flex:1;min-height:0;overflow-y:auto;">
+          ${tabBody}
+        </div>
       </div>
     </div>
   `;
@@ -6452,7 +6454,7 @@ async function fetchFriendsOverviewOnline() {
   const profMap = {};
   if (ids.size > 0) {
     const inList = Array.from(ids).map(x => encodeURIComponent(x)).join(",");
-    const pr = await fetch(`${SB_URL}/rest/v1/profiles?id=in.(${inList})&select=id,name,code,base,skin,hair,beard,acc,words,creatures`, {
+    const pr = await fetch(`${SB_URL}/rest/v1/profiles?id=in.(${inList})&select=id,name,code,base,skin,hair,hair_color,beard,acc,words,creatures`, {
       headers: _sbHeaders()
     });
     if (pr.ok) {
@@ -6520,6 +6522,7 @@ async function refreshFriendsOverview() {
 
 function openFriendsModal(tab) {
   if (tab) friendsTab = tab;
+  checkIncomingDustGifts();
   playSfx("tap");
   loadOwnerProfile();
   loadFriendsList();
@@ -6609,6 +6612,130 @@ function renderFriendsModalBody() {
 
 
 let _viewedProfilesCache = {};
+
+async function sendDustGiftOnline(toId, amount) {
+  const fromId = _ensureOwnerId();
+  const gid = "dg_" + Date.now() + "_" + Math.floor(100 + Math.random() * 899);
+  const res = await fetch(`${SB_URL}/rest/v1/dust_gifts`, {
+    method: "POST",
+    headers: _sbHeaders({ "Prefer": "return=representation" }),
+    body: JSON.stringify({ id: gid, from_id: fromId, from_name: ownerProfile.name || "친구", to_id: toId, amount, claimed: false })
+  });
+  return { ok: res.ok };
+}
+async function claimDustGiftsOnline() {
+  if (!ownerProfile || !ownerProfile.name) return [];
+  const toId = _ensureOwnerId();
+  const r = await fetch(`${SB_URL}/rest/v1/dust_gifts?to_id=eq.${encodeURIComponent(toId)}&claimed=eq.false&select=id,from_name,amount`, {
+    headers: _sbHeaders()
+  });
+  if (!r.ok) return [];
+  const gifts = await r.json().catch(() => []);
+  if (Array.isArray(gifts) && gifts.length > 0) {
+    const ids = gifts.map(g => encodeURIComponent(g.id)).join(",");
+    await fetch(`${SB_URL}/rest/v1/dust_gifts?id=in.(${ids})`, {
+      method: "PATCH",
+      headers: _sbHeaders(),
+      body: JSON.stringify({ claimed: true })
+    });
+  }
+  return Array.isArray(gifts) ? gifts : [];
+}
+
+let _claimingGifts = false;
+async function checkIncomingDustGifts() {
+  if (_claimingGifts) return;
+  loadOwnerProfile();
+  if (!ownerProfile || !ownerProfile.name) return;
+  _claimingGifts = true;
+  try {
+    const gifts = await claimDustGiftsOnline();
+    if (gifts.length > 0) {
+      let total = 0;
+      const senders = [];
+      gifts.forEach(g => {
+        const amt = Number(g.amount) || 0;
+        if (amt > 0) {
+          total += amt;
+          if (g.from_name && !senders.includes(g.from_name)) senders.push(g.from_name);
+        }
+      });
+      if (total > 0) {
+        magicDust = (Number(readJSON(LS.dust, magicDust)) || 0) + total;
+        writeJSON(LS.dust, magicDust);
+        const dc = document.getElementById("dustCount");
+        if (dc) dc.textContent = magicDust;
+        playSfx("level");
+        const who = senders.length > 0 ? senders.join(", ") : "친구";
+        showTtsFallbackToastSafe(`✦ ${who}님에게서 마법가루 +${total}g가 도착했어요!`, 6500);
+        if (typeof render === "function" && view === "title") render();
+      }
+    }
+  } catch (e) {}
+  _claimingGifts = false;
+}
+
+function openSendDustGiftModal(toId, toName, backFnName) {
+  playSfx("tap");
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) openFriendProfileById('${esc(toId)}','${backFnName}')">
+      <div class="px-box modal-card" style="text-align:center;">
+        <h3 style="margin:0 0 6px;">마법가루 날려주기</h3>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          <strong>${esc(toName)}</strong>님에게 보낼 양을 골라 주세요 (보유: <strong>${magicDust}g</strong>)
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">
+          <button class="px-btn small" onclick="document.getElementById('giftAmtInput').value=5">5g</button>
+          <button class="px-btn small" onclick="document.getElementById('giftAmtInput').value=10">10g</button>
+          <button class="px-btn small" onclick="document.getElementById('giftAmtInput').value=20">20g</button>
+          <button class="px-btn small" onclick="document.getElementById('giftAmtInput').value=50">50g</button>
+        </div>
+        <input id="giftAmtInput" class="px-input" type="number" min="1" max="${Math.max(1, magicDust)}" value="5" style="text-align:center;">
+        <div id="giftErr" style="font-size:11px;color:#C0392B;min-height:16px;margin-top:4px;"></div>
+        <div style="display:flex;gap:7px;margin-top:6px;">
+          <button class="px-btn small" style="flex:1;" onclick="openFriendProfileById('${esc(toId)}','${backFnName}')">취소</button>
+          <button class="px-btn magic" style="flex:2;" onclick="confirmSendDustGift('${esc(toId)}','${esc(toName)}','${backFnName}')">날려주기 ✦</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function confirmSendDustGift(toId, toName, backFnName) {
+  const inp = document.getElementById("giftAmtInput");
+  const err = document.getElementById("giftErr");
+  const amt = Math.floor(Number(inp ? inp.value : 0));
+  if (!amt || amt <= 0) {
+    if (err) err.textContent = "1g 이상 입력해 주세요.";
+    return;
+  }
+  if (amt > magicDust) {
+    if (err) err.textContent = `마법가루가 부족해요! (보유: ${magicDust}g)`;
+    playSfx("wrong");
+    return;
+  }
+  if (!ownerProfile || !ownerProfile.name) {
+    openSetOwnerNameModal(false);
+    return;
+  }
+  playSfx("tap");
+  sendDustGiftOnline(toId, amt).then(res => {
+    if (res && res.ok) {
+      magicDust -= amt;
+      writeJSON(LS.dust, magicDust);
+      const dc = document.getElementById("dustCount");
+      if (dc) dc.textContent = magicDust;
+      playSfx("level");
+      showTtsFallbackToastSafe(`✦ ${toName}님에게 마법가루 ${amt}g를 날려줬어요!`, 4500);
+      openFriendProfileById(toId, backFnName);
+    } else {
+      if (err) err.textContent = "전송에 실패했어요. 잠시 후 다시 시도해 주세요.";
+      playSfx("wrong");
+    }
+  });
+}
+
 function openFriendProfileById(id, backFnName) {
   const p = _viewedProfilesCache[id]
     || friendsList.find(f => f.id === id)
@@ -6618,7 +6745,8 @@ function openFriendProfileById(id, backFnName) {
   playSfx("tap");
   const baseLabel = p.base === "grandma" ? "백발 할머니" : "백발 할아버지";
   const skinLabel = (CREATOR_SKIN_TONES.find(x => x.id === p.skin) || {}).name || "살구빛";
-  const hairLabel = (CREATOR_HAIRS.find(x => x.id === p.hair) || {}).name || "단정한 백발";
+  const isBlk = (p.hairColor === "black" || p.hair_color === "black");
+  const hairLabel = ((CREATOR_HAIRS.find(x => x.id === p.hair) || {}).name || "단정한 백발") + (isBlk ? " (흑발)" : "");
   const beardLabel = p.beard && p.beard !== "none" ? ((CREATOR_BEARDS.find(x => x.id === p.beard) || {}).name || "") : "";
   const accLabel = p.acc && p.acc !== "none" ? ((CREATOR_ACCS.find(x => x.id === p.acc) || {}).name || "") : "";
   const tags = [baseLabel, skinLabel, hairLabel, beardLabel, accLabel].filter(Boolean);
@@ -6652,6 +6780,9 @@ function openFriendProfileById(id, backFnName) {
             <div style="font-size:18px;font-weight:800;">${p.creatures || 0}</div>
           </div>
         </div>
+        ${(ownerProfile && p.id !== ownerProfile.id)
+          ? `<button class="px-btn magic wide" style="margin-top:12px;" onclick="openSendDustGiftModal('${esc(p.id)}','${esc(p.name)}','${backFnName}')">✦ 마법가루 날려주기</button>`
+          : ""}
       </div>
     </div>
   `;
@@ -6754,6 +6885,7 @@ async function syncOwnerProfileToServer() {
     base: ownerProfile.base || "grandpa",
     skin: ownerProfile.skin || "peach",
     hair: ownerProfile.hair || "neat",
+    hair_color: ownerProfile.hairColor || "white",
     beard: ownerProfile.beard || "none",
     acc: ownerProfile.acc || "none",
     words: notebook.length,
@@ -6781,7 +6913,7 @@ async function searchProfilesOnline(q) {
   const query = isCode
     ? `code=eq.${encodeURIComponent("#" + qCode)}`
     : `name=eq.${encodeURIComponent(q)}`;
-  const res = await fetch(`${SB_URL}/rest/v1/profiles?${query}&select=id,name,code,base,skin,hair,beard,acc,words,creatures&limit=5`, {
+  const res = await fetch(`${SB_URL}/rest/v1/profiles?${query}&select=id,name,code,base,skin,hair,hair_color,beard,acc,words,creatures&limit=5`, {
     headers: _sbHeaders()
   });
   if (!res.ok) return [];
@@ -7100,6 +7232,26 @@ function spawnTitleWordBurst(stageEl) {
     setTimeout(() => { if (el.parentNode) el.remove(); }, 1850);
   }
 }
+
+// Strictly disable all zoom gestures (double-tap, pinch, iOS gesture)
+document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
+document.addEventListener("gesturechange", e => e.preventDefault(), { passive: false });
+document.addEventListener("gestureend", e => e.preventDefault(), { passive: false });
+document.addEventListener("dblclick", e => { e.preventDefault(); }, { passive: false });
+document.addEventListener("touchmove", e => {
+  if (e.touches && e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+let _lastTouchEndTs = 0;
+document.addEventListener("touchend", e => {
+  const now = Date.now();
+  // Keep rapid tapping on title sprite alive while blocking browser double-tap zoom
+  if (now - _lastTouchEndTs <= 300 && !(e.target && e.target.closest && e.target.closest("#titleSpriteStage"))) {
+    e.preventDefault();
+  }
+  _lastTouchEndTs = now;
+}, { passive: false });
+// Check incoming dust gifts on load
+setTimeout(() => { if (typeof checkIncomingDustGifts === "function") checkIncomingDustGifts(); }, 900);
 </script>
 </body>
 </html>
