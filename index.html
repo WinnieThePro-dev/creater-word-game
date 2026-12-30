@@ -10677,7 +10677,7 @@ function applyDomainTransform() {
   if (!world || !vp) return;
   const vw = vp.clientWidth || 360;
   const vh = vp.clientHeight || 520;
-  const minScale = Math.max(0.10, Math.min(vw, vh) / DOMAIN_SIZE);
+  const minScale = Math.max(0.34, Math.min(vw, vh) / DOMAIN_SIZE);
   domainCam.scale = Math.max(minScale, Math.min(2.0, domainCam.scale));
   const maxW = DOMAIN_SIZE * domainCam.scale;
   const maxH = DOMAIN_SIZE * domainCam.scale;
@@ -11045,9 +11045,10 @@ function startDomainLoop() {
           // Species-authentic autonomous AI strictly inside tree-free safe zone (r <= 1420)
           const _aiCls = (el && el.getAttribute("data-anim")) || "anim-hop";
           if (!r._swimDir) r._swimDir = Math.random() < 0.5 ? 1 : -1;
-          if (!r.waitUntil) r.waitUntil = now + 600 + Math.random() * 1400;
+          const _aiClock = Date.now();
+          if (!r.waitUntil || r.waitUntil > _aiClock + 15000) r.waitUntil = _aiClock + 250 + Math.random() * 550;
           if (r.targetX == null || r.targetY == null) {
-            if (now >= r.waitUntil) {
+            if (_aiClock >= r.waitUntil) {
               pickSpeciesAiTarget(r, _aiCls, domainState.released);
             }
           } else {
@@ -11057,7 +11058,7 @@ function startDomainLoop() {
             if (dist < 14) {
               r.targetX = null;
               r.targetY = null;
-              r.waitUntil = now + (r._aiWaitMs || (1500 + Math.random() * 2200));
+              r.waitUntil = _aiClock + (r._aiWaitMs || (1000 + Math.random() * 1600));
             } else {
               const wanderSpeed = r._aiSpeed || 52;
               let vx = (dx / dist) * wanderSpeed;
@@ -11201,7 +11202,7 @@ function attachDomainGestures() {
       if (lastPinchDist && dist > 10) {
         const factor = dist / lastPinchDist;
         const oldScale = domainCam.scale;
-        const minScale = Math.max(0.10, Math.min(vp.clientWidth || 360, vp.clientHeight || 520) / DOMAIN_SIZE);
+        const minScale = Math.max(0.34, Math.min(vp.clientWidth || 360, vp.clientHeight || 520) / DOMAIN_SIZE);
         const newScale = Math.max(minScale, Math.min(2.0, oldScale * factor));
         const mx = mid.x - rect.left;
         const my = mid.y - rect.top;
@@ -12002,6 +12003,15 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:36",
+    title: "Realm 자율 AI 멈춤 버그(시간 기준 불일치) 수정 & 최소 축소 제한(0.34)",
+    items: [
+      "performance.now()와 Date.now()가 섞여 waitUntil이 55년 뒤로 밀리던 버그를 Date.now()로 통일해 즉시 자율 이동 작동",
+      "생명 이동 중 나무 없는 안전 구역(r <= 1420)에서 종족별 AI가 바로 시작되도록 초기 대기 시간 단축",
+      "너무 멀리 축소되지 않도록 최소 줌 배율을 0.10 → 0.34로 제한 (핀치 줌·카메라 클램프 모두 적용)"
+    ]
+  },
   {
     dt: "2026-12-30 16:35",
     title: "Realm 종족별 자율 AI 생태계 구현 (나무 없는 안전 구역 전용)",
