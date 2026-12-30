@@ -10274,10 +10274,8 @@ function buildDomainWorldV2Html() {
     <div style="position:absolute;inset:0;background:
       radial-gradient(circle closest-side at 50% 50%, #96CF6B 0%, #6EB151 32%, #559440 46%, #31642B 56%, #1D4320 69%, #122A15 83%, #0D2010 96%, #0D2010 100%);
       pointer-events:none;"></div>
-    <!-- Procedural organic nature-texture tile (velvety grass blades + soil grain + sunlit moss dapples!) -->
-    <div style="position:absolute;inset:0;pointer-events:none;opacity:0.42;mix-blend-mode:overlay;
-      background-image:url('data:image/svg+xml;utf8,<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;240&quot; height=&quot;240&quot;><filter id=&quot;gt&quot;><feTurbulence type=&quot;fractalNoise&quot; baseFrequency=&quot;0.65&quot; numOctaves=&quot;3&quot; seed=&quot;7&quot; stitchTiles=&quot;stitch&quot;/><feColorMatrix type=&quot;saturate&quot; values=&quot;0.35&quot;/></filter><rect width=&quot;240&quot; height=&quot;240&quot; filter=&quot;url(%23gt)&quot; opacity=&quot;0.65&quot;/><path d=&quot;M20 40 l2 -8 l2 8 M78 18 l2 -7 l2 7 M142 64 l2 -9 l2 9 M198 30 l2 -7 l2 7 M45 128 l2 -8 l2 8 M112 146 l2 -7 l2 7 M176 118 l2 -8 l2 8 M222 184 l2 -7 l2 7 M62 210 l2 -8 l2 8 M136 206 l2 -7 l2 7&quot; stroke=&quot;%23204218&quot; stroke-width=&quot;1.3&quot; fill=&quot;none&quot; opacity=&quot;0.42&quot;/></svg>');
-      background-size:240px 240px;"></div>
+    <!-- Ultra-fast GPU-cached grass & moss nature tile -->
+    <div style="position:absolute;inset:0;pointer-events:none;opacity:0.42;background-image:url('data:image/svg+xml;utf8,<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;160&quot; height=&quot;160&quot;><circle cx=&quot;22&quot; cy=&quot;34&quot; r=&quot;18&quot; fill=&quot;rgba(182,232,126,0.14)&quot;/><circle cx=&quot;118&quot; cy=&quot;96&quot; r=&quot;24&quot; fill=&quot;rgba(24,58,20,0.16)&quot;/><circle cx=&quot;76&quot; cy=&quot;140&quot; r=&quot;15&quot; fill=&quot;rgba(172,226,118,0.12)&quot;/><path d=&quot;M16 42 l2 -8 l2 8 M54 18 l2 -7 l2 7 M92 52 l2 -9 l2 9 M138 28 l2 -7 l2 7 M34 106 l2 -8 l2 8 M78 88 l2 -7 l2 7 M124 128 l2 -8 l2 8 M148 150 l2 -6 l2 6 M46 144 l2 -7 l2 7 M12 126 l2 -6 l2 6&quot; stroke=&quot;%231F4418&quot; stroke-width=&quot;1.3&quot; fill=&quot;none&quot; opacity=&quot;0.45&quot;/><circle cx=&quot;40&quot; cy=&quot;62&quot; r=&quot;1.6&quot; fill=&quot;rgba(164,138,94,0.35)&quot;/><circle cx=&quot;108&quot; cy=&quot;42&quot; r=&quot;1.4&quot; fill=&quot;rgba(255,244,186,0.28)&quot;/><circle cx=&quot;66&quot; cy=&quot;118&quot; r=&quot;1.5&quot; fill=&quot;rgba(26,56,22,0.35)&quot;/></svg>');background-size:160px 160px;"></div>
     <!-- Textured sunlit earthen dirt paths with soft feathered edges & subtle pebble feel -->
     <div style="position:absolute;left:${C - 30}px;top:${C - 1840}px;width:60px;height:3680px;border-radius:30px;
       background:linear-gradient(90deg, rgba(145,118,82,0.0) 0%, rgba(168,140,98,0.44) 18%, rgba(196,170,126,0.52) 50%, rgba(168,140,98,0.44) 82%, rgba(145,118,82,0.0) 100%);
@@ -10307,12 +10305,7 @@ function buildDomainWorldV2Html() {
           <stop offset="55%" stop-color="#6F6355"/>
           <stop offset="100%" stop-color="#3E362E"/>
         </radialGradient>
-        <filter id="stoneGrain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="19"/>
-          <feColorMatrix type="matrix" values="0 0 0 0 0.25  0 0 0 0 0.22  0 0 0 0 0.18  0 0 0 0.22 0"/>
-          <feComposite in2="SourceGraphic" operator="in"/>
-          <feBlend in="SourceGraphic" mode="multiply"/>
-        </filter>
+        
       </defs>
       <!-- Deep grounded AO contact shadow -->
       <circle cx="220" cy="232" r="218" fill="rgba(12,24,10,0.46)"/>
@@ -10321,7 +10314,13 @@ function buildDomainWorldV2Html() {
       <circle cx="220" cy="220" r="210" fill="url(#arenaRimBevel)" stroke="#2E2720" stroke-width="4"/>
       <circle cx="220" cy="220" r="196" fill="url(#arenaStoneV3)" stroke="#4C4237" stroke-width="2.5"/>
       <!-- Carved stone texture overlay -->
-      <circle cx="220" cy="220" r="194" fill="rgba(255,255,255,0)" filter="url(#stoneGrain)" opacity="0.55"/>
+      <!-- Fast baked stone grain speckles & weathered micro-cracks (ZERO CPU filter!) -->
+      <circle cx="164" cy="142" r="2.2" fill="rgba(72,62,50,0.24)"/><circle cx="288" cy="168" r="1.8" fill="rgba(255,248,232,0.36)"/>
+      <circle cx="122" cy="252" r="2.5" fill="rgba(68,58,46,0.22)"/><circle cx="312" cy="264" r="2.0" fill="rgba(68,58,46,0.20)"/>
+      <circle cx="204" cy="316" r="1.9" fill="rgba(255,248,232,0.30)"/><circle cx="262" cy="112" r="2.1" fill="rgba(72,62,50,0.20)"/>
+      <path d="M148 164 L162 178 L156 190" stroke="rgba(62,52,42,0.32)" stroke-width="1.4" fill="none"/>
+      <path d="M294 242 L276 254 L268 268" stroke="rgba(62,52,42,0.28)" stroke-width="1.3" fill="none"/>
+      <path d="M196 312 L212 302 L222 310" stroke="rgba(62,52,42,0.24)" stroke-width="1.2" fill="none"/>
       <!-- Radial carved slab seams with sunlit bevel edge -->
       ${slabs.join("")}
       <!-- Subtle moss patches creeping along outer stone seam -->
@@ -11664,6 +11663,14 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:20",
+    title: "Realms 60fps 초고속 최적화 (실시간 노이즈 필터 제거)",
+    items: [
+      "6200×6200 바닥의 무거운 feTurbulence + mix-blend-mode: overlay 실시간 연산 제거 → 가벼운 타일형 잔디결·이끼 패턴으로 교체",
+      "돌 결투장의 실시간 stoneGrain 필터를 제거하고 가벼운 정적 석재 반점·균열·이끼 벡터로 대체해 3D 조형미는 유지하면서 프레임 속도 대폭 개선"
+    ]
+  },
   {
     dt: "2026-12-30 16:18",
     title: "Realms 3D 조형 & 자연 텍스처(Nature Textures) 아트 리뉴얼",
