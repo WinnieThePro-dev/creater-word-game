@@ -3750,6 +3750,13 @@ body.is-standalone .app {
   min-height: 38px !important;
 }
 
+
+@keyframes seoulFirefly {
+  0% { opacity: 0.15; transform: translate(0px, 0px) scale(0.8); }
+  50% { opacity: 0.95; transform: translate(6px, -8px) scale(1.25); }
+  100% { opacity: 0.2; transform: translate(-4px, -14px) scale(0.85); }
+}
+
 </style>
 
 <style id="SAFE_REALM_VIEWPORT_FIX">
@@ -7276,6 +7283,234 @@ function handleBackBtn() {
   render();
 }
 
+
+/* ===== 7-FEATURE MEGA UPDATE ENGINE (SRS · 3s Wrong Feedback · Stealth Review · Whisper · Inheritance · 48h Revenge · Seoul Realm Mood) ===== */
+const LS_SRS = "creator_v3_srs";
+const SRS_INTERVALS_MS = [0, 1*86400000, 3*86400000, 7*86400000, 21*86400000];
+
+const SMART_ROOT_HINTS = {
+  pre: "pre- = 미리, 앞 (predict · prepare)",
+  bene: "bene- = 좋은, 선한 (benefit · benediction)",
+  mal: "mal- = 나쁜, 해로운 (malice · malfunction)",
+  sub: "sub- = 아래 (submerge · subtle)",
+  trans: "trans- = 가로질러, 변화 (transform · transient)",
+  dict: "dict = 말하다 (predict · verdict)",
+  luc: "luc/lum = 빛, 맑음 (lucid · illuminate)",
+  eph: "eph/ephemer- = 하루살이, 덧없는 (ephemeral)",
+  resil: "re- + salire = 다시 튀어오름 (resilient)",
+  chrono: "chron = 시간 (chronicle · synchronous)",
+  morph: "morph = 형태 (metamorphosis · amorphous)",
+  spec: "spec/spic = 보다 (conspicuous · perspective)",
+  port: "port = 나르다 (portable · transport)",
+  scrib: "scrib/script = 쓰다 (inscribe · manuscript)",
+  equ: "equ = 같은, 균형 (equanimity · equivalent)",
+  ambig: "ambi- = 양쪽 → 모호한 (ambiguous)",
+  candid: "cand- = 하얀, 투명한 (candid · candor)",
+  serend: "Serendip(스리랑카 옛 이름)에서 온 우연한 행운",
+  ubiqu: "ubique = 어디에나 (ubiquitous)",
+  eloq: "e-(밖) + loqu(말) = 유창한 (eloquent)",
+  pragm: "pragma = 실제 행동 (pragmatic)",
+  tenac: "ten- = 꽉 붙잡다 (tenacious)"
+};
+
+function _loadSrsMap() {
+  try { return readJSON(LS_SRS, {}) || {}; } catch (e) { return {}; }
+}
+function _saveSrsMap(map) {
+  try { writeJSON(LS_SRS, map); } catch (e) {}
+}
+function recordSrsResult(wordStr, isCorrect) {
+  if (!wordStr) return;
+  const k = String(wordStr).trim().toLowerCase();
+  if (!k) return;
+  const map = _loadSrsMap();
+  const prev = map[k] || { stage: 0, nextAt: 0, wrongs: 0, lastAt: 0 };
+  const now = Date.now();
+  if (isCorrect) {
+    const nextStage = Math.min(SRS_INTERVALS_MS.length - 1, (prev.stage || 0) + 1);
+    map[k] = { stage: nextStage, nextAt: now + SRS_INTERVALS_MS[nextStage], wrongs: prev.wrongs || 0, lastAt: now };
+  } else {
+    map[k] = { stage: 0, nextAt: now + 30 * 60 * 1000, wrongs: (prev.wrongs || 0) + 1, lastAt: now };
+  }
+  _saveSrsMap(map);
+}
+function getSrsMissedWordSet() {
+  const map = _loadSrsMap();
+  const out = new Set();
+  for (const [k, v] of Object.entries(map)) {
+    if (v && (v.wrongs > 0 || v.stage === 0)) out.add(k);
+  }
+  return out;
+}
+function getDueSrsWords() {
+  const map = _loadSrsMap();
+  const now = Date.now();
+  const list = (Array.isArray(notebook) ? notebook : []).filter(n => n && n.word);
+  return list
+    .map(n => {
+      const k = n.word.toLowerCase();
+      const s = map[k] || { stage: 0, nextAt: 0, wrongs: 0 };
+      const due = (s.nextAt || 0) <= now;
+      return { n, s, due, overdueMs: now - (s.nextAt || 0) };
+    })
+    .filter(x => x.due)
+    .sort((a, b) => (b.s.wrongs - a.s.wrongs) || (b.overdueMs - a.overdueMs));
+}
+function _findRootHint(wordStr) {
+  const k = String(wordStr || "").toLowerCase();
+  for (const [prefix, hint] of Object.entries(SMART_ROOT_HINTS)) {
+    if (k.includes(prefix)) return hint;
+  }
+  return "";
+}
+function buildWrongFeedbackHtml(wordObj, explainFallback) {
+  if (!wordObj) return "";
+  const w = typeof wordObj === "string" ? { word: wordObj } : wordObj;
+  const root = _findRootHint(w.word);
+  const fullPool = (typeof VOCAB_POOL !== "undefined" ? VOCAB_POOL.find(v => v.word && v.word.toLowerCase() === String(w.word || "").toLowerCase()) : null) || null;
+  const ex = w.example || (fullPool && fullPool.example) || "";
+  const m = w.meaning || (fullPool && fullPool.meaning) || "";
+  return `
+    <div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(46,24,10,0.82);border:1.5px solid rgba(255,196,102,0.55);text-align:left;font-size:11.5px;line-height:1.48;color:#FFF2D6;">
+      <div style="font-weight:800;color:#FFD075;margin-bottom:3px;">🧠 3초 각인 노트 · ${esc(w.word || "")}${m ? ` = ${esc(m)}` : ""}</div>
+      ${root ? `<div style="color:#FFE8B8;">• 어원 단서: ${esc(root)}</div>` : ""}
+      ${ex ? `<div style="color:#DCEEFF;margin-top:2px;">• 예문: ${esc(ex)}</div>` : ""}
+      ${!root && !ex && explainFallback ? `<div style="color:#FFE8B8;">• 핵심: ${esc(explainFallback)}</div>` : ""}
+    </div>
+  `;
+}
+
+// ── Feature 4: Creature English Whisper ──
+const _WHISPER_TEMPLATES = [
+  w => `This moment feels a bit ${w}...`,
+  w => `Still thinking about "${w}".`,
+  w => `Quiet night. Very ${w}.`,
+  w => `Did you remember "${w}"?`,
+  w => `I keep "${w}" close.`,
+  w => `Such a ${w} vibe tonight.`
+];
+function getCreatureWhisperLine(c) {
+  if (!c || !Array.isArray(c.learnedWords) || c.learnedWords.length === 0) return "";
+  const lw = c.learnedWords[Math.floor(Math.random() * c.learnedWords.length)];
+  const wStr = typeof lw === "string" ? lw : (lw && lw.word ? lw.word : "");
+  if (!wStr) return "";
+  const tpl = _WHISPER_TEMPLATES[Math.floor(Math.random() * _WHISPER_TEMPLATES.length)];
+  return tpl(wStr);
+}
+function triggerRoomCreatureWhisper(slot) {
+  const room = document.getElementById("roomWorld");
+  const bowl = document.getElementById("bowl-" + slot);
+  const c = (Array.isArray(creatures) ? creatures.find(x => x && x.slot === slot) : null);
+  if (!room || !bowl || !c) return;
+  const line = getCreatureWhisperLine(c);
+  if (!line) return;
+  document.querySelectorAll(".creature-whisper-bubble").forEach(el => el.remove());
+  const el = document.createElement("div");
+  el.className = "creature-whisper-bubble";
+  el.textContent = `"${line}"`;
+  el.style.cssText = `
+    position:absolute;
+    left:${bowl.style.left};
+    top:${Math.max(12, (parseFloat(bowl.style.top) || 260) - 96)}px;
+    transform:translateX(-50%);
+    background:rgba(28,18,12,0.90);
+    color:#FFF4D6;
+    border:1.5px solid rgba(255,212,128,0.68);
+    border-radius:999px;
+    padding:5px 11px;
+    font-size:10.5px;
+    font-family:'Galmuri11',Pretendard,sans-serif;
+    white-space:nowrap;
+    pointer-events:none;
+    z-index:920;
+    box-shadow:0 4px 12px rgba(0,0,0,0.35);
+    transition:opacity 0.55s ease, transform 0.55s ease;
+  `;
+  room.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateX(-50%) translateY(-10px)"; }, 3400);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 4050);
+}
+if (!window._roomWhisperLoopStarted) {
+  window._roomWhisperLoopStarted = true;
+  setInterval(() => {
+    if (view !== "room" || !document.getElementById("roomWorld") || !Array.isArray(creatures)) return;
+    const candidates = creatures.filter(c => c && Array.isArray(c.learnedWords) && c.learnedWords.length > 0 && document.getElementById("bowl-" + c.slot));
+    if (candidates.length === 0) return;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    triggerRoomCreatureWhisper(pick.slot);
+  }, 13500);
+}
+
+// ── Feature 7: Seoul (KST) Real-Time Realm Atmosphere & Fireflies ──
+function getSeoulRealmMood() {
+  let h = new Date().getHours();
+  try {
+    const kstStr = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hour12: false }).format(new Date());
+    const parsed = parseInt(kstStr, 10);
+    if (!Number.isNaN(parsed)) h = parsed % 24;
+  } catch (e) {}
+  if (h >= 5 && h < 8) return { key: "dawn", hour: h, label: `🌫️ 서울 새벽 ${String(h).padStart(2,"0")}시`, overlay: "linear-gradient(180deg,rgba(195,180,225,0.22),rgba(255,214,178,0.14))", fireflies: true };
+  if (h >= 8 && h < 17) return { key: "day", hour: h, label: `☀️ 서울 낮 ${String(h).padStart(2,"0")}시`, overlay: "linear-gradient(180deg,rgba(255,248,215,0.06),rgba(255,245,210,0.02))", fireflies: false };
+  if (h >= 17 && h < 20) return { key: "sunset", hour: h, label: `🌇 서울 노을 ${String(h).padStart(2,"0")}시`, overlay: "linear-gradient(180deg,rgba(245,120,65,0.22),rgba(130,55,95,0.18))", fireflies: true };
+  return { key: "night", hour: h, label: `🌙 서울 밤 ${String(h).padStart(2,"0")}시`, overlay: "linear-gradient(180deg,rgba(10,18,48,0.38),rgba(18,26,64,0.26))", fireflies: true };
+}
+function ensureSeoulRealmAtmosphere() {
+  const shell = document.getElementById("domainShell");
+  if (!shell) return;
+  const mood = getSeoulRealmMood();
+  let layer = document.getElementById("seoulMoodOverlay");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "seoulMoodOverlay";
+    layer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:48;transition:background 1.2s ease;overflow:hidden;";
+    shell.appendChild(layer);
+  }
+  if (layer.getAttribute("data-mood") !== mood.key) {
+    layer.setAttribute("data-mood", mood.key);
+    layer.style.background = mood.overlay;
+    if (mood.fireflies) {
+      let ff = "";
+      for (let i = 0; i < 16; i++) {
+        const lx = 8 + ((i * 37) % 84);
+        const ly = 12 + ((i * 53) % 74);
+        const dur = (2.8 + (i % 5) * 0.7).toFixed(1);
+        const del = (i * 0.35).toFixed(2);
+        ff += `<span style="position:absolute;left:${lx}%;top:${ly}%;width:4px;height:4px;border-radius:50%;background:#FFE88A;box-shadow:0 0 9px 2px rgba(255,224,102,0.85);opacity:0.25;animation:seoulFirefly ${dur}s ease-in-out ${del}s infinite alternate;"></span>`;
+      }
+      layer.innerHTML = ff;
+    } else {
+      layer.innerHTML = "";
+    }
+  }
+  let badge = document.getElementById("seoulMoodBadge");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "seoulMoodBadge";
+    badge.style.cssText = "position:absolute;top:calc(env(safe-area-inset-top,0px) + 52px);right:10px;z-index:9600;pointer-events:none;background:rgba(16,20,30,0.58);backdrop-filter:blur(6px);border:1px solid rgba(255,236,184,0.35);color:#FFF5DE;border-radius:999px;padding:3px 9px;font-size:10px;font-weight:700;letter-spacing:-0.2px;";
+    shell.appendChild(badge);
+  }
+  badge.textContent = mood.label;
+}
+
+// ── Feature 6: 48h Revenge Duel Launch ──
+function startRevengeDuel(duelId) {
+  const row = (Array.isArray(_cachedDuels) ? _cachedDuels : []).find(d => d.id === duelId);
+  if (!row) return;
+  const pid = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  const oppId = row.challenger_id === pid ? row.opponent_id : row.challenger_id;
+  const oppName = row.challenger_id === pid ? row.opponent_name : row.challenger_name;
+  const oppCreature = row.challenger_id === pid ? row.opponent_creature : row.challenger_creature;
+  const myC = (Array.isArray(creatures) && creatures.length > 0) ? creatures[0] : null;
+  playSfx("tap");
+  startRealmDuel({
+    opponentName: oppName,
+    opponentCreature: oppCreature,
+    opponentOwnerId: oppId,
+    myCreature: (myC && myC.name) || "내 생명",
+    isRevenge: true
+  });
+}
+
 // ── TITLE SCREEN ──
 function renderTitle() {
   // Attempt gentle fade-in BGM right from title entry
@@ -8645,6 +8880,7 @@ function renderCategoryQuizBody(w) {
             ${qState.lastCorrect ? "정답!" : "오답!"}
           </div>
           <div>${esc(qState.lastExplain)}</div>
+          ${!qState.lastCorrect ? buildWrongFeedbackHtml(w, qState.lastExplain) : ""}
           <button class="px-btn magic wide" style="margin-top:8px;" onclick="nextCatQuiz()">
             ${qState.idx < 2 ? "다음 문제" : "결과 보기"}
           </button>
@@ -8669,6 +8905,7 @@ function answerCatQuiz(idx) {
   } else {
     playSfx("wrong");
   }
+  try { const _cw = getActiveWordObj ? getActiveWordObj() : null; if (_cw && _cw.word) recordSrsResult(_cw.word, !!opt.ok); } catch (e) {}
   renderLab();
 }
 
@@ -8971,6 +9208,7 @@ function renderReview() {
             ? `<div style="color:#7CE0C3;">정답! 다음 문제로 이동합니다.</div>
                <button class="px-btn good wide" style="margin-top:8px;" onclick="advanceReview()">${r.idx + 1 < r.questions.length ? "다음 문제" : "2차 각성 열기!"}</button>`
             : `<div style="color:#FF9B94;">오답! 규칙에 따라 1번 문제부터 다시 시작합니다.</div>
+               ${buildWrongFeedbackHtml(q.wordObj || { word: q.word || "" }, q.explain || "")}
                <button class="px-btn danger wide" style="margin-top:8px;" onclick="restartReview()">처음부터 다시</button>`
           }
         </div>
@@ -9582,14 +9820,23 @@ function tapSecretCrystal() {
 function openNotebook() {
   playSfx("tap");
   const root = document.getElementById("modalRoot");
+  const _dueList = getDueSrsWords();
+  const _dueSet = new Set(_dueList.map(x => x.n.word.toLowerCase()));
+  const _srsBanner = _dueList.length > 0
+    ? `<button class="px-btn magic wide" style="margin-bottom:8px;font-size:11.5px;padding:8px;" onclick="closeModal();startDustQuiz()">🧠 망각 곡선 복습 필요 ${_dueList.length}개 · 바로 복습 (+5g)</button>`
+    : (notebook.length > 0 ? `<div style="font-size:11px;color:#8EE0B8;text-align:center;margin-bottom:8px;">✅ 오늘 예정된 복습 단어를 모두 마쳤어요!</div>` : "");
   const listHtml = notebook.length === 0
     ? `<p style="font-size:12px;color:var(--muted);text-align:center;padding:20px 0;">아직 외운 단어가 없습니다.</p>`
-    : notebook.map((n, i) => `
+    : _srsBanner + notebook.map((n, i) => {
+      const _isDue = _dueSet.has(n.word.toLowerCase());
+      const _tag = n.fromDuel ? `<span style="font-size:9.5px;color:#FFE082;border:1px solid rgba(255,224,130,0.45);border-radius:6px;padding:1px 4px;margin-left:5px;">전리품</span>` : "";
+      const _dueDot = _isDue ? `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#FF9E64;margin-left:6px;vertical-align:middle;" title="복습 시기"></span>` : "";
+      return `
       <button class="px-btn nb-word-btn" onclick="openNotebookWord(${i})">
-        <span>${esc(n.word)}</span>
+        <span>${esc(n.word)}${_dueDot}${_tag}</span>
         <span style="font-family:Galmuri11;font-size:11px;color:var(--muted);">→</span>
-      </button>
-    `).join("");
+      </button>`;
+    }).join("");
 
   root.innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
@@ -9637,9 +9884,15 @@ function startDustQuiz(forcedWord) {
     w = VOCAB_POOL.find(v => v.word === forcedWord);
   }
   if (!w) {
-    const learned = notebook.map(n => VOCAB_POOL.find(v => v.word === n.word)).filter(Boolean);
-    const pool = learned.length > 0 ? learned : VOCAB_POOL;
-    w = pool[Math.floor(Math.random() * pool.length)];
+    const _due = getDueSrsWords();
+    if (_due.length > 0) {
+      w = VOCAB_POOL.find(v => v.word.toLowerCase() === _due[0].n.word.toLowerCase()) || null;
+    }
+    if (!w) {
+      const learned = notebook.map(n => VOCAB_POOL.find(v => v.word === n.word)).filter(Boolean);
+      const pool = learned.length > 0 ? learned : VOCAB_POOL;
+      w = pool[Math.floor(Math.random() * pool.length)];
+    }
   }
   dustQuiz = {
     word: w,
@@ -9705,6 +9958,7 @@ function renderDustQuiz() {
           <div class="quiz-feedback">
             <div style="color:${f.lastCorrect ? "#7CE0C3" : "#FF9B94"};">${f.lastCorrect ? "정답!" : "오답!"}</div>
             <div>${esc(f.lastExplain)}</div>
+            ${!f.lastCorrect ? buildWrongFeedbackHtml(f.word, f.lastExplain) : ""}
             <button class="px-btn primary wide" style="margin-top:8px;" onclick="nextDustQuiz()">${f.idx < 4 ? "다음 문제" : "결과 보기"}</button>
           </div>
         ` : ""}
@@ -9724,6 +9978,7 @@ function answerDustQuiz(idx) {
   f.lastExplain = q.explain;
   if (opt.ok) { f.score++; playSfx("correct"); }
   else playSfx("wrong");
+  try { if (f.word && f.word.word) recordSrsResult(f.word.word, f.lastCorrect); } catch (e) {}
   renderDustQuiz();
 }
 
@@ -11010,12 +11265,24 @@ function spawnTitleWordBurst(stageEl) {
   const cy = rect.top + rect.height / 2;
 
   const words = (Array.isArray(notebook) ? notebook : []).map(n => (typeof n === "string" ? n : (n && n.word))).filter(Boolean);
-  const label = words.length > 0
-    ? words[Math.floor(Math.random() * words.length)]
-    : "✦";
+  const _missedSet = getSrsMissedWordSet();
+  const _missedWords = words.filter(w => _missedSet.has(w.toLowerCase()));
+  let _isStealthGold = false;
+  let label = "✦";
+  if (words.length > 0) {
+    if (_missedWords.length > 0 && Math.random() < 0.45) {
+      label = _missedWords[Math.floor(Math.random() * _missedWords.length)];
+      _isStealthGold = true;
+    } else {
+      label = words[Math.floor(Math.random() * words.length)];
+    }
+  }
 
   const el = document.createElement("div");
   el.textContent = label;
+  const _goldStyle = _isStealthGold
+    ? "border:1.5px solid #FFD875;box-shadow:0 0 12px rgba(255,216,117,0.58);background:rgba(46,28,10,0.78);padding:4px 9px;border-radius:999px;"
+    : "";
   el.style.cssText = `
     position:fixed;
     left:${cx}px;
@@ -11024,8 +11291,9 @@ function spawnTitleWordBurst(stageEl) {
     font-family:'Press Start 2P','Galmuri11',monospace;
     font-size:${words.length > 0 ? 11.5 : 18}px;
     font-weight:800;
-    color:#FFF6DC;
+    color:${_isStealthGold ? "#FFE8A6" : "#FFF6DC"};
     text-shadow:2px 2px 0 #3C2415,-1px -1px 0 #3C2415,1px -1px 0 #3C2415,-1px 1px 0 #3C2415;
+    ${_goldStyle}
     white-space:nowrap;
     pointer-events:none;
     z-index:9000;
@@ -12516,6 +12784,7 @@ function startDomainLoop() {
       }
     }
     if (typeof syncDomainCreaturesOverlay === "function") syncDomainCreaturesOverlay();
+    if (!window._lastSeoulMoodCheck || now - window._lastSeoulMoodCheck > 15000) { window._lastSeoulMoodCheck = now; ensureSeoulRealmAtmosphere(); }
     domainRafId = requestAnimationFrame(step);
   };
   domainRafId = requestAnimationFrame(step);
@@ -14105,12 +14374,35 @@ async function claimWonDuelCreature(duelId) {
     } catch (e) {}
   }
 
+  // 5.5 Feature 5: Word Inheritance — register captured creature's words as trophy entries in winner's notebook!
+  let _inheritedCnt = 0;
+  try {
+    const _existingNb = new Set((Array.isArray(notebook) ? notebook : []).map(x => String((x && x.word) || x || "").toLowerCase()));
+    const _capWords = Array.isArray(captured.learnedWords) ? captured.learnedWords : [];
+    for (const lw of _capWords) {
+      const wStr = typeof lw === "string" ? lw.trim() : (lw && lw.word ? String(lw.word).trim() : "");
+      if (!wStr || _existingNb.has(wStr.toLowerCase())) continue;
+      _existingNb.add(wStr.toLowerCase());
+      notebook.push({
+        word: wStr,
+        meaning: (lw && lw.meaning) || "전리품 단어",
+        pron: (lw && lw.pron) || "",
+        example: (lw && lw.example) || "",
+        fromDuel: true,
+        inheritedFrom: loserName || "상대"
+      });
+      _inheritedCnt++;
+    }
+    if (_inheritedCnt > 0) writeJSON(LS.notebook, notebook);
+  } catch (e) {}
+
   // 6. Mark duel reward as claimed (no double claim!)
   map[duelId] = "claimed";
   writeJSON(LS_DUEL_CLAIMS, map);
   playSfx("awaken");
   if (typeof showTtsFallbackToastSafe === "function") {
-    showTtsFallbackToastSafe(`✨ 펑! "${captured.name}" 내 방으로 포획 완료! (10g 교환 지급)`, 3400);
+    const _inhTxt = _inheritedCnt > 0 ? ` · 📜 전리품 단어 ${_inheritedCnt}개 유산 등록!` : "";
+    showTtsFallbackToastSafe(`✨ 펑! "${captured.name}" 내 방으로 포획 완료! (10g 교환 지급)${_inhTxt}`, 3800);
   }
   // 7. Take winner straight to their Room, center scroll on captured creature & play poof sparkle FX!
   closeModal();
@@ -14133,7 +14425,7 @@ async function openDuelInboxModal() {
   const duels = await _duelApiList();
   const incoming = duels.filter(d => d.opponent_id === pid && d.status === "waiting_opponent");
   const outgoing = duels.filter(d => d.challenger_id === pid && d.status === "waiting_opponent");
-  const done = duels.filter(d => d.status === "completed");
+  const done = duels.filter(d => d.status === "completed" || d.status === "captured" || d.status === "spared");
 
   const renderRow = (d, kind) => {
     if (kind === "in") {
@@ -14166,6 +14458,13 @@ async function openDuelInboxModal() {
       _rewardRow = `<div style="font-size:10.5px;color:#B8F2C6;margin-top:5px;">✅ "${esc(_targetC)}" 내 방으로 이동 완료 (-10g 교환 지급됨)</div>`;
     } else if (iWon && (_claimState === "spared" || d.status === "spared")) {
       _rewardRow = `<div style="font-size:10.5px;color:#CBB597;margin-top:5px;">🕊️ "${esc(_targetC)}"을(를) 봐주었어요</div>`;
+    } else if (!iWon && !isDraw) {
+      const _duelTs = d.created_at ? new Date(d.created_at).getTime() : (parseInt(String(d.id || "").split("_")[1], 10) || Date.now());
+      const _remMs = (_duelTs + 48 * 3600 * 1000) - Date.now();
+      if (_remMs > 0) {
+        const _remH = Math.max(1, Math.ceil(_remMs / 3600000));
+        _rewardRow = `<div style="margin-top:7px;"><button class="px-btn small" style="width:100%;padding:6px 8px;font-size:11px;border-color:#FFB36B;color:#FFE2B5;" onclick="closeModal();startRevengeDuel('${esc(d.id)}')">⚡ 48h 복수전 도전 (${_remH}시간 남음)</button></div>`;
+      }
     }
     return `<div style="background:rgba(0,0,0,0.24);border-radius:12px;padding:9px 12px;font-size:11.5px;color:#E6D2B5;line-height:1.45;">
       <div style="display:flex;justify-content:space-between;font-weight:800;color:${color};">
@@ -14197,7 +14496,7 @@ function acceptIncomingDuel(duelId) {
   const row = _cachedDuels.find(d => d.id === duelId);
   if (!row) return;
   const pool = _buildDuelWordPool();
-  const myC = (info && info.myCreature && Array.isArray(creatures) ? creatures.find(x => x && x.name === info.myCreature) : null) || (creatures && creatures[0]) || null;
+  const myC = (creatures && creatures[0]) || null;
   activeDuel = {
     id: row.id,
     isResponse: true,
@@ -14374,7 +14673,7 @@ function _makeDuelQuestion(pool) {
 
 function startRealmDuel(info) {
   const pool = _buildDuelWordPool();
-  const myC = (creatures && creatures[0]) ? creatures[0] : null;
+  const myC = (info && info.myCreature && Array.isArray(creatures) ? creatures.find(x => x && x.name === info.myCreature) : null) || (creatures && creatures[0]) || null;
   activeDuel = {
     id: "duel_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
     opponentName: info.opponentName || "상대 조물주",
@@ -14410,6 +14709,7 @@ function _handleDuelAnswer(idx) {
 
   const opt = idx >= 0 ? activeDuel.q.opts[idx] : null;
   const correct = !!(opt && opt.ok);
+  try { if (activeDuel.q && activeDuel.q.word) recordSrsResult(activeDuel.q.word, correct); } catch (e) {}
   if (correct) {
     playSfx("correct");
     activeDuel.myCorrect++;
@@ -14557,6 +14857,7 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  { date: "2026-12-31 01:02", title: "드림팀 7대 대규모 업데이트", desc: "망각 곡선 복습 큐(1·3·7·21일), 오답 3초 각인 노트(어원·예문), 타이틀 스텔스 복습(금빛 테두리), 생명 영어 속삭임, 결투 단어 유산(전리품 도감), 48시간 복수전 안전장치, Realm 실제 서울 시간대/밤낮·반딧불이 분위기 적용" },
   { date: "2026-12-31 00:05", title: "보석(결정석) 20회 연타 +1g 이스터에그 복구", body: "iOS 더블탭 확대 방지 코드가 결정석 연타 클릭을 삼키던 문제를 찾아 예외 처리하고, onpointerdown 즉시 반응 + touch-action: manipulation + 전용 ID 갱신으로 빠르게 20번 연타해도 100% 작동하도록 고쳤습니다." },
   { date: "2026-12-30 23:54", title: "방 장식품 24종 초고퀄 리얼리스틱 리뉴얼", body: "기존·신규 방 장식품 24종 전체를 멀티 스톱 그라데이션·자연스러운 그림자·유리 반사광·황동 광택·나뭇결·직물 디테일·촛불 후광까지 적용된 고디테일 입체 일러스트로 전면 교체했습니다. (실시간 블러 필터 미사용, 60fps 무렉 유지)" },
   { date: "2026-12-30 23:48", title: "장식 편집 체크 시 3가지 옵션 화면 복귀", body: "장식 편집에서 이동·크기·회전 중 하나를 수정하고 체크(✓)를 누르면 방으로 완전히 빠져나가지 않고 저장 후 바로 3가지 옵션 선택('편집하기') 화면으로 돌아가 이어서 편집할 수 있게 개선했습니다." },
