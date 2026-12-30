@@ -11001,7 +11001,7 @@ function renderDomainJoystick() {
       const bar = document.createElement("div");
       bar.id = "domainJoystickWrap";
       bar.style.cssText = "position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:10020;display:flex;align-items:center;gap:8px;background:rgba(28,20,14,0.92);border:1px solid rgba(255,214,138,0.52);padding:8px 12px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,0.48);";
-      bar.innerHTML = `<span style="font-size:12.5px;font-weight:800;color:#FFF9EE;white-space:nowrap;">${escapeHtml(_rName)} <small style="color:#E6D2B5;font-weight:500;">(${escapeHtml(_oName)})</small></span><button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${escapeHtml(_rid)}')">⚔️ 결투 신청</button>`;
+      bar.innerHTML = `<span style="font-size:12.5px;font-weight:800;color:#FFF9EE;white-space:nowrap;">${esc(_rName)} <small style="color:#E6D2B5;font-weight:500;">(${esc(_oName)})</small></span><button class="px-btn good small" style="padding:6px 12px;font-size:12px;white-space:nowrap;" onclick="openDuelRequestForRemote('${esc(_rid)}')">⚔️ 결투 신청</button>`;
       shell.appendChild(bar);
     }
     return;
@@ -12469,15 +12469,15 @@ async function openDuelInboxModal() {
     if (kind === "in") {
       return `<div style="background:rgba(0,0,0,0.30);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <div>
-          <div style="font-size:13px;font-weight:800;color:#FFF9EE;">${escapeHtml(d.challenger_name)}님의 도전!</div>
-          <div style="font-size:11px;color:#FFD08A;">상대 생명: ${escapeHtml(d.challenger_creature)} · 결과 비공개</div>
+          <div style="font-size:13px;font-weight:800;color:#FFF9EE;">${esc(d.challenger_name)}님의 도전!</div>
+          <div style="font-size:11px;color:#FFD08A;">상대 생명: ${esc(d.challenger_creature)} · 결과 비공개</div>
         </div>
-        <button class="px-btn good small" style="padding:6px 10px;font-size:11.5px;white-space:nowrap;" onclick="acceptIncomingDuel('${escapeHtml(d.id)}')">⚔️ 응전</button>
+        <button class="px-btn good small" style="padding:6px 10px;font-size:11.5px;white-space:nowrap;" onclick="acceptIncomingDuel('${esc(d.id)}')">⚔️ 응전</button>
       </div>`;
     }
     if (kind === "out") {
       return `<div style="background:rgba(0,0,0,0.24);border-radius:12px;padding:9px 12px;font-size:12px;color:#E6D2B5;">
-        <b style="color:#FFF9EE;">${escapeHtml(d.opponent_name)}</b>님 응답 대기 중 · 내 기록: 정답 ${d.challenger_correct} · 실수 ${d.challenger_mistakes} · ${(Number(d.challenger_total_ms)/1000).toFixed(1)}초
+        <b style="color:#FFF9EE;">${esc(d.opponent_name)}</b>님 응답 대기 중 · 내 기록: 정답 ${d.challenger_correct} · 실수 ${d.challenger_mistakes} · ${(Number(d.challenger_total_ms)/1000).toFixed(1)}초
       </div>`;
     }
     const iWon = d.winner_id === pid;
@@ -12486,7 +12486,7 @@ async function openDuelInboxModal() {
     const color = isDraw ? "#E6D2B5" : (iWon ? "#FFE082" : "#FF9C9C");
     return `<div style="background:rgba(0,0,0,0.24);border-radius:12px;padding:9px 12px;font-size:11.5px;color:#E6D2B5;line-height:1.45;">
       <div style="display:flex;justify-content:space-between;font-weight:800;color:${color};">
-        <span>${escapeHtml(d.challenger_name)} vs ${escapeHtml(d.opponent_name)}</span>
+        <span>${esc(d.challenger_name)} vs ${esc(d.opponent_name)}</span>
         <span>${badge}</span>
       </div>
       <div>도전자: 실수 ${d.challenger_mistakes} · ${(Number(d.challenger_total_ms)/1000).toFixed(1)}s / 상대: 실수 ${d.opponent_mistakes} · ${(Number(d.opponent_total_ms)/1000).toFixed(1)}s</div>
@@ -12748,13 +12748,13 @@ function renderRealmDuelModal() {
         </div>
       </div>
       <div style="text-align:center;margin:10px 0 8px;">
-        <div style="font-size:26px;font-weight:900;color:#FFF9EE;margin:4px 0 6px;letter-spacing:0.3px;">${escapeHtml(d.q.word)}</div>
-        <button class="px-btn small" style="padding:4px 10px;font-size:11px;" onclick="if(typeof speakWordAudio==='function')speakWordAudio('${escapeHtml(d.q.word)}')">🔊 발음 듣기</button>
+        <div style="font-size:26px;font-weight:900;color:#FFF9EE;margin:4px 0 6px;letter-spacing:0.3px;">${esc(d.q.word)}</div>
+        <button class="px-btn small" style="padding:4px 10px;font-size:11px;" onclick="if(typeof speakWordAudio==='function')speakWordAudio('${esc(d.q.word)}')">🔊 발음 듣기</button>
       </div>
-      ${d.feedback ? `<div style="text-align:center;font-size:12px;color:#FFD08A;margin-bottom:8px;">${escapeHtml(d.feedback)}</div>` : ""}
+      ${d.feedback ? `<div style="text-align:center;font-size:12px;color:#FFD08A;margin-bottom:8px;">${esc(d.feedback)}</div>` : ""}
       <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px;">
         ${d.q.opts.map((o, i) => `
-          <button class="px-btn wide" style="padding:11px 12px;font-size:13.5px;" onclick="answerDuelQuiz(${i})">${escapeHtml(o.t)}</button>
+          <button class="px-btn wide" style="padding:11px 12px;font-size:13.5px;" onclick="answerDuelQuiz(${i})">${esc(o.t)}</button>
         `).join("")}
       </div>
     `;
@@ -12765,7 +12765,7 @@ function renderRealmDuelModal() {
         <div style="font-size:18px;font-weight:900;color:#FFF2CC;margin:6px 0;">결투 기록 저장 완료!</div>
         <div style="background:rgba(0,0,0,0.28);border-radius:12px;padding:10px 12px;margin:10px 0 12px;font-size:12.5px;color:#FFF9EE;line-height:1.6;">
           정답 <b>${d.myCorrect}개</b> · 실수 <b>${d.myMistakes}/2회</b> · 총 시간 <b>${(d.myTotalMs/1000).toFixed(1)}초</b><br>
-          <span style="color:#FFD08A;font-size:11.5px;">${escapeHtml(d.opponentName)}님이 나중에 퀴즈를 풀면 자동 비교됩니다!</span>
+          <span style="color:#FFD08A;font-size:11.5px;">${esc(d.opponentName)}님이 나중에 퀴즈를 풀면 자동 비교됩니다!</span>
         </div>
         <div style="font-size:11px;color:#E6D2B5;margin-bottom:12px;line-height:1.45;">
           판정 규칙: ① 실수 적은 쪽 승리 · ② 동점이면 더 빨리 푼 쪽 승리<br>
@@ -12784,12 +12784,12 @@ function renderRealmDuelModal() {
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.28);border-radius:14px;padding:10px 12px;margin-bottom:10px;">
         <div>
-          <div style="font-size:11px;color:#FFE8C2;">${escapeHtml(d.myName)} · ${escapeHtml(d.myCreature)}</div>
+          <div style="font-size:11px;color:#FFE8C2;">${esc(d.myName)} · ${esc(d.myCreature)}</div>
           <div style="font-size:18px;color:#FF7B7B;letter-spacing:2px;">${myHearts}</div>
         </div>
         <div style="font-size:12px;font-weight:900;color:#FFD08A;">VS</div>
         <div style="text-align:right;">
-          <div style="font-size:11px;color:#A8E4F8;">${escapeHtml(d.opponentName)} · ${escapeHtml(d.opponentCreature)}</div>
+          <div style="font-size:11px;color:#A8E4F8;">${esc(d.opponentName)} · ${esc(d.opponentCreature)}</div>
           <div style="font-size:11px;color:#E6D2B5;">⏳ 풀이 대기 중</div>
         </div>
       </div>
@@ -12799,6 +12799,14 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:23",
+    title: "결투 신청 바·이름표·결투함 미표시 치명적 버그 수정 (escapeHtml → esc)",
+    items: [
+      "상대 캐릭터 탭 시 이름표 및 '⚔️ 결투 신청' 바와 '⚔️ 결투함' 모달이 ReferenceError: escapeHtml is not defined 에러로 멈추던 치명적 버그 해결",
+      "파일 전체의 escapeHtml( 호출 18곳을 실제 함수인 esc(로 통일 완료"
+    ]
+  },
   {
     dt: "2026-12-30 17:22",
     title: "Realm 상단 제목 주인 이름 표시 & 실시간 위치 동기화",
