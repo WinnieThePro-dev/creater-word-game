@@ -3649,14 +3649,14 @@ function renderTitle() {
     <section class="title-screen" style="padding-top:4px;">
       <div style="width:100%;max-width:440px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div style="display:flex;align-items:center;gap:6px;">
-          <button class="px-btn small icon-only-btn" onclick="openCreatorProfile()" title="프로필" aria-label="프로필">
+          <button class="px-btn small icon-btn" onclick="openCreatorProfile()" title="프로필" aria-label="프로필">
             <svg width="17" height="17" viewBox="0 0 16 16" shape-rendering="crispEdges">
               <rect x="6" y="2" width="4" height="4" fill="#3C2415"/>
               <rect x="4" y="8" width="8" height="6" fill="#3C2415"/>
               <rect x="5" y="9" width="6" height="4" fill="#8D6E52"/>
             </svg>
           </button>
-          <button class="px-btn small icon-only-btn" onclick="openFriendsModal()" title="친구" aria-label="친구">
+          <button class="px-btn small icon-btn" onclick="openFriendsModal()" title="친구" aria-label="친구">
             <svg width="20" height="17" viewBox="0 0 20 16" shape-rendering="crispEdges">
               <rect x="4" y="3" width="4" height="4" fill="#3C2415"/>
               <rect x="2" y="8" width="8" height="6" fill="#3C2415"/>
@@ -3665,8 +3665,7 @@ function renderTitle() {
               <rect x="3" y="9" width="6" height="4" fill="#8D6E52"/>
             </svg>
           </button>
-          </div>
-      </div>
+        </div>
         <div style="display:flex;align-items:center;gap:6px;">
         <div class="dust-pill" onclick="openDustInfo()" title="터치하여 복습 퀴즈" aria-label="마법가루 복습">
           <svg width="15" height="15" viewBox="0 0 12 12" shape-rendering="crispEdges">
@@ -3700,6 +3699,7 @@ function renderTitle() {
             <rect x="6" y="10" width="4" height="1" fill="#D9D5FF"/>
           </svg>
         </button>
+        </div>
       </div>
 
       <div class="title-hero">
