@@ -6,7 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>조물주, 영단어를 곁들인</title>
-<meta name="theme-color" content="#0D0805">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -3157,6 +3156,37 @@ body::before {
   overflow-x: hidden !important;
   padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
   padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+
+/* ═══ FINAL_EDGE_NO_SCROLL ═══ */
+
+/* ═══ FINAL_EDGE_NO_SCROLL ═══ */
+html {
+  height: 100lvh !important;
+  min-height: 100lvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  background-position: center center !important;
+  background-size: cover !important;
+}
+body {
+  height: 100lvh !important;
+  min-height: 100lvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  background: transparent !important;
+}
+.app {
+  height: 100lvh !important;
+  min-height: 100lvh !important;
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+/* Keep internal scroll working smoothly inside modals, shop, notebook, assessment & room horizontal scroll */
+.modal-card, .modal-card > div, .assess-scroll, .room-viewport, .room-scroll {
+  touch-action: pan-x pan-y !important;
 }
 
 </style>
