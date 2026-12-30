@@ -6043,7 +6043,7 @@ function renderTitle() {
           ? `<button class="px-btn primary wide" onclick="enterMyRoom()">${esc(roomName)}으로</button>`
           : `<button class="px-btn primary wide" onclick="startNewRoomFlow()">시작하기</button>`
         }
-        <button class="px-btn good wide" ${(hasRoom || isWinCreator()) ? "" : "disabled style=\"opacity:0.42;cursor:not-allowed;\""} onclick="if(hasRoomData() || isWinCreator()) openYard()">
+        <button class="px-btn good wide" onclick="openRealmsHubModal()">
           Realms
         </button>
         <div class="title-sub-row">
@@ -11238,7 +11238,7 @@ function _renderRealmsHubModalHtml() {
               <div style="font-size:14px;font-weight:900;color:#1D1208 !important;">${me ? esc(me.name) + "의 Realm" : "My Realm"}</div>
               <div style="font-size:10.5px;color:#5C3E1C;">${unlocked ? "입장 가능 · 최대 3마리 소환" : "강 · 목 · 과 완성 시 해금"}</div>
             </div>
-            <button class="px-btn ${unlocked ? "good" : ""} small" style="flex:0 0 auto;padding:7px 14px;font-size:11.5px;" ${unlocked ? "" : "disabled"} onclick="closeModal();domainActiveOwnerId=null;domainActiveOwnerName='';openDomain();">입장</button>
+            <button class="px-btn ${unlocked ? "good" : ""} small" style="flex:0 0 auto;padding:7px 14px;font-size:11.5px;" ${unlocked ? "" : "disabled"} onclick="closeModal();domainActiveOwnerId=null;domainActiveOwnerName='';openYard();">입장</button>
           </div>
 
           <div style="font-size:12px;font-weight:800;color:#A8E4F8 !important;margin-top:8px;">친구들의 Realm (${friendRows.length})</div>
@@ -11278,6 +11278,14 @@ async function requestFriendRealmFromHub(friendId, friendName) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:46",
+    title: "Realms 버튼 클릭 시 허브 리스트 먼저 표시되도록 수정",
+    items: [
+      "타이틀 Realms 버튼이 영지 맵으로 바로 이동하던 문제를 수정해 My Realm · 친구들의 Realm 허브가 먼저 열리도록 연결",
+      "My Realm 입장 버튼이 실제 영지 맵(openYard)을 열도록 수정"
+    ]
+  },
   {
     dt: "2026-12-30 15:45",
     title: "영지 → Realm 개편 & Realms 허브 화면 추가",
