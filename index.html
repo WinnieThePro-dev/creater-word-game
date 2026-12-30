@@ -4569,8 +4569,8 @@ function renderDetail() {
           “${esc(c.name)}” 키우기
         </button>
         ${!c.taxonClass ? `
-          <button class="px-btn magic wide" style="margin-top:8px;min-height:48px;font-size:14px;" ${coreCnt >= 3 ? "" : "disabled"} onclick="startAwaken1()">
-            생명의 형상 깨우기${coreCnt >= 3 ? "" : ` (${coreCnt}/3)`}
+          <button class="px-btn magic wide" style="margin-top:8px;min-height:48px;font-size:14px;${coreCnt >= 3 ? "" : "opacity:0.68;"}" onclick="onAwaken1Button()">
+            생명의 형상 깨우기
           </button>
         ` : ""}
       </div>
@@ -4986,6 +4986,29 @@ function completeUpgrade() {
 }
 
 // ── 1st AWAKENING (Mist + 5 Classes, random 3 + reroll) ──
+function onAwaken1Button() {
+  const c = getActiveCreature();
+  if (!c) return;
+  const cnt = getCoreTraitCount(c);
+  if (cnt < 3) {
+    playSfx("tap");
+    const root = document.getElementById("modalRoot");
+    root.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+        <div class="px-box modal-card" style="text-align:center;">
+          <h3 style="margin:0 0 8px;">생명의 형상 깨우기</h3>
+          <p style="font-size:13px;line-height:1.55;margin:0 0 14px;">
+            <strong>특성 새기기 3번</strong>을 해야<br>형상을 깨울 수 있어요.
+          </p>
+          <button class="px-btn primary wide" onclick="closeModal()">확인</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  startAwaken1();
+}
+
 function startAwaken1() {
   playSfx("level");
   awaken1Choices = shuffle(TAXON_CLASSES).slice(0, 3);
