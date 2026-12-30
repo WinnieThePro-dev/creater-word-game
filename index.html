@@ -10218,7 +10218,8 @@ function loadAllRoomCreaturesForDomain() {
 // ═══ DOMAIN_V2_PARAMS ═══
 const DOMAIN_V2_SIZE = 4400;
 const DOMAIN_V2_CENTER = 2200;
-let domainTiltDeg = 0;       // 0 = top-down, up to 56 = low-angle Apple Maps style
+let domainTiltDeg = 0;       // 0 = top-down, up to 62 = low-angle Apple Maps style
+let domainYawDeg = 0;        // 360-degree horizontal rotation (rotateZ)
 let domainVel = { x: 0, y: 0 };
 
 function updateDomainBillboards() {
@@ -10484,7 +10485,7 @@ function applyDomainTransform() {
   }
   domainTiltDeg = Math.max(0, Math.min(62, domainTiltDeg));
   if (stage) {
-    stage.style.transform = `rotateX(${domainTiltDeg.toFixed(1)}deg)`;
+    stage.style.transform = `rotateX(${domainTiltDeg.toFixed(1)}deg) rotateZ(${domainYawDeg.toFixed(1)}deg)`;
   }
   world.style.transform = `translate3d(${domainCam.x.toFixed(1)}px, ${domainCam.y.toFixed(1)}px, 0) scale(${domainCam.scale.toFixed(3)})`;
   updateDomainBillboards();
@@ -10498,6 +10499,7 @@ function centerDomainCamera(targetScale) {
   if (typeof targetScale === "number") domainCam.scale = targetScale;
   domainCam.x = vw / 2 - DOMAIN_CENTER * domainCam.scale;
   domainCam.y = vh / 2 - DOMAIN_CENTER * domainCam.scale;
+  if (typeof targetScale === "number") domainYawDeg = 0;
   domainCam.initialized = true;
   applyDomainTransform();
 }
@@ -10912,12 +10914,16 @@ function attachDomainGestures() {
       const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
       const rect = vp.getBoundingClientRect();
 
-      // Two-finger vertical swipe together => tilt camera (up = tilt down to horizon view, seeing tree/creature sides!)
+      // Two-finger swipe together => vertical = 3D tilt (pitch), horizontal = 360° orbit rotation (yaw)!
       if (lastPinchMid) {
+        const dxMid = mid.x - lastPinchMid.x;
         const dyMid = mid.y - lastPinchMid.y;
         const distChange = lastPinchDist ? Math.abs(dist - lastPinchDist) : 0;
-        if (Math.abs(dyMid) > 1.2 && Math.abs(dyMid) > distChange * 0.45) {
+        if (Math.abs(dyMid) > 1.2 && Math.abs(dyMid) > distChange * 0.45 && Math.abs(dyMid) >= Math.abs(dxMid) * 0.65) {
           domainTiltDeg = Math.max(0, Math.min(62, domainTiltDeg - dyMid * 0.26));
+        }
+        if (Math.abs(dxMid) > 1.2 && Math.abs(dxMid) > distChange * 0.45 && Math.abs(dxMid) >= Math.abs(dyMid) * 0.65) {
+          domainYawDeg = (domainYawDeg + dxMid * 0.42) % 360;
         }
       }
 
@@ -11346,17 +11352,21 @@ function projectDomainWorldToScreen(wx, wy) {
   const vw = vp.clientWidth || 360;
   const vh = vp.clientHeight || 520;
   const P = 2400;
-  const rad = domainTiltDeg * Math.PI / 180;
+  const radT = domainTiltDeg * Math.PI / 180;
+  const radY = domainYawDeg * Math.PI / 180;
+  const cosY = Math.cos(radY), sinY = Math.sin(radY);
   const px = domainCam.x + wx * domainCam.scale;
   const py = domainCam.y + wy * domainCam.scale;
   const cx = px - vw / 2;
   const cy = py - vh / 2;
-  const y3 = cy * Math.cos(rad);
-  const z3 = cy * Math.sin(rad);
+  const rx = cx * cosY - cy * sinY;
+  const ry = cx * sinY + cy * cosY;
+  const y3 = ry * Math.cos(radT);
+  const z3 = ry * Math.sin(radT);
   const denom = Math.max(220, P - z3);
   const persp = P / denom;
   return {
-    sx: vw / 2 + cx * persp,
+    sx: vw / 2 + rx * persp,
     sy: vh / 2 + y3 * persp,
     persp,
     vw,
@@ -11422,7 +11432,7 @@ function syncDomainPropsOverlay(force) {
     ? _domPropCache
     : _buildDomainPropCache();
 
-  const camKey = `${domainCam.x.toFixed(1)}|${domainCam.y.toFixed(1)}|${domainCam.scale.toFixed(3)}|${domainTiltDeg.toFixed(1)}`;
+  const camKey = `${domainCam.x.toFixed(1)}|${domainCam.y.toFixed(1)}|${domainCam.scale.toFixed(3)}|${domainTiltDeg.toFixed(1)}|${domainYawDeg.toFixed(1)}`;
   if (!force && camKey === _lastPropCamKey) return;
   _lastPropCamKey = camKey;
 
@@ -11433,6 +11443,9 @@ function syncDomainPropsOverlay(force) {
   const rad = domainTiltDeg * Math.PI / 180;
   const cosR = Math.cos(rad);
   const sinR = Math.sin(rad);
+  const radY = domainYawDeg * Math.PI / 180;
+  const cosY = Math.cos(radY);
+  const sinY = Math.sin(radY);
   const hvw = vw * 0.5;
   const hvh = vh * 0.5;
   const camX = domainCam.x;
@@ -11445,15 +11458,17 @@ function syncDomainPropsOverlay(force) {
     const py = camY + item.wy * camS;
     const cx = px - hvw;
     const cy = py - hvh;
-    const y3 = cy * cosR;
-    const z3 = cy * sinR;
+    const rx = cx * cosY - cy * sinY;
+    const ry = cx * sinY + cy * cosY;
+    const y3 = ry * cosR;
+    const z3 = ry * sinR;
     const denom = P - z3;
     if (denom < 180) {
       if (item.vis) { item.el.style.display = "none"; item.vis = false; }
       continue;
     }
     const persp = P / denom;
-    const sx = hvw + cx * persp;
+    const sx = hvw + rx * persp;
     const sy = hvh + y3 * persp;
     if (sx < -pad || sx > vw + pad || sy < -pad || sy > vh + pad) {
       if (item.vis) { item.el.style.display = "none"; item.vis = false; }
@@ -11509,6 +11524,15 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:05",
+    title: "Realms 두 손가락 좌우 360° 회전(Yaw) 추가",
+    items: [
+      "두 손가락으로 함께 좌우로 밀면 영지 전체가 360° 자유롭게 회전(rotateX + rotateZ)",
+      "나무·촛불·내 생명·친구 생명 모두 동일한 3D 회전 투영 행렬로 정확하게 함께 공전(왜곡·밀림 0%)",
+      "우측 하단 조준(⌖) 버튼 클릭 시 정면 각도(0°)로 함께 리셋"
+    ]
+  },
   {
     dt: "2026-12-30 16:03",
     title: "Realm 생명 발끝-그림자 밀착 & Realm 외출 생명 방에서 숨김",
