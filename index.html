@@ -616,6 +616,20 @@ body.magic-mode .title-sub { color: #FFCFA0; }
   z-index: 30;
   filter: drop-shadow(0 6px 0 rgba(43,29,18,0.28));
 }
+.bowl-entity.is-lifted {
+  cursor: grabbing !important;
+  z-index: 999 !important;
+  touch-action: none !important;
+  transform: translateY(-22px) scale(1.22);
+  filter: drop-shadow(0 18px 12px rgba(24,14,6,0.44)) !important;
+  transition: transform 0.16s cubic-bezier(0.22, 1.38, 0.36, 1), filter 0.16s ease !important;
+}
+.bowl-entity.is-dropping {
+  z-index: 50;
+  transform: translateY(0px) scale(1);
+  filter: drop-shadow(0 2px 2px rgba(24,14,6,0.18));
+  transition: transform 0.24s cubic-bezier(0.22, 1.48, 0.36, 1), filter 0.22s ease !important;
+}
 .bowl-name-tag {
   background: var(--wood-deep);
   color: #FFF4DC;
@@ -7256,37 +7270,102 @@ function initRoomInteractions() {
   }
 
   world.querySelectorAll(".bowl-entity").forEach(el => {
-    let holdTimer = null, longPressed = false, sx = 0, sy = 0, canceled = false;
+    let holdTimer = null, longPressed = false, isLifted = false, sx = 0, sy = 0, ox = 0, oy = 0, canceled = false;
+    let curX = 0, curY = 0;
+    const slot = Number(el.dataset.slot);
+    const vpEl = document.getElementById("roomViewport");
+    const getPt = ev => (ev.touches && ev.touches[0]) ? ev.touches[0] : ((ev.changedTouches && ev.changedTouches[0]) ? ev.changedTouches[0] : ev);
+    let savedOverflowX = "";
+
+    const moveLifted = ev => {
+      if (!isLifted) return;
+      const pt = getPt(ev);
+      const nx = Math.max(8, Math.min(1030, Math.round(ox + (pt.clientX - sx))));
+      const ny = Math.max(185, Math.min(276, Math.round(oy + (pt.clientY - sy))));
+      curX = nx; curY = ny;
+      el.style.left = nx + "px";
+      el.style.top = ny + "px";
+      el.style.zIndex = "999";
+      if (ev.cancelable) ev.preventDefault();
+    };
+
+    const dropLifted = () => {
+      if (!isLifted) return;
+      isLifted = false;
+      window.removeEventListener("pointermove", moveLifted);
+      window.removeEventListener("pointerup", dropLifted);
+      window.removeEventListener("pointercancel", dropLifted);
+      window.removeEventListener("touchmove", moveLifted);
+      window.removeEventListener("touchend", dropLifted);
+      window.removeEventListener("touchcancel", dropLifted);
+      if (vpEl) vpEl.style.overflowX = savedOverflowX;
+      el.classList.remove("is-lifted");
+      el.classList.add("is-dropping");
+      el.style.zIndex = String(Math.round(curY));
+      playSfx("woodDrop");
+      const c = creatures.find(x => x.slot === slot);
+      if (c) {
+        c.x = curX;
+        c.y = curY;
+        saveCreature(c);
+      }
+      setTimeout(() => { el.classList.remove("is-dropping"); }, 260);
+    };
+
     el.addEventListener("pointerdown", e => {
       longPressed = false;
+      isLifted = false;
       canceled = false;
-      sx = e.clientX; sy = e.clientY;
+      const pt = getPt(e);
+      sx = pt.clientX; sy = pt.clientY;
+      ox = parseFloat(el.style.left) || 0;
+      oy = parseFloat(el.style.top) || 0;
+      curX = ox; curY = oy;
       holdTimer = setTimeout(() => {
         if (canceled) return;
         longPressed = true;
+        isLifted = true;
+        if (vpEl) {
+          savedOverflowX = vpEl.style.overflowX;
+          vpEl.style.overflowX = "hidden";
+        }
+        el.classList.remove("is-dropping");
+        el.classList.add("is-lifted");
         playSfx("woodPick");
-        const slot = Number(el.dataset.slot);
-        openItemActionMenu("creature", slot);
-      }, 450);
+        try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {}
+        window.addEventListener("pointermove", moveLifted, { passive: false });
+        window.addEventListener("pointerup", dropLifted);
+        window.addEventListener("pointercancel", dropLifted);
+        window.addEventListener("touchmove", moveLifted, { passive: false });
+        window.addEventListener("touchend", dropLifted);
+        window.addEventListener("touchcancel", dropLifted);
+      }, 300);
     });
     el.addEventListener("pointermove", e => {
-      if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) {
+      if (isLifted) return;
+      const pt = getPt(e);
+      if (Math.abs(pt.clientX - sx) > 10 || Math.abs(pt.clientY - sy) > 10) {
         canceled = true;
         if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
       }
     });
     const end = () => {
       if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (isLifted) { dropLifted(); return; }
       if (!canceled && !longPressed) {
         playSfx("slime");
-        activeSlot = Number(el.dataset.slot);
+        activeSlot = slot;
         traitChoices = null; wordChoices = null; selectedTrait = null;
         view = "detail";
         render();
       }
     };
     el.addEventListener("pointerup", end);
-    el.addEventListener("pointercancel", () => { canceled = true; if (holdTimer) clearTimeout(holdTimer); });
+    el.addEventListener("pointercancel", () => {
+      if (isLifted) { dropLifted(); return; }
+      canceled = true;
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    });
   });
 
   world.querySelectorAll(".room-prop.interactive").forEach(el => {
@@ -13868,6 +13947,7 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  { date: "2026-12-30 23:38", title: "방 캐릭터 '뽁!' 공중부양 직관 이동", body: "방에서 캐릭터를 꾹 누르면 편집 창·체크 버튼 없이 바로 '뽁!' 소리와 함께 공중으로 붕 떠오르며 1.22배 커지고, 원하는 위치로 끌어다 손을 떼면 탄력 있게 안착하면서 즉시 저장·고정되도록 개편했습니다." },
   {
     dt: "2026-12-30 21:11",
     title: "BGM 6종 전면 재제작 (곡마다 완전히 다른 전용 악기 합성 엔진)",
