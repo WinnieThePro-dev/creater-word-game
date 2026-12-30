@@ -10687,7 +10687,7 @@ function renderDomainCreatures() {
     const isDropping = r._dropAt && (Date.now() - r._dropAt < 820);
     return `<div class="domain-creature ${isSel ? "selected" : ""} ${isDropping ? "dropping" : ""}" data-did="${esc(_ck)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
       <div class="domain-creature-shadow"></div>
-      ${isDropping ? `<div class="realm-pour-bowl">${<svg width="48" height="32" viewBox="0 0 48 32" style="overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,0.28));"><path d="M4 11 C4 23 13 28 24 28 C35 28 44 23 44 11 Z" fill="#8E5B32" stroke="#3A2210" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="24" cy="11" rx="20" ry="6" fill="#C99660" stroke="#3A2210" stroke-width="2"/><ellipse cx="24" cy="11" rx="15" ry="3.6" fill="#5D391D"/></svg>}</div>` : ""}
+      ${isDropping ? `<div class="realm-pour-bowl"><svg width="48" height="32" viewBox="0 0 48 32" style="overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,0.28));"><path d="M4 11 C4 23 13 28 24 28 C35 28 44 23 44 11 Z" fill="#8E5B32" stroke="#3A2210" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="24" cy="11" rx="20" ry="6" fill="#C99660" stroke="#3A2210" stroke-width="2"/><ellipse cx="24" cy="11" rx="15" ry="3.6" fill="#5D391D"/></svg></div>` : ""}
       <div class="domain-creature-dropwrap">
         <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58, { noBowl: true })}</div>
       </div>
