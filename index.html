@@ -10935,12 +10935,14 @@ function startDomainSyncPolling() {
   stopDomainSyncPolling();
   dmFetchOverview();
       if (domainState && Array.isArray(domainState.released) && typeof dmPushCreature === "function") {
+        const _curRO_s = _getCurRealmOwnerId();
         domainState.released.forEach(r => {
+          if (_getRecRealmOwnerId(r) !== _curRO_s) return;
           if (Math.hypot((r.x || 0) - (r._lastSyncX || -9999), (r.y || 0) - (r._lastSyncY || -9999)) > 6) {
             r._lastSyncX = r.x;
             r._lastSyncY = r.y;
-            const _cObj = (loadAllRoomCreaturesForDomain() || []).find(x => getDomainCreatureKey(x) === r.id);
-            if (_cObj) dmPushCreature(_cObj, r.x, r.y, r.facingRight ? 1 : -1);
+            r.facing = r.facingRight ? 1 : -1;
+            dmPushCreature(r);
           }
         });
       }
@@ -10950,12 +10952,14 @@ function startDomainSyncPolling() {
       return;
     }
       if (domainState && Array.isArray(domainState.released) && typeof dmPushCreature === "function") {
+        const _curRO_s = _getCurRealmOwnerId();
         domainState.released.forEach(r => {
+          if (_getRecRealmOwnerId(r) !== _curRO_s) return;
           if (Math.hypot((r.x || 0) - (r._lastSyncX || -9999), (r.y || 0) - (r._lastSyncY || -9999)) > 6) {
             r._lastSyncX = r.x;
             r._lastSyncY = r.y;
-            const _cObj = (loadAllRoomCreaturesForDomain() || []).find(x => getDomainCreatureKey(x) === r.id);
-            if (_cObj) dmPushCreature(_cObj, r.x, r.y, r.facingRight ? 1 : -1);
+            r.facing = r.facingRight ? 1 : -1;
+            dmPushCreature(r);
           }
         });
       }
@@ -10977,7 +10981,9 @@ function renderDomainCreatures() {
     domainState.released = validReleased;
     saveDomainState();
   }
-  layer.innerHTML = validReleased.map(r => {
+  const _curRO_rdc = _getCurRealmOwnerId();
+  const hereReleased = validReleased.filter(r => _getRecRealmOwnerId(r) === _curRO_rdc);
+  layer.innerHTML = hereReleased.map(r => {
     const c = _allC.find(x => getDomainCreatureKey(x) === r.id);
     if (!c) return "";
     const _ck = getDomainCreatureKey(c); const isSel = domainSelectedId === _ck;
@@ -11337,7 +11343,8 @@ function attachDomainGestures() {
         const _cy = e.clientY - _vpRect.top;
         let _bestD = 52;
         if (domainState && Array.isArray(domainState.released)) {
-          domainState.released.forEach(r => {
+          const _curRO_fb = _getCurRealmOwnerId();
+          domainState.released.filter(r => _getRecRealmOwnerId(r) === _curRO_fb).forEach(r => {
             const p = projectDomainWorldToScreen(r.x, r.y);
             const u = Math.max(0.22, Math.min(2.2, domainCam.scale * p.persp * 1.18));
             const d = Math.hypot(_cx - p.sx, _cy - (p.sy - 26 * u));
@@ -11391,7 +11398,7 @@ function openDomainBowlModal() {
   domainState = loadDomainState();
   const root = document.getElementById("modalRoot");
   const releasedIds = new Set(domainState.released.map(r => r.id));
-  const count = domainState.released.length;
+  const count = domainState.released.filter(r => _getRecRealmOwnerId(r) === _getCurRealmOwnerId()).length;
 
   root.innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
@@ -11479,6 +11486,8 @@ function releaseCreatureToDomain(id) {
     _existing.y = DOMAIN_CENTER + (Math.random() - 0.5) * 180;
     _existing.targetX = null;
     _existing.targetY = null;
+    _existing._lastSyncX = -9999;
+    _existing._lastSyncY = -9999;
     saveDomainState();
     _deleteCreatureFromOtherRealms(id, _curRO);
     if (typeof dmPushCreature === "function") dmPushCreature(_existing);
@@ -11489,7 +11498,7 @@ function releaseCreatureToDomain(id) {
     closeModal();
     return;
   }
-  if (domainState.released.length >= DOMAIN_MAX_PER_PLAYER) {
+  if (domainState.released.filter(r => _getRecRealmOwnerId(r) === _curRO).length >= DOMAIN_MAX_PER_PLAYER) {
     playSfx("wrong");
     if (typeof showTtsFallbackToastSafe === "function") {
       showTtsFallbackToastSafe(`이 Realm에는 멤버당 내 생명을 최대 ${DOMAIN_MAX_PER_PLAYER}마리까지 풀어놓을 수 있어요!`, 2600);
@@ -11530,6 +11539,7 @@ function recallCreatureFromDomain(id) {
   }
   saveDomainState();
   if (typeof dmRemoveCreature === "function") dmRemoveCreature(id);
+  _deleteCreatureFromOtherRealms(id, "__none__");
   playSfx("tap");
   renderDomainCreatures();
   updateDomainBowlBadge();
@@ -11539,7 +11549,11 @@ function recallCreatureFromDomain(id) {
 
 function updateDomainBowlBadge() {
   const b = document.getElementById("domainBowlBadge");
-  if (b && domainState) b.textContent = `${domainState.released.length}/${DOMAIN_MAX_PER_PLAYER}`;
+  if (b && domainState) {
+    const _curRO_b = _getCurRealmOwnerId();
+    const _hereCnt = domainState.released.filter(r => _getRecRealmOwnerId(r) === _curRO_b).length;
+    b.textContent = `${_hereCnt}/${DOMAIN_MAX_PER_PLAYER}`;
+  }
 }
 
 let domainMemberTab = "members";
@@ -12888,6 +12902,16 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:34",
+    title: "생명체 1 Realm 전용 규칙 완전 수정 (복제/동시 삭제 원인 4곳 해결)",
+    items: [
+      "renderDomainCreatures()의 validReleased 렌더링에서 현재 Realm(realmOwnerId) 소속 생명만 표시되도록 정확히 필터링",
+      "updateDomainBowlBadge()가 전체 소환 수가 아닌 현재 Realm에 있는 내 생명 수만 표시하도록 수정",
+      "startDomainSyncPolling()의 자동 위치 전송이 다른 Realm 소속 생명을 현재 Realm으로 복제 푸시하던 버그 및 dmPushCreature(r) 인자 오류 수정",
+      "startDomainLoop() 및 52px 터치 폴백도 현재 Realm 소속 생명만 이동/선택되도록 통일"
+    ]
+  },
   {
     dt: "2026-12-30 17:30",
     title: "생명체 1마리 = 단 1개의 Realm에만 존재 규칙 적용",
