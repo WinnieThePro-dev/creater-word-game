@@ -6060,7 +6060,7 @@ function render() {
     renderDustQuiz();
   } else if (view === "yard") {
     setBodyMode("room");
-    headerTitle.textContent = "My Realm";
+    headerTitle.textContent = "${(domainActiveOwnerId && domainActiveOwnerId !== _ensureOwnerId()) ? (domainActiveOwnerName || "친구") + "의 Realm" : ((_safeOwnerProfile() && _safeOwnerProfile().name) || "나") + "의 Realm"}";
     headerSub.textContent = "강·목·과 완성 생명 전용";
     backBtn.textContent = "< 타이틀";
     renderYard();
@@ -6212,7 +6212,7 @@ function renderYard() {
             <rect x="33" y="6" width="3" height="12" fill="#A67141"/>
           </svg>
         </div>
-        <h2>My Realm</h2>
+        <h2>${(domainActiveOwnerId && domainActiveOwnerId !== _ensureOwnerId()) ? (domainActiveOwnerName || "친구") + "의 Realm" : ((_safeOwnerProfile() && _safeOwnerProfile().name) || "나") + "의 Realm"}</h2>
         <p style="color:var(--ink);font-size:13px;line-height:1.6;">
           영지는 <strong>강, 목, 과</strong> 까지 끝낸 생명이 <strong>1마리 이상</strong>이어야 열 수 있습니다.
         </p>
@@ -10921,6 +10921,16 @@ function renderDomainRemoteCreatures() {
 function startDomainSyncPolling() {
   stopDomainSyncPolling();
   dmFetchOverview();
+      if (domainState && Array.isArray(domainState.released) && typeof dmPushCreature === "function") {
+        domainState.released.forEach(r => {
+          if (Math.hypot((r.x || 0) - (r._lastSyncX || -9999), (r.y || 0) - (r._lastSyncY || -9999)) > 6) {
+            r._lastSyncX = r.x;
+            r._lastSyncY = r.y;
+            const _cObj = (loadAllRoomCreaturesForDomain() || []).find(x => getDomainCreatureKey(x) === r.id);
+            if (_cObj) dmPushCreature(_cObj, r.x, r.y, r.facingRight ? 1 : -1);
+          }
+        });
+      }
   domainSyncTimer = setInterval(() => {
     if (view !== "yard" || !document.getElementById("domainShell")) {
       stopDomainSyncPolling();
@@ -12779,6 +12789,14 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:22",
+    title: "Realm 상단 제목 주인 이름 표시 & 실시간 위치 동기화",
+    items: [
+      "상단 'My Realm' 고정 문구를 방문/본인 모두 실제 주인 이름('{주인}의 Realm')으로 표시",
+      "내 캐릭터가 자율 AI나 조이스틱으로 이동했을 때 2.5초 간격으로 Supabase에 좌표를 자동 전송해 두 화면 위치가 일치하도록 동기화 강화"
+    ]
+  },
   {
     dt: "2026-12-30 17:20",
     title: "테스트 계정 #3658 Realm 오픈 & ⚔️ 결투함 HUD 배치·상단 바 잘림 수정",
