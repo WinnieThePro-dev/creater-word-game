@@ -10860,25 +10860,7 @@ function renderDomainRemoteCreatures() {
     </div>`;
   }).join("");
   layer.querySelectorAll("[data-remote-id]").forEach(el => {
-    let _rtDown = null;
-    el.addEventListener("pointerdown", e => {
-      if (!e.isPrimary) { _rtDown = null; return; }
-      _rtDown = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
-    });
-    el.addEventListener("pointerup", e => {
-      if (!_rtDown || _rtDown.id !== e.pointerId) return;
-      const dx = e.clientX - _rtDown.x, dy = e.clientY - _rtDown.y;
-      const dt = Date.now() - _rtDown.t;
-      _rtDown = null;
-      if (Math.hypot(dx, dy) > 8 || dt > 360 || (window._domActivePtrs && window._domActivePtrs > 1)) return;
-      const rid = el.getAttribute("data-remote-id");
-      playSfx("tap");
-      domainSelectedId = null;
-      window.domainSelectedRemoteId = (window.domainSelectedRemoteId === rid) ? null : rid;
-      renderDomainCreatures();
-      renderDomainJoystick();
-      renderRemoteDomainCreatures();
-    });
+    // Tap selection handled solely by #domainViewport wasSingleTap (prevents double-toggle!)
   });
   if (typeof syncDomainScreenOverlay === "function") syncDomainScreenOverlay();
 }
@@ -10927,25 +10909,7 @@ function renderDomainCreatures() {
 
   syncDomainScreenOverlay();
   layer.querySelectorAll(".domain-creature").forEach(el => {
-    let _lcDown = null;
-    el.addEventListener("pointerdown", e => {
-      if (!e.isPrimary) { _lcDown = null; return; }
-      _lcDown = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
-    });
-    el.addEventListener("pointerup", e => {
-      if (!_lcDown || _lcDown.id !== e.pointerId) return;
-      const dx = e.clientX - _lcDown.x, dy = e.clientY - _lcDown.y;
-      const dt = Date.now() - _lcDown.t;
-      _lcDown = null;
-      if (Math.hypot(dx, dy) > 8 || dt > 360 || (window._domActivePtrs && window._domActivePtrs > 1)) return;
-      const id = el.getAttribute("data-did");
-      playSfx("tap");
-      window.domainSelectedRemoteId = null;
-      domainSelectedId = (domainSelectedId === id) ? null : id;
-      renderDomainCreatures();
-      renderDomainJoystick();
-      if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
-    });
+    // Tap selection handled solely by #domainViewport wasSingleTap (prevents double-toggle!)
   });
 }
 
@@ -11238,7 +11202,7 @@ function attachDomainGestures() {
     }
   });
   const endPtr = e => {
-    const wasSingleTap = pointers.size === 1 && movedDist < 8;
+    const wasSingleTap = pointers.size === 1 && movedDist < 16;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) {
       lastPinchDist = null;
@@ -12243,6 +12207,14 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:50",
+    title: "Realm 캐릭터 빠른 '톡' 터치 이중 토글 버그 완전 해결",
+    items: [
+      "캐릭터의 중복 pointerdown/pointerup 리스너를 제거하고 뷰포트 wasSingleTap 단일 판정으로 통합하여 빠른 탭 시 켜졌다 바로 꺼지던 버그 해결",
+      "엄지손가락 탭 판정 여유 거리를 8px → 16px로 완화하여 가벼운 '톡' 터치 한 번으로 즉시 선택/해제"
+    ]
+  },
   {
     dt: "2026-12-30 16:48",
     title: "Realm 캐릭터 단일 탭 선택 버그 수정 (elementsFromPoint 통합 판정)",
