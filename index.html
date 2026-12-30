@@ -10860,8 +10860,17 @@ function renderDomainRemoteCreatures() {
     </div>`;
   }).join("");
   layer.querySelectorAll("[data-remote-id]").forEach(el => {
+    let _rtDown = null;
     el.addEventListener("pointerdown", e => {
-      e.stopPropagation();
+      if (!e.isPrimary) { _rtDown = null; return; }
+      _rtDown = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    });
+    el.addEventListener("pointerup", e => {
+      if (!_rtDown || _rtDown.id !== e.pointerId) return;
+      const dx = e.clientX - _rtDown.x, dy = e.clientY - _rtDown.y;
+      const dt = Date.now() - _rtDown.t;
+      _rtDown = null;
+      if (Math.hypot(dx, dy) > 8 || dt > 360 || (window._domActivePtrs && window._domActivePtrs > 1)) return;
       const rid = el.getAttribute("data-remote-id");
       playSfx("tap");
       domainSelectedId = null;
@@ -10918,17 +10927,24 @@ function renderDomainCreatures() {
 
   syncDomainScreenOverlay();
   layer.querySelectorAll(".domain-creature").forEach(el => {
+    let _lcDown = null;
     el.addEventListener("pointerdown", e => {
-      e.stopPropagation();
+      if (!e.isPrimary) { _lcDown = null; return; }
+      _lcDown = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    });
+    el.addEventListener("pointerup", e => {
+      if (!_lcDown || _lcDown.id !== e.pointerId) return;
+      const dx = e.clientX - _lcDown.x, dy = e.clientY - _lcDown.y;
+      const dt = Date.now() - _lcDown.t;
+      _lcDown = null;
+      if (Math.hypot(dx, dy) > 8 || dt > 360 || (window._domActivePtrs && window._domActivePtrs > 1)) return;
       const id = el.getAttribute("data-did");
-      if (domainSelectedId !== id) {
-        playSfx("tap");
-        window.domainSelectedRemoteId = null;
-        domainSelectedId = id;
-        renderDomainCreatures();
-        renderDomainJoystick();
-        if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
-      }
+      playSfx("tap");
+      window.domainSelectedRemoteId = null;
+      domainSelectedId = (domainSelectedId === id) ? null : id;
+      renderDomainCreatures();
+      renderDomainJoystick();
+      if (typeof renderRemoteDomainCreatures === "function") renderRemoteDomainCreatures();
     });
   });
 }
@@ -11983,6 +11999,14 @@ function playCreatureMoveSfx(animClass, volScale) {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:43",
+    title: "Realm 생명 선택을 '순수 단일 탭(pointerup)' 전용으로 변경",
+    items: [
+      "맵 이동·확대/축소·회전 중 손가락이 생명 위에 닿아도 바로 선택되지 않도록 pointerdown 즉시 선택 및 stopPropagation 제거",
+      "한 손가락으로 8px 이내 짧게 탭하고 뗐을 때(pointerup)만 내 생명·친구 생명이 선택되도록 개선"
+    ]
+  },
   {
     dt: "2026-12-30 16:41",
     title: "Realm 진짜 60fps 병목 제거([data-did] DOM 캐시·정지 시 쓰기 스킵) & 타이밍 초랜덤화",
