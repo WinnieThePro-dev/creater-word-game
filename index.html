@@ -3647,7 +3647,27 @@ function renderTitle() {
 
   document.getElementById("main").innerHTML = `
     <section class="title-screen" style="padding-top:4px;">
-      <div style="width:100%;max-width:440px;display:flex;justify-content:flex-end;align-items:center;gap:6px;">
+      <div style="width:100%;max-width:440px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="px-btn small icon-only-btn" onclick="openCreatorProfile()" title="프로필" aria-label="프로필">
+            <svg width="17" height="17" viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <rect x="6" y="2" width="4" height="4" fill="#3C2415"/>
+              <rect x="4" y="8" width="8" height="6" fill="#3C2415"/>
+              <rect x="5" y="9" width="6" height="4" fill="#8D6E52"/>
+            </svg>
+          </button>
+          <button class="px-btn small icon-only-btn" onclick="openFriendsModal()" title="친구" aria-label="친구">
+            <svg width="20" height="17" viewBox="0 0 20 16" shape-rendering="crispEdges">
+              <rect x="4" y="3" width="4" height="4" fill="#3C2415"/>
+              <rect x="2" y="8" width="8" height="6" fill="#3C2415"/>
+              <rect x="12" y="2" width="4" height="4" fill="#5E4028"/>
+              <rect x="10" y="7" width="8" height="7" fill="#5E4028"/>
+              <rect x="3" y="9" width="6" height="4" fill="#8D6E52"/>
+            </svg>
+          </button>
+          </div>
+      </div>
+        <div style="display:flex;align-items:center;gap:6px;">
         <div class="dust-pill" onclick="openDustInfo()" title="터치하여 복습 퀴즈" aria-label="마법가루 복습">
           <svg width="15" height="15" viewBox="0 0 12 12" shape-rendering="crispEdges">
             <rect x="5" y="1" width="2" height="2" fill="#FFE66D"/>
@@ -5936,6 +5956,506 @@ document.addEventListener("selectionchange", () => {
     try { sel.removeAllRanges(); } catch (err) {}
   }
 });
+
+// ──────────────────────────────────────────────────────────────
+// CREATOR PROFILE (백발 할머니·할아버지 아바타 + 고유 이름 + 가루 상점) & FRIENDS
+// ──────────────────────────────────────────────────────────────
+const CREATOR_SKIN_TONES = [
+  { id: "peach", name: "살구빛", hex: "#F7D3BA", shade: "#E0AE8E", price: 0 },
+  { id: "light", name: "밝은빛", hex: "#FCE4D2", shade: "#E6C1A6", price: 0 },
+  { id: "warm", name: "따뜻한빛", hex: "#E6B48F", shade: "#C88F67", price: 0 },
+  { id: "tan", name: "구릿빛", hex: "#C68B61", shade: "#A36B44", price: 0 },
+  { id: "deep", name: "짙은빛", hex: "#8D5B3E", shade: "#6B4128", price: 5 },
+  { id: "moon", name: "달빛창백", hex: "#EDE6F0", shade: "#CBC0D2", price: 8 }
+];
+
+const CREATOR_HAIRS = [
+  { id: "neat", name: "단정한 백발", price: 0 },
+  { id: "bun", name: "포근한 올림", price: 0 },
+  { id: "perm", name: "곱슬 파마", price: 0 },
+  { id: "part", name: "옆가르마", price: 0 },
+  { id: "long", name: "긴 은발", price: 15 },
+  { id: "topknot", name: "달빛 상투", price: 20 }
+];
+
+const CREATOR_BEARDS = [
+  { id: "none", name: "없음", price: 0 },
+  { id: "stache", name: "단정 콧수염", price: 0 },
+  { id: "fluffy", name: "복슬 턱수염", price: 0 },
+  { id: "sage", name: "긴 도사수염", price: 0 },
+  { id: "royal", name: "왕수염", price: 15 },
+  { id: "star", name: "별빛 수염", price: 20 }
+];
+
+const CREATOR_ACCS = [
+  { id: "none", name: "없음", price: 0 },
+  { id: "glasses", name: "금테 안경", price: 10 },
+  { id: "flower", name: "꽃 머리핀", price: 10 },
+  { id: "hat", name: "별빛 모자", price: 25 }
+];
+
+// Local sample creators for testing friend search/add before server DB is connected
+const SAMPLE_CREATORS = [
+  { id: "s1", name: "별빛할배", code: "#1024", base: "grandpa", skin: "peach", hair: "part", beard: "sage", acc: "glasses", words: 18, creatures: 2 },
+  { id: "s2", name: "이끼할매", code: "#2048", base: "grandma", skin: "light", hair: "bun", beard: "none", acc: "flower", words: 24, creatures: 3 },
+  { id: "s3", name: "달빛선생", code: "#3141", base: "grandpa", skin: "warm", hair: "topknot", beard: "fluffy", acc: "hat", words: 12, creatures: 1 },
+  { id: "s4", name: "도토리장인", code: "#4207", base: "grandma", skin: "tan", hair: "perm", beard: "none", acc: "glasses", words: 31, creatures: 3 },
+  { id: "s5", name: "은발마법사", code: "#5588", base: "grandpa", skin: "moon", hair: "long", beard: "star", acc: "hat", words: 42, creatures: 3 },
+  { id: "s6", name: "구름수집가", code: "#7712", base: "grandma", skin: "peach", hair: "neat", beard: "none", acc: "none", words: 9, creatures: 1 }
+];
+
+let ownerProfile = null;
+let friendsList = [];
+let profileTab = "base"; // "base" | "skin" | "hair" | "beard" | "acc"
+
+function loadOwnerProfile() {
+  const saved = lsGet("creator_v3_owner_profile", null);
+  if (saved && typeof saved === "object") {
+    ownerProfile = Object.assign({
+      name: "",
+      code: "#" + String(1000 + Math.floor(Math.random() * 8999)),
+      base: "grandpa",
+      skin: "peach",
+      hair: "neat",
+      beard: "fluffy",
+      acc: "none",
+      owned: []
+    }, saved);
+  } else {
+    ownerProfile = {
+      name: "",
+      code: "#" + String(1000 + Math.floor(Math.random() * 8999)),
+      base: "grandpa",
+      skin: "peach",
+      hair: "neat",
+      beard: "fluffy",
+      acc: "none",
+      owned: []
+    };
+  }
+}
+
+function saveOwnerProfile() {
+  lsSet("creator_v3_owner_profile", ownerProfile);
+}
+
+function loadFriendsList() {
+  const saved = lsGet("creator_v3_friends", null);
+  friendsList = Array.isArray(saved) ? saved : [];
+}
+
+function saveFriendsList() {
+  lsSet("creator_v3_friends", friendsList);
+}
+
+function renderCreatorAvatar(p, size = 96) {
+  const skinObj = CREATOR_SKIN_TONES.find(x => x.id === (p && p.skin)) || CREATOR_SKIN_TONES[0];
+  const skin = skinObj.hex;
+  const shade = skinObj.shade;
+  const hairCol = "#ECEEF2";
+  const hairShade = "#C7CDD6";
+  const hair = (p && p.hair) || ((p && p.base) === "grandma" ? "bun" : "neat");
+  const beard = (p && p.beard) || ((p && p.base) === "grandma" ? "none" : "fluffy");
+  const acc = (p && p.acc) || "none";
+  const robe = (p && p.base) === "grandma" ? "#7C5A8E" : "#4A6B5C";
+  const robeHi = (p && p.base) === "grandma" ? "#9D7AB0" : "#678F7C";
+
+  let hairSvg = "";
+  if (hair === "bun") {
+    hairSvg = `
+      <rect x="6" y="1" width="4" height="3" fill="${hairCol}"/>
+      <rect x="7" y="1" width="2" height="1" fill="#FFFFFF"/>
+      <rect x="4" y="3" width="8" height="2" fill="${hairCol}"/>
+      <rect x="3" y="4" width="2" height="4" fill="${hairCol}"/>
+      <rect x="11" y="4" width="2" height="4" fill="${hairCol}"/>
+      <rect x="4" y="5" width="8" height="1" fill="${hairShade}"/>
+    `;
+  } else if (hair === "perm") {
+    hairSvg = `
+      <rect x="3" y="2" width="10" height="3" fill="${hairCol}"/>
+      <rect x="2" y="4" width="2" height="5" fill="${hairCol}"/>
+      <rect x="12" y="4" width="2" height="5" fill="${hairCol}"/>
+      <rect x="4" y="2" width="2" height="1" fill="#FFFFFF"/>
+      <rect x="8" y="2" width="2" height="1" fill="#FFFFFF"/>
+      <rect x="3" y="5" width="1" height="2" fill="${hairShade}"/>
+      <rect x="12" y="5" width="1" height="2" fill="${hairShade}"/>
+    `;
+  } else if (hair === "part") {
+    hairSvg = `
+      <rect x="4" y="3" width="8" height="2" fill="${hairCol}"/>
+      <rect x="3" y="4" width="2" height="4" fill="${hairCol}"/>
+      <rect x="11" y="4" width="2" height="3" fill="${hairCol}"/>
+      <rect x="5" y="4" width="4" height="1" fill="${hairShade}"/>
+      <rect x="9" y="3" width="2" height="1" fill="#FFFFFF"/>
+    `;
+  } else if (hair === "long") {
+    hairSvg = `
+      <rect x="4" y="2" width="8" height="3" fill="${hairCol}"/>
+      <rect x="2" y="4" width="2" height="9" fill="${hairCol}"/>
+      <rect x="12" y="4" width="2" height="9" fill="${hairCol}"/>
+      <rect x="3" y="8" width="1" height="4" fill="${hairShade}"/>
+      <rect x="12" y="8" width="1" height="4" fill="${hairShade}"/>
+    `;
+  } else if (hair === "topknot") {
+    hairSvg = `
+      <rect x="6" y="0" width="4" height="3" fill="${hairCol}"/>
+      <rect x="5" y="2" width="6" height="1" fill="#D9B066"/>
+      <rect x="4" y="3" width="8" height="2" fill="${hairCol}"/>
+      <rect x="3" y="4" width="2" height="4" fill="${hairCol}"/>
+      <rect x="11" y="4" width="2" height="4" fill="${hairCol}"/>
+    `;
+  } else {
+    hairSvg = `
+      <rect x="4" y="3" width="8" height="2" fill="${hairCol}"/>
+      <rect x="3" y="4" width="2" height="4" fill="${hairCol}"/>
+      <rect x="11" y="4" width="2" height="4" fill="${hairCol}"/>
+    `;
+  }
+
+  let beardSvg = "";
+  if (beard === "stache") {
+    beardSvg = `<rect x="5" y="9" width="6" height="1" fill="${hairCol}"/><rect x="6" y="10" width="4" height="1" fill="${hairShade}"/>`;
+  } else if (beard === "fluffy") {
+    beardSvg = `<rect x="4" y="9" width="8" height="2" fill="${hairCol}"/><rect x="5" y="11" width="6" height="2" fill="${hairCol}"/><rect x="6" y="12" width="4" height="1" fill="${hairShade}"/>`;
+  } else if (beard === "sage") {
+    beardSvg = `<rect x="4" y="9" width="8" height="2" fill="${hairCol}"/><rect x="5" y="11" width="6" height="3" fill="${hairCol}"/><rect x="6" y="14" width="4" height="2" fill="${hairCol}"/><rect x="7" y="13" width="2" height="2" fill="${hairShade}"/>`;
+  } else if (beard === "royal") {
+    beardSvg = `<rect x="3" y="9" width="10" height="2" fill="${hairCol}"/><rect x="4" y="11" width="8" height="2" fill="${hairCol}"/><rect x="6" y="13" width="4" height="2" fill="#D9B066"/>`;
+  } else if (beard === "star") {
+    beardSvg = `<rect x="4" y="9" width="8" height="2" fill="${hairCol}"/><rect x="5" y="11" width="6" height="3" fill="#C49CFF"/><rect x="7" y="12" width="2" height="2" fill="#FFE66D"/>`;
+  }
+
+  let accSvg = "";
+  if (acc === "glasses") {
+    accSvg = `
+      <rect x="4" y="6" width="3" height="3" fill="none" stroke="#D9A84E" stroke-width="0.6"/>
+      <rect x="9" y="6" width="3" height="3" fill="none" stroke="#D9A84E" stroke-width="0.6"/>
+      <rect x="7" y="7" width="2" height="0.6" fill="#D9A84E"/>
+    `;
+  } else if (acc === "flower") {
+    accSvg = `<rect x="10" y="2" width="3" height="3" fill="#FF89A8"/><rect x="11" y="3" width="1" height="1" fill="#FFE66D"/>`;
+  } else if (acc === "hat") {
+    accSvg = `<rect x="3" y="2" width="10" height="2" fill="#3D3170"/><rect x="5" y="0" width="6" height="2" fill="#4E408E"/><rect x="7" y="1" width="2" height="1" fill="#FFE66D"/>`;
+  }
+
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" style="image-rendering:pixelated;display:inline-block;background:#F4EAD7;border:3px solid #3C2415;border-radius:6px;">
+    <rect x="3" y="12" width="10" height="4" fill="${robe}"/>
+    <rect x="5" y="12" width="6" height="2" fill="${robeHi}"/>
+    <rect x="4" y="4" width="8" height="7" fill="${skin}"/>
+    <rect x="4" y="10" width="8" height="1" fill="${shade}"/>
+    <rect x="5" y="7" width="2" height="2" fill="#2A1A10"/>
+    <rect x="9" y="7" width="2" height="2" fill="#2A1A10"/>
+    <rect x="5" y="7" width="1" height="1" fill="#FFFFFF"/>
+    <rect x="9" y="7" width="1" height="1" fill="#FFFFFF"/>
+    <rect x="5" y="6" width="2" height="1" fill="${hairCol}"/>
+    <rect x="9" y="6" width="2" height="1" fill="${hairCol}"/>
+    <rect x="7" y="9" width="2" height="1" fill="${shade}"/>
+    ${hairSvg}
+    ${beardSvg}
+    ${accSvg}
+  </svg>`;
+}
+
+function isCreatorItemOwned(itemKey, price) {
+  if (price <= 0) return true;
+  return Array.isArray(ownerProfile.owned) && ownerProfile.owned.includes(itemKey);
+}
+
+function openCreatorProfile() {
+  playSfx("tap");
+  loadOwnerProfile();
+  loadFriendsList();
+  if (!ownerProfile.name) {
+    openSetOwnerNameModal(true);
+    return;
+  }
+  renderCreatorProfileModal();
+}
+
+function openSetOwnerNameModal(openProfileAfter = false) {
+  playSfx("tap");
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="px-box modal-card" style="text-align:center;">
+        <h3 style="margin:0 0 6px;">조물주 이름 정하기</h3>
+        <p style="font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 10px;">
+          다른 사람과 겹치지 않는 고유한 이름을 정해 주세요. (2~12자)
+        </p>
+        <input id="ownerNameInput" class="px-input" maxlength="12" value="${esc(ownerProfile.name || "")}" placeholder="예: 햇살조물주" style="text-align:center;">
+        <div id="ownerNameErr" style="font-size:11px;color:#C0392B;min-height:16px;margin-top:5px;"></div>
+        <div style="font-size:10px;color:var(--muted);margin:4px 0 10px;">
+          내 고유 코드: <strong>${ownerProfile.code}</strong> · 실시간 전체 중복 확인은 서버 연결 후 지원됩니다.
+        </div>
+        <div style="display:flex;gap:7px;">
+          <button class="px-btn small" style="flex:1;" onclick="closeModal()">취소</button>
+          <button class="px-btn primary" style="flex:2;" onclick="saveOwnerName(${openProfileAfter ? "true" : "false"})">저장</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function saveOwnerName(openProfileAfter) {
+  const input = document.getElementById("ownerNameInput");
+  const err = document.getElementById("ownerNameErr");
+  const raw = (input ? input.value : "").trim();
+  if (raw.length < 2 || raw.length > 12) {
+    if (err) err.textContent = "이름은 2~12자로 입력해 주세요.";
+    return;
+  }
+  const taken = SAMPLE_CREATORS.some(s => s.name.toLowerCase() === raw.toLowerCase());
+  if (taken) {
+    if (err) err.textContent = "이미 사용 중인 이름이에요. 다른 이름을 골라 주세요!";
+    return;
+  }
+  ownerProfile.name = raw;
+  saveOwnerProfile();
+  playSfx("correct");
+  if (openProfileAfter) renderCreatorProfileModal();
+  else closeModal();
+}
+
+function selectCreatorOption(kind, id, price) {
+  const key = `${kind}:${id}`;
+  if (!isCreatorItemOwned(key, price)) {
+    if (magicDust < price) {
+      playSfx("wrong");
+      showTtsFallbackToastSafe(`마법가루가 부족해요! (${price}g 필요)`);
+      return;
+    }
+    magicDust -= price;
+    saveDust();
+    updateDustBadge();
+    if (!Array.isArray(ownerProfile.owned)) ownerProfile.owned = [];
+    ownerProfile.owned.push(key);
+    playSfx("level");
+  } else {
+    playSfx("tap");
+  }
+  if (kind === "base") {
+    ownerProfile.base = id;
+    if (id === "grandma" && !ownerProfile.hair) ownerProfile.hair = "bun";
+    if (id === "grandpa" && !ownerProfile.hair) ownerProfile.hair = "neat";
+    if (id === "grandma") ownerProfile.beard = "none";
+    if (id === "grandpa" && ownerProfile.beard === "none") ownerProfile.beard = "fluffy";
+  } else {
+    ownerProfile[kind] = id;
+  }
+  saveOwnerProfile();
+  renderCreatorProfileModal();
+}
+
+function showTtsFallbackToastSafe(msg) {
+  const ex = document.getElementById("profileToastBar");
+  if (ex) ex.remove();
+  const bar = document.createElement("div");
+  bar.id = "profileToastBar";
+  bar.style.cssText = "position:fixed;left:16px;right:16px;bottom:84px;z-index:9999;background:#2A2018;color:#FFF5DE;border:2px solid #D9B066;padding:9px 12px;font-size:12px;text-align:center;border-radius:4px;";
+  bar.textContent = msg;
+  document.body.appendChild(bar);
+  setTimeout(() => { if (bar.parentNode) bar.remove(); }, 2200);
+}
+
+function renderCreatorProfileModal() {
+  loadFriendsList();
+  const root = document.getElementById("modalRoot");
+
+  let tabBody = "";
+  if (profileTab === "base") {
+    tabBody = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="px-btn ${ownerProfile.base === "grandpa" ? "primary" : ""}" style="padding:10px 6px;" onclick="selectCreatorOption('base','grandpa',0)">
+          <div style="margin-bottom:4px;">${renderCreatorAvatar(Object.assign({}, ownerProfile, { base: "grandpa", hair: ownerProfile.hair, beard: ownerProfile.beard === "none" ? "fluffy" : ownerProfile.beard }), 56)}</div>
+          <div style="font-size:12px;">백발 할아버지</div>
+        </button>
+        <button class="px-btn ${ownerProfile.base === "grandma" ? "primary" : ""}" style="padding:10px 6px;" onclick="selectCreatorOption('base','grandma',0)">
+          <div style="margin-bottom:4px;">${renderCreatorAvatar(Object.assign({}, ownerProfile, { base: "grandma", beard: "none" }), 56)}</div>
+          <div style="font-size:12px;">백발 할머니</div>
+        </button>
+      </div>`;
+  } else if (profileTab === "skin") {
+    tabBody = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+      ${CREATOR_SKIN_TONES.map(t => {
+        const owned = isCreatorItemOwned("skin:" + t.id, t.price);
+        const active = ownerProfile.skin === t.id;
+        return `<button class="px-btn small ${active ? "primary" : ""}" style="flex-direction:column;gap:3px;padding:7px 4px;" onclick="selectCreatorOption('skin','${t.id}',${t.price})">
+          <span style="display:inline-block;width:22px;height:22px;background:${t.hex};border:2px solid #3C2415;border-radius:3px;"></span>
+          <span style="font-size:11px;">${t.name}</span>
+          <span style="font-size:10px;opacity:0.8;">${owned ? (active ? "착용중" : "보유") : `${t.price}g`}</span>
+        </button>`;
+      }).join("")}
+    </div>`;
+  } else {
+    const list = profileTab === "hair" ? CREATOR_HAIRS : (profileTab === "beard" ? CREATOR_BEARDS : CREATOR_ACCS);
+    tabBody = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+      ${list.map(it => {
+        const owned = isCreatorItemOwned(profileTab + ":" + it.id, it.price);
+        const active = ownerProfile[profileTab] === it.id;
+        return `<button class="px-btn small ${active ? "primary" : ""}" style="flex-direction:column;gap:2px;padding:8px 6px;" onclick="selectCreatorOption('${profileTab}','${it.id}',${it.price})">
+          <span style="font-size:12px;">${it.name}</span>
+          <span style="font-size:10px;opacity:0.8;">${owned ? (active ? "착용중" : "무료/보유") : `가루 ${it.price}g`}</span>
+        </button>`;
+      }).join("")}
+    </div>`;
+  }
+
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="px-box modal-card" style="max-height:86dvh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:14px;">조물주 프로필</strong>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:11px;font-weight:700;color:#6B44B8;">가루 ${magicDust}g</span>
+            <button class="px-btn small" onclick="closeModal()">닫기</button>
+          </div>
+        </div>
+
+        <div style="text-align:center;margin-bottom:10px;">
+          ${renderCreatorAvatar(ownerProfile, 108)}
+          <div style="margin-top:6px;display:flex;justify-content:center;align-items:center;gap:6px;">
+            <strong style="font-size:15px;">${esc(ownerProfile.name)}</strong>
+            <span style="font-size:11px;color:var(--muted);">${ownerProfile.code}</span>
+            <button class="px-btn small" style="padding:2px 6px;min-height:24px;" onclick="openSetOwnerNameModal(true)" aria-label="이름 변경">✎</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+          <div style="background:#F2E5CE;border:2px solid #7C5130;border-radius:5px;padding:7px 4px;text-align:center;">
+            <div style="font-size:10px;color:var(--muted);">배운 단어</div>
+            <div style="font-size:16px;font-weight:800;">${notebook.length}</div>
+          </div>
+          <div style="background:#F2E5CE;border:2px solid #7C5130;border-radius:5px;padding:7px 4px;text-align:center;">
+            <div style="font-size:10px;color:var(--muted);">생명 수</div>
+            <div style="font-size:16px;font-weight:800;">${creatures.length}</div>
+          </div>
+          <div style="background:#F2E5CE;border:2px solid #7C5130;border-radius:5px;padding:7px 4px;text-align:center;">
+            <div style="font-size:10px;color:var(--muted);">친구 수</div>
+            <div style="font-size:16px;font-weight:800;">${friendsList.length}</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px;">
+          <button class="px-btn small ${profileTab === "base" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='base';renderCreatorProfileModal();">기본</button>
+          <button class="px-btn small ${profileTab === "skin" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='skin';renderCreatorProfileModal();">피부색</button>
+          <button class="px-btn small ${profileTab === "hair" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='hair';renderCreatorProfileModal();">머리</button>
+          <button class="px-btn small ${profileTab === "beard" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='beard';renderCreatorProfileModal();">수염</button>
+          <button class="px-btn small ${profileTab === "acc" ? "magic" : ""}" style="padding:5px 2px;font-size:10px;" onclick="profileTab='acc';renderCreatorProfileModal();">장식</button>
+        </div>
+
+        ${tabBody}
+      </div>
+    </div>
+  `;
+}
+
+// ── FRIENDS MODAL & + SEARCH ──
+function openFriendsModal() {
+  playSfx("tap");
+  loadOwnerProfile();
+  loadFriendsList();
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="px-box modal-card" style="max-height:82dvh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong style="font-size:14px;">친구 (${friendsList.length})</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="px-btn small good" style="min-width:34px;font-size:15px;" onclick="openAddFriendModal()" aria-label="친구 추가">+</button>
+            <button class="px-btn small" onclick="closeModal()">닫기</button>
+          </div>
+        </div>
+
+        ${friendsList.length === 0 ? `
+          <div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--muted);line-height:1.5;">
+            아직 추가된 친구가 없어요.<br>오른쪽 위 <strong>+</strong> 버튼으로 친구를 찾아 추가해 보세요!
+          </div>
+        ` : `
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${friendsList.map(f => `
+              <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#F2E5CE;border:2px solid #7C5130;border-radius:6px;">
+                ${renderCreatorAvatar(f, 44)}
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:13px;font-weight:700;">${esc(f.name)} <span style="font-size:10px;color:var(--muted);">${esc(f.code || "")}</span></div>
+                  <div style="font-size:11px;color:var(--muted);">단어 ${f.words || 0} · 생명 ${f.creatures || 0}</div>
+                </div>
+                <button class="px-btn small danger" style="padding:4px 8px;" onclick="removeFriend('${f.id}')">삭제</button>
+              </div>
+            `).join("")}
+          </div>
+        `}
+        <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:10px;">
+          ※ 실제 온라인 친구 검색·동기화는 서버 DB 연결 후 지원됩니다.
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openAddFriendModal() {
+  playSfx("tap");
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="px-box modal-card" style="max-height:82dvh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <button class="px-btn small" onclick="openFriendsModal()">&lt; 목록</button>
+          <strong style="font-size:14px;">친구 검색</strong>
+          <button class="px-btn small" onclick="closeModal()">닫기</button>
+        </div>
+        <input id="friendSearchInput" class="px-input" placeholder="이름 또는 #코드 입력 (예: 별빛, #2048)" oninput="renderFriendSearchResults()">
+        <div id="friendSearchResults" style="margin-top:10px;display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+    </div>
+  `;
+  renderFriendSearchResults();
+}
+
+function renderFriendSearchResults() {
+  const input = document.getElementById("friendSearchInput");
+  const wrap = document.getElementById("friendSearchResults");
+  if (!wrap) return;
+  const q = ((input && input.value) || "").trim().toLowerCase();
+  const matches = SAMPLE_CREATORS.filter(c =>
+    !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
+  );
+  if (matches.length === 0) {
+    wrap.innerHTML = `<div style="text-align:center;padding:16px;font-size:12px;color:var(--muted);">검색 결과가 없어요.</div>`;
+    return;
+  }
+  wrap.innerHTML = matches.map(c => {
+    const added = friendsList.some(f => f.id === c.id);
+    return `
+      <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#F2E5CE;border:2px solid #7C5130;border-radius:6px;">
+        ${renderCreatorAvatar(c, 42)}
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;font-weight:700;">${esc(c.name)} <span style="font-size:10px;color:var(--muted);">${c.code}</span></div>
+          <div style="font-size:11px;color:var(--muted);">단어 ${c.words} · 생명 ${c.creatures}</div>
+        </div>
+        <button class="px-btn small ${added ? "" : "good"}" ${added ? "disabled" : ""} onclick="addFriend('${c.id}')">${added ? "추가됨" : "추가"}</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function addFriend(id) {
+  const target = SAMPLE_CREATORS.find(c => c.id === id);
+  if (!target) return;
+  if (!friendsList.some(f => f.id === id)) {
+    friendsList.push(target);
+    saveFriendsList();
+    playSfx("level");
+  }
+  renderFriendSearchResults();
+}
+
+function removeFriend(id) {
+  friendsList = friendsList.filter(f => f.id !== id);
+  saveFriendsList();
+  playSfx("tap");
+  openFriendsModal();
+}
+
 </script>
 </body>
 </html>
