@@ -1915,6 +1915,238 @@ html, body {
     0 22px 48px rgba(0, 0, 0, 0.72) !important;
 }
 
+
+/* ═══ CHROME_4D_ENGINE ═══ */
+
+/* ══════════════════════════════════════════════════════════════════
+   4D LIQUID CHROME & BURNT-COPPER METALLIC ENGINE
+   - Exact Title Font unified everywhere
+   - High-contrast metallic horizon bands (mirror dark-to-white-to-copper)
+   - Animated specular sweep + real-time pointer/gyro light reflection (--mx/--my)
+   - Deep physical 3D extruded bevel walls
+   - ONLY creatures & profile avatars stay crisp flat 2D pixel cutouts!
+   ══════════════════════════════════════════════════════════════════ */
+
+:root {
+  --font-title-unified: "Hahmlet", "Gowun Batang", "AppleMyungjo", Georgia, serif;
+  --mx: 50%;
+  --my: 20%;
+}
+
+/* 1. Unify ALL typography to the exact Title font */
+html, body, button, input, select, textarea, h1, h2, h3, h4, p, span, div, label,
+.en-num, .word-reveal, .title-logo, .badge-en {
+  font-family: var(--font-title-unified) !important;
+}
+.title-logo {
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFE6BA 28%, #FF9E38 56%, #B44D08 78%, #FFE2A8 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 4px 1px rgba(42, 16, 2, 0.92)) drop-shadow(0 0 22px rgba(255, 148, 42, 0.58)) !important;
+}
+
+@keyframes chromeSweep4D {
+  0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+  12%  { opacity: 0.92; }
+  36%  { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+  100% { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+}
+
+/* 2. Real Mirror-Metal Panels & Cards (high-contrast chrome horizon + physical rim) */
+.px-box, .modal-card, .assess-head, .settings-card, .about-card, .detail-card, .shop-item, .friend-row, .req-row, .word-check-item {
+  border-radius: 24px !important;
+  border: 2px solid rgba(255, 232, 198, 0.72) !important;
+  background:
+    radial-gradient(circle 220px at var(--mx) var(--my), rgba(255, 238, 206, 0.24), transparent 62%),
+    linear-gradient(180deg,
+      rgba(168, 138, 114, 0.94) 0%,
+      rgba(116, 86, 66, 0.95) 14%,
+      rgba(48, 34, 26, 0.98) 46%,
+      rgba(18, 12, 9, 0.99) 51%,
+      rgba(74, 52, 38, 0.96) 80%,
+      rgba(138, 102, 74, 0.94) 100%) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 252, 245, 0.78),
+    inset 0 -3px 2px rgba(255, 204, 146, 0.28),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.72),
+    0 5px 0 #1E130D,
+    0 7px 0 #0B0604,
+    0 22px 44px rgba(0, 0, 0, 0.78),
+    0 0 32px rgba(255, 144, 42, 0.14) !important;
+}
+
+/* 3. 4D Liquid Chrome / Molten Copper Buttons (deep 3D extruded body + live mirror sweep!) */
+.px-btn, .icon-btn, .dust-pill, .tab-btn, .chip-btn {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 999px !important;
+  border: 2px solid #FFEAD0 !important;
+  /* TRUE high-contrast chrome horizon band (bright top -> dark horizon line -> reflected amber bottom) */
+  background:
+    radial-gradient(circle 120px at var(--mx) var(--my), rgba(255, 255, 255, 0.50), transparent 60%),
+    linear-gradient(180deg,
+      #F7EDE0 0%,
+      #D8C3AF 12%,
+      #9E836E 28%,
+      #4E3B30 48%,
+      #1D1410 51%,
+      #6E5342 74%,
+      #B59479 92%,
+      #E3CBB2 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.92), 0 0 10px rgba(255, 198, 128, 0.35) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -3px 2px rgba(255, 224, 184, 0.42),
+    inset 0 -8px 10px rgba(0, 0, 0, 0.62),
+    0 5px 0 #3A271C,
+    0 7px 0 #140B07,
+    0 16px 28px rgba(0, 0, 0, 0.72),
+    0 0 18px rgba(255, 168, 86, 0.22) !important;
+  transition: transform 0.08s ease, box-shadow 0.08s ease !important;
+}
+
+/* Primary / Magic: 4D Molten Orange-Gold Chrome! */
+.px-btn.primary, .px-btn.magic {
+  border-color: #FFF2D8 !important;
+  background:
+    radial-gradient(circle 130px at var(--mx) var(--my), rgba(255, 255, 255, 0.56), transparent 62%),
+    linear-gradient(180deg,
+      #FFF6E2 0%,
+      #FFD286 14%,
+      #FF9B32 32%,
+      #B84B04 49%,
+      #4A1800 52%,
+      #CF5F0C 74%,
+      #FFAA44 92%,
+      #FFE6B3 100%) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -3px 2px rgba(255, 232, 178, 0.52),
+    inset 0 -8px 12px rgba(72, 20, 0, 0.72),
+    0 6px 0 #7E2D02,
+    0 8px 0 #260B00,
+    0 18px 34px rgba(255, 128, 22, 0.52),
+    0 12px 24px rgba(0, 0, 0, 0.70) !important;
+}
+
+/* Good: 4D Polished Titanium-Emerald Bronze! */
+.px-btn.good {
+  border-color: #F0FAE8 !important;
+  background:
+    radial-gradient(circle 120px at var(--mx) var(--my), rgba(255, 255, 255, 0.44), transparent 60%),
+    linear-gradient(180deg,
+      #F2FBF0 0%,
+      #BBD3B2 16%,
+      #6E8B67 34%,
+      #344730 49%,
+      #142012 52%,
+      #4F6849 76%,
+      #8BA682 94%,
+      #D6E8CE 100%) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -8px 10px rgba(10, 24, 8, 0.68),
+    0 6px 0 #233320,
+    0 8px 0 #0A1208,
+    0 16px 26px rgba(0, 0, 0, 0.68) !important;
+}
+
+/* Danger: 4D Polished Crimson-Copper Chrome! */
+.px-btn.danger {
+  border-color: #FFE4DC !important;
+  background:
+    linear-gradient(180deg,
+      #FFF0EC 0%,
+      #FF9F89 15%,
+      #D14C34 34%,
+      #7D1F10 49%,
+      #360802 52%,
+      #A8311E 76%,
+      #EC7862 94%,
+      #FFD8CE 100%) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.90),
+    inset 0 -8px 10px rgba(48, 6, 2, 0.72),
+    0 6px 0 #5C1509,
+    0 8px 0 #1C0401,
+    0 16px 26px rgba(0, 0, 0, 0.68) !important;
+}
+
+/* Animated razor-sharp metallic mirror sweep across main buttons */
+.px-btn.primary::before, .px-btn.magic::before, .dust-pill::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 34%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.62) 48%, transparent 100%);
+  pointer-events: none;
+  animation: chromeSweep4D 4.8s ease-in-out infinite;
+}
+
+/* Physical 3D press-down travel! */
+.px-btn:active:not(:disabled), .icon-btn:active, .dust-pill:active {
+  transform: translateY(5px) scale(0.985) !important;
+  box-shadow:
+    inset 0 4px 8px rgba(0, 0, 0, 0.78),
+    0 1px 0 #140B07,
+    0 4px 10px rgba(0, 0, 0, 0.68) !important;
+}
+
+/* Keep Title Hero & Lab Chamber ultra-deep brushed bronze chrome */
+.title-hero {
+  border-radius: 30px !important;
+  border: 2.5px solid rgba(255, 228, 186, 0.68) !important;
+  background:
+    radial-gradient(circle 280px at var(--mx) var(--my), rgba(255, 198, 122, 0.28), transparent 62%),
+    radial-gradient(ellipse 64% 48% at 50% 34%, rgba(255, 146, 46, 0.34), transparent 64%),
+    linear-gradient(180deg, #523C2D 0%, #2C1E15 48%, #150D09 52%, #2B1D14 84%, #4B3527 100%) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 248, 232, 0.62),
+    inset 0 -18px 34px rgba(0, 0, 0, 0.72),
+    0 7px 0 #1E130D,
+    0 9px 0 #090503,
+    0 24px 48px rgba(0, 0, 0, 0.78) !important;
+}
+
+.lab-wrap, .lab-card, .magic-stage, .quiz-card {
+  border-radius: 28px !important;
+  border: 2px solid rgba(255, 206, 136, 0.68) !important;
+  background:
+    radial-gradient(circle 260px at var(--mx) var(--my), rgba(255, 168, 72, 0.24), transparent 60%),
+    radial-gradient(ellipse 52% 40% at 15% 6%, rgba(255, 138, 32, 0.42), transparent 60%),
+    radial-gradient(ellipse 52% 40% at 85% 6%, rgba(255, 138, 32, 0.42), transparent 60%),
+    linear-gradient(180deg, #2B1C12 0%, #140C08 49%, #090503 52%, #1D120B 86%, #2F1E13 100%) !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 238, 204, 0.50),
+    inset 0 0 50px rgba(0, 0, 0, 0.80),
+    0 6px 0 #180E08,
+    0 26px 52px rgba(0, 0, 0, 0.82) !important;
+}
+
+.dust-pill {
+  background:
+    linear-gradient(180deg,
+      #FFF6E2 0%,
+      #FFD286 14%,
+      #FF9B32 34%,
+      #B54904 50%,
+      #4A1800 53%,
+      #CF5F0C 78%,
+      #FFE2A8 100%) !important;
+  border: 2px solid #FFF0D0 !important;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.90),
+    0 4px 0 #7E2D02,
+    0 0 22px rgba(255, 148, 38, 0.58) !important;
+}
+
 </style>
 </head>
 <body>
@@ -7966,6 +8198,36 @@ document.addEventListener("touchend", e => {
 }, { passive: false });
 // Check incoming dust gifts on load
 setTimeout(() => { if (typeof checkIncomingDustGifts === "function") checkIncomingDustGifts(); }, 900);
+</script>
+<script>
+/* CHROME_4D_JS_INSTALLED */
+
+// Real-time 4D Metallic Light Tracking (Pointer + Mobile Gyroscope)
+(function initChrome4DLight() {
+  const root = document.documentElement;
+  let raf = null, tx = 50, ty = 22;
+  const apply = () => {
+    raf = null;
+    root.style.setProperty("--mx", tx.toFixed(1) + "%");
+    root.style.setProperty("--my", ty.toFixed(1) + "%");
+  };
+  const schedule = (x, y) => {
+    tx = Math.max(5, Math.min(95, x));
+    ty = Math.max(5, Math.min(95, y));
+    if (!raf) raf = requestAnimationFrame(apply);
+  };
+  window.addEventListener("pointermove", (e) => {
+    if (!window.innerWidth || !window.innerHeight) return;
+    schedule((e.clientX / window.innerWidth) * 100, (e.clientY / window.innerHeight) * 100);
+  }, { passive: true });
+  window.addEventListener("deviceorientation", (e) => {
+    if (e.gamma == null || e.beta == null) return;
+    const x = 50 + Math.max(-45, Math.min(45, e.gamma)) * 1.1;
+    const y = 50 + Math.max(-45, Math.min(45, e.beta - 40)) * 1.1;
+    schedule(x, y);
+  }, { passive: true });
+})();
+
 </script>
 </body>
 </html>
