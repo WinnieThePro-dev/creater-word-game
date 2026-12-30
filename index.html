@@ -3513,14 +3513,14 @@ input.px-input::placeholder, textarea.px-input::placeholder {
 
 /* ═══ DOMAIN_V2_TILT_AND_INERTIA ═══ */
 .domain-viewport {
-  perspective: 950px;
-  perspective-origin: 50% 58%;
+  perspective: 1650px;
+  perspective-origin: 50% 50%;
 }
 .domain-tilt-stage {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform-origin: 50% 58%;
+  transform-origin: 50% 50%;
   will-change: transform;
 }
 .domain-world {
@@ -10120,6 +10120,35 @@ function stopDomainLoop() {
 }
 
 
+
+function getDomainCreatureKey(c) {
+  if (!c) return "slot_0";
+  if (c.id != null && c.id !== "") return String(c.id);
+  if (c.slot != null) return "slot_" + String(c.slot);
+  return String(c.name || "0");
+}
+function loadAllRoomCreaturesForDomain() {
+  const map = new Map();
+  if (Array.isArray(creatures)) {
+    creatures.forEach(c => {
+      if (c) map.set(getDomainCreatureKey(c), c);
+    });
+  }
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(LS.cPrefix)) {
+        const obj = readJSON(k, null);
+        if (obj && typeof obj === "object") {
+          const dk = getDomainCreatureKey(obj);
+          if (!map.has(dk)) map.set(dk, obj);
+        }
+      }
+    }
+  } catch (e) {}
+  return Array.from(map.values()).sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99));
+}
+
 // ═══ DOMAIN_V2_PARAMS ═══
 const DOMAIN_V2_SIZE = 4400;
 const DOMAIN_V2_CENTER = 2200;
@@ -10129,7 +10158,7 @@ let domainVel = { x: 0, y: 0 };
 function updateDomainBillboards() {
   const world = document.getElementById("domainWorld");
   if (!world) return;
-  const counter = `rotateX(${(-domainTiltDeg).toFixed(1)}deg)`;
+  const tiltRad = domainTiltDeg * Math.PI / 180; const yFix = domainTiltDeg > 8 ? Math.max(0.76, Math.cos(tiltRad)) : 1; const counter = `rotateX(${(-domainTiltDeg).toFixed(1)}deg) scaleY(${yFix.toFixed(3)})`;
   world.querySelectorAll(".domain-prop-3d").forEach(el => {
     const s = el.getAttribute("data-sc") || "1";
     el.style.transform = `translate(-50%, -100%) ${counter} scale(${s})`;
@@ -10167,7 +10196,7 @@ function buildDomainWorldV2Html() {
   // Ground layer (pure flat CSS radial gradients so iOS WebKit handles 4400x4400 smoothly with zero memory bloat!)
   const groundHtml = `
     <div style="position:absolute;inset:0;background:
-      radial-gradient(circle at 50% 50%, #98D773 0%, #76BC58 26%, #579B42 40%, #3E7733 52%, #244D27 72%, #18361B 100%);
+      radial-gradient(circle at 50% 50%, #A2DF7C 0%, #7DC35D 48%, #65AD4B 64%, #356B2F 70%, #1F4722 82%, #132E16 100%);
       pointer-events:none;"></div>
     <!-- Long dirt stepping paths -->
     <div style="position:absolute;left:${C - 26}px;top:360px;width:52px;height:${DOMAIN_V2_SIZE - 720}px;border-radius:26px;background:rgba(181,155,116,0.34);pointer-events:none;"></div>
@@ -10211,15 +10240,15 @@ function buildDomainWorldV2Html() {
     </div>`);
   });
 
-  // Forest ring trees (r from 860 to 2060) — evenly rich, super lightweight DOM
-  for (let i = 0; i < 160; i++) {
+  // Huge wide open meadow (r=220..1500), dense far ancient forest ring (r=1520..2160, 320 trees!)
+  for (let i = 0; i < 320; i++) {
     const ang = rand() * Math.PI * 2;
-    const rad = i < 24 ? (560 + rand() * 320) : (880 + rand() * 1160);
+    const rad = 1520 + rand() * 640;
     const tx = Math.round(C + Math.cos(ang) * rad);
     const ty = Math.round(C + Math.sin(ang) * rad);
-    const sc = (0.85 + rand() * 0.72).toFixed(2);
-    const c1 = i % 3 === 0 ? "#24542B" : (i % 3 === 1 ? "#2F6836" : "#1F4926");
-    const c2 = i % 3 === 0 ? "#3E8044" : (i % 3 === 1 ? "#4B914E" : "#34723B");
+    const sc = (0.95 + rand() * 0.78).toFixed(2);
+    const c1 = i % 3 === 0 ? "#1D4623" : (i % 3 === 1 ? "#275B2E" : "#183B1E");
+    const c2 = i % 3 === 0 ? "#34703A" : (i % 3 === 1 ? "#428547" : "#2D6333");
     props.push(`<div class="domain-prop-3d" data-sc="${sc}" style="left:${tx}px;top:${ty}px;z-index:${Math.round(ty / 10)};">
       <svg width="58" height="72" viewBox="0 0 58 72" style="overflow:visible;">
         <ellipse cx="29" cy="67" rx="18" ry="6" fill="rgba(10,22,8,0.34)"/>
@@ -10396,7 +10425,7 @@ function applyDomainTransform() {
   } else {
     domainCam.y = Math.min(0, Math.max(vh - maxH, domainCam.y));
   }
-  domainTiltDeg = Math.max(0, Math.min(56, domainTiltDeg));
+  domainTiltDeg = Math.max(0, Math.min(44, domainTiltDeg));
   if (stage) {
     stage.style.transform = `rotateX(${domainTiltDeg.toFixed(1)}deg)`;
   }
@@ -10475,7 +10504,7 @@ async function dmFetchOverview() {
   } catch (e) {}
 }
 async function dmPushCreature(r) {
-  const c = creatures.find(x => x.id === r.id);
+  const c = loadAllRoomCreaturesForDomain().find(x => getDomainCreatureKey(x) === r.id);
   if (!c) return;
   try {
     await fetch(`${SB_DM_URL}/domain_creatures?on_conflict=owner_id,player_id,creature_id`, {
@@ -10484,7 +10513,7 @@ async function dmPushCreature(r) {
       body: JSON.stringify({
         owner_id: getDomainOwnerId(),
         player_id: _ensureOwnerId(),
-        creature_id: c.id,
+        creature_id: getDomainCreatureKey(c),
         creature_json: Object.assign({}, c, { _ownerName: ownerProfile ? ownerProfile.name : "" }),
         x: r.x, y: r.y, facing: r.facing || 1,
         updated_at: new Date().toISOString()
@@ -10546,7 +10575,7 @@ async function dmInviteMember(memberId, memberName) {
 function renderDomainRemoteCreatures() {
   const layer = document.getElementById("domainRemoteLayer");
   if (!layer) return;
-  const counter = `rotateX(${(-domainTiltDeg).toFixed(1)}deg)`;
+  const tiltRad = domainTiltDeg * Math.PI / 180; const yFix = domainTiltDeg > 8 ? Math.max(0.76, Math.cos(tiltRad)) : 1; const counter = `rotateX(${(-domainTiltDeg).toFixed(1)}deg) scaleY(${yFix.toFixed(3)})`;
   layer.innerHTML = (domainRemoteCreatures || []).map(row => {
     const c = row.creature_json || {};
     const ownerLabel = c._ownerName ? `${c._ownerName} · ` : "";
@@ -10580,17 +10609,17 @@ function stopDomainSyncPolling() {
 function renderDomainCreatures() {
   const layer = document.getElementById("domainCreaturesLayer");
   if (!layer || !domainState) return;
-  const validReleased = domainState.released.filter(r => creatures.some(c => c.id === r.id));
+  const _allC = loadAllRoomCreaturesForDomain(); const validReleased = domainState.released.filter(r => _allC.some(c => getDomainCreatureKey(c) === r.id));
   if (validReleased.length !== domainState.released.length) {
     domainState.released = validReleased;
     saveDomainState();
   }
   layer.innerHTML = validReleased.map(r => {
-    const c = creatures.find(x => x.id === r.id);
+    const c = _allC.find(x => getDomainCreatureKey(x) === r.id);
     if (!c) return "";
-    const isSel = domainSelectedId === c.id;
+    const _ck = getDomainCreatureKey(c); const isSel = domainSelectedId === _ck;
     const facing = r.facing === -1 ? "scaleX(-1)" : "scaleX(1)";
-    return `<div class="domain-creature ${isSel ? "selected" : ""}" data-did="${esc(c.id)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
+    return `<div class="domain-creature ${isSel ? "selected" : ""}" data-did="${esc(_ck)}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;">
       <div class="domain-creature-shadow"></div>
       <div class="domain-creature-sprite" style="transform:${facing};">${renderPixelCreature(c, 58)}</div>
       <div class="domain-creature-tag">${esc(c.name)}</div>
@@ -10616,7 +10645,7 @@ function renderDomainJoystick() {
   if (old) old.remove();
   const shell = document.getElementById("domainShell");
   if (!shell || !domainSelectedId) return;
-  const c = creatures.find(x => x.id === domainSelectedId);
+  const c = loadAllRoomCreaturesForDomain().find(x => getDomainCreatureKey(x) === domainSelectedId);
   if (!c) return;
   const wrap = document.createElement("div");
   wrap.id = "domainJoystickWrap";
@@ -10690,11 +10719,11 @@ function startDomainLoop() {
     const dt = Math.min(0.06, Math.max(0.008, (now - domainLastTick) / 1000));
     domainLastTick = now;
 
-    // Smooth inertia coasting after one-finger drag
-    if (Math.abs(domainVel.x) > 0.25 || Math.abs(domainVel.y) > 0.25) {
+    // Smooth inertia coasting ONLY after finger lifts
+    if (!window._domainPtrActive && (Math.abs(domainVel.x) > 0.35 || Math.abs(domainVel.y) > 0.35)) {
       domainCam.x += domainVel.x;
       domainCam.y += domainVel.y;
-      const damp = Math.pow(0.91, dt * 60);
+      const damp = Math.pow(0.84, dt * 60);
       domainVel.x *= damp;
       domainVel.y *= damp;
       applyDomainTransform();
@@ -10774,6 +10803,7 @@ function attachDomainGestures() {
     try { vp.setPointerCapture(e.pointerId); } catch (_) {}
     domainVel.x = 0;
     domainVel.y = 0;
+    window._domainPtrActive = true;
     if (pointers.size === 1) {
       lastPan = { x: e.clientX, y: e.clientY, t: performance.now() };
       movedDist = 0;
@@ -10793,8 +10823,8 @@ function attachDomainGestures() {
       domainCam.x += dx;
       domainCam.y += dy;
       // Record smooth velocity for momentum coasting
-      domainVel.x = domainVel.x * 0.45 + dx * 0.55;
-      domainVel.y = domainVel.y * 0.45 + dy * 0.55;
+      domainVel.x = domainVel.x * 0.30 + dx * 0.70;
+      domainVel.y = domainVel.y * 0.30 + dy * 0.70;
       lastPan = { x: e.clientX, y: e.clientY, t: performance.now() };
       applyDomainTransform();
     } else if (pointers.size >= 2) {
@@ -10808,7 +10838,7 @@ function attachDomainGestures() {
         const dyMid = mid.y - lastPinchMid.y;
         const distChange = lastPinchDist ? Math.abs(dist - lastPinchDist) : 0;
         if (Math.abs(dyMid) > 1.2 && Math.abs(dyMid) > distChange * 0.45) {
-          domainTiltDeg = Math.max(0, Math.min(56, domainTiltDeg - dyMid * 0.28));
+          domainTiltDeg = Math.max(0, Math.min(44, domainTiltDeg - dyMid * 0.22));
         }
       }
 
@@ -10844,6 +10874,7 @@ function attachDomainGestures() {
       domainVel.y = 0;
     } else {
       lastPan = null;
+      window._domainPtrActive = false;
     }
     if (wasSingleTap && domainSelectedId) {
       domainSelectedId = null;
@@ -10874,21 +10905,25 @@ function openDomainBowlModal() {
           <button class="px-btn small" onclick="closeModal()">닫기</button>
         </div>
         <div style="flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
-          ${creatures.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:20px 0;font-size:12px;">아직 방에 있는 생명이 없어요.</div>` : ""}
-          ${creatures.map(c => {
-            const isOut = releasedIds.has(c.id);
-            const stage = c.taxonFamily ? `과(${c.taxonFamily})` : (c.taxonOrder ? `목(${c.taxonOrder})` : (c.taxonClass ? `강(${c.taxonClass})` : "슬라임"));
-            return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#F6ECDC;border:1.5px solid rgba(124,81,48,0.40);border-radius:14px;">
-              <div style="flex:0 0 auto;">${renderPixelCreature(c, 46)}</div>
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:13px;font-weight:800;color:#1E140B;">${esc(c.name)}</div>
-                <div style="font-size:10.5px;color:#6A5038;">${esc(stage)} · ${isOut ? "영지에 소환됨" : "그릇 안"}</div>
-              </div>
-              ${isOut
-                ? `<button class="px-btn small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="recallCreatureFromDomain('${esc(c.id)}')">그릇에 다시 담기</button>`
-                : `<button class="px-btn good small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="releaseCreatureToDomain('${esc(c.id)}')">이 영지에 풀어놓기</button>`}
-            </div>`;
-          }).join("")}
+          ${(() => {
+            const allList = loadAllRoomCreaturesForDomain();
+            if (allList.length === 0) return `<div style="text-align:center;color:var(--muted);padding:20px 0;font-size:12px;">아직 방에 있는 생명이 없어요.</div>`;
+            return allList.map(c => {
+              const dk = getDomainCreatureKey(c);
+              const isOut = releasedIds.has(dk);
+              const stage = c.taxonFamily ? `과(${c.taxonFamily})` : (c.taxonOrder ? `목(${c.taxonOrder})` : (c.taxonClass ? `강(${c.taxonClass})` : "슬라임"));
+              return `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:#F6ECDC;border:1.5px solid rgba(124,81,48,0.40);border-radius:14px;">
+                <div style="flex:0 0 auto;">${renderPixelCreature(c, 46)}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:13px;font-weight:800;color:#1E140B;">${esc(c.name)}</div>
+                  <div style="font-size:10.5px;color:#6A5038;">${esc(stage)} · ${isOut ? "영지에 소환됨" : "그릇 안"}</div>
+                </div>
+                ${isOut
+                  ? `<button class="px-btn small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="recallCreatureFromDomain('${esc(dk)}')">그릇에 다시 담기</button>`
+                  : `<button class="px-btn good small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="releaseCreatureToDomain('${esc(dk)}')">이 영지에 풀어놓기</button>`}
+              </div>`;
+            }).join("");
+          })()}
         </div>
       </div>
     </div>
@@ -10943,31 +10978,63 @@ function updateDomainBowlBadge() {
   if (b && domainState) b.textContent = `${domainState.released.length}/${DOMAIN_MAX_PER_PLAYER}`;
 }
 
-function openDomainInviteModal() {
+async function openDomainInviteModal() {
   playSfx("tap");
   domainState = loadDomainState();
   loadFriendsList();
-  const invitedSet = new Set(domainState.invitedFriendIds || []);
+  await dmFetchOverview();
   const root = document.getElementById("modalRoot");
+  const myId = _ensureOwnerId();
+  const memberIds = new Set([
+    ...(domainState.invitedFriendIds || []),
+    ...(domainMembersOnline || []).map(m => m.member_id)
+  ]);
+
+  const incomingHtml = (domainIncomingReqs || []).length > 0 ? `
+    <div style="margin-bottom:10px;">
+      <div style="font-size:11px;font-weight:800;color:#B54D0A;margin-bottom:5px;">들어온 입장 요청 (${domainIncomingReqs.length})</div>
+      ${domainIncomingReqs.map(req => `
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#FFF4E3;border:1.5px solid #DB6D18;border-radius:12px;margin-bottom:5px;">
+          <div style="flex:1;min-width:0;font-size:12px;font-weight:800;color:#1E140B;">${esc(req.from_name || "친구")}</div>
+          <button class="px-btn small" style="padding:5px 9px;font-size:11px;" onclick="respondDomainReqUI('${esc(req.id)}','reject','${esc(req.from_id)}','${esc(req.from_name)}')">✕</button>
+          <button class="px-btn good small" style="padding:5px 10px;font-size:11px;" onclick="respondDomainReqUI('${esc(req.id)}','accept','${esc(req.from_id)}','${esc(req.from_name)}')">수락</button>
+        </div>`).join("")}
+    </div>` : "";
+
+  const visitHtml = (domainMyMemberships || []).filter(m => m.owner_id !== myId).length > 0 || (domainActiveOwnerId && domainActiveOwnerId !== myId) ? `
+    <div style="margin-bottom:10px;">
+      <div style="font-size:11px;font-weight:800;color:#2A5A6C;margin-bottom:5px;">참여 중인 다른 영지</div>
+      ${(domainActiveOwnerId && domainActiveOwnerId !== myId) ? `
+        <button class="px-btn primary small wide" style="margin-bottom:6px;" onclick="visitDomainOwner('${esc(myId)}','내 영지')">내 영지로 돌아가기</button>` : ""}
+      ${(domainMyMemberships || []).filter(m => m.owner_id !== myId).map(m => {
+        const f = friendsList.find(x => x.id === m.owner_id);
+        const label = f ? f.name : (m.owner_id.slice(0, 6) + "님");
+        return `<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;background:#EBF6FA;border:1.5px solid #5AA3BD;border-radius:12px;margin-bottom:5px;">
+          <div style="flex:1;min-width:0;font-size:12px;font-weight:800;color:#122E3A;">${esc(label)}의 영지</div>
+          <button class="px-btn good small" style="padding:5px 10px;font-size:11px;" onclick="visitDomainOwner('${esc(m.owner_id)}','${esc(label)}')">입장</button>
+        </div>`;
+      }).join("")}
+    </div>` : "";
+
   root.innerHTML = `
     <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-      <div class="px-box modal-card" style="max-height:78dvh;display:flex;flex-direction:column;">
+      <div class="px-box modal-card" style="max-height:80dvh;display:flex;flex-direction:column;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:15px;">영지 친구 초대</strong>
+          <strong style="font-size:15px;">영지 멤버 · 친구 초대</strong>
           <button class="px-btn small" onclick="closeModal()">닫기</button>
         </div>
-        <div style="font-size:11px;color:#5A4430;margin-bottom:8px;line-height:1.45;">
-          초대한 친구는 자기 생명을 최대 3마리까지 이 영지에 소환할 수 있어요.<br>
-          <span style="opacity:0.85;">※ 기기 간 실시간 공동 플레이는 Supabase 영지 테이블 연동 후 지원됩니다.</span>
-        </div>
         <div style="flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;">
-          ${friendsList.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:18px 0;font-size:12px;">아직 친구 목록이 비어 있어요.</div>` : ""}
+          ${incomingHtml}
+          ${visitHtml}
+          <div style="font-size:11px;font-weight:800;color:#4E3622;margin-bottom:2px;">내 친구 초대하기 (각 최대 3마리 소환)</div>
+          ${friendsList.length === 0 ? `<div style="text-align:center;color:var(--muted);padding:16px 0;font-size:12px;">아직 친구 목록이 비어 있어요.</div>` : ""}
           ${friendsList.map(f => {
-            const inv = invitedSet.has(f.id);
+            const inv = memberIds.has(f.id);
             return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#F6ECDC;border:1.5px solid rgba(124,81,48,0.38);border-radius:14px;">
               <div style="flex:0 0 auto;">${renderCreatorAvatar(f, 38)}</div>
               <div style="flex:1;min-width:0;">
                 <div style="font-size:12.5px;font-weight:800;color:#000000 !important;">${esc(f.name)} <span style="font-size:10.5px;color:#4D3A2A;">${esc(f.code || "")}</span></div>
+                <div style="font-size:10px;color:#5A4430;">${inv ? "초대됨 (입장 가능)" : "미초대"}</div>
               </div>
               <button class="px-btn small ${inv ? "" : "good"}" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" ${inv ? "disabled" : ""} onclick="inviteFriendToDomain('${esc(f.id)}')">
                 ${inv ? "초대됨 ✓" : "초대하기"}
@@ -10979,6 +11046,23 @@ function openDomainInviteModal() {
     </div>
   `;
 }
+
+async function respondDomainReqUI(reqId, action, memberId, memberName) {
+  await dmRespondRequest(reqId, action, memberId, memberName);
+  playSfx(action === "accept" ? "level" : "tap");
+  openDomainInviteModal();
+}
+
+function visitDomainOwner(ownerId, ownerName) {
+  domainActiveOwnerId = ownerId === _ensureOwnerId() ? null : ownerId;
+  domainActiveOwnerName = ownerName || "";
+  domainSelectedId = null;
+  domainJoyVec.active = false;
+  closeModal();
+  playSfx("tap");
+  renderYard();
+}
+
 
 function inviteFriendToDomain(fid) {
   domainState = loadDomainState();
@@ -10992,6 +11076,17 @@ function inviteFriendToDomain(fid) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:30",
+    title: "영지 v4 — 전체 생명 인식(slot)·친구 초대 완성·3D 나무 비율 수정·초밀집 외곽 숲",
+    items: [
+      "방의 생명이 id 대신 slot 기반인 구조를 반영해 퐁퐁이·똥·철수 등 모든 생명이 개별 소환/회수/조종되도록 수정",
+      "친구 초대 모달에 들어온 입장 요청(수락/거절)·참여 멤버·초대된 친구 영지 방문·친구 초대 버튼 완비",
+      "3D 시점 축소 시 나무가 길게 늘어나던 원근 왜곡 수정(perspective 1600px, 최대 틸트 44°, 비율 고정)",
+      "한 손가락 드래그가 손가락 이동 속도와 1:1로 정확히 따라오도록 관성 및 감도 조정",
+      "결투장 주변 초원을 아주 넓게 비우고, 숲은 멀리(r=1520~2180) 빼곡하게 320그루 배치"
+    ]
+  },
   {
     dt: "2026-12-30 15:23",
     title: "영지 v3 — Supabase 실시간 멀티플레이 연동 완료",
