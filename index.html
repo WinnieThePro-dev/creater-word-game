@@ -3290,7 +3290,7 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   overflow: hidden;
   border: 2px solid rgba(255, 224, 178, 0.42);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 246, 228, 0.28);
-  background: #1C351E;
+  background: #0D2010;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -3522,6 +3522,7 @@ input.px-input::placeholder, textarea.px-input::placeholder {
 .domain-viewport {
   perspective: 2400px;
   perspective-origin: 50% 50%;
+  background: #0D2010;
 }
 .domain-tilt-stage {
   position: absolute;
@@ -6170,7 +6171,7 @@ function renderYard() {
           <div id="domainRemoteLayer" style="position:absolute;inset:0;pointer-events:none;"></div>
           <div id="domainCreaturesLayer" style="position:absolute;inset:0;pointer-events:none;"></div>
         </div>
-        <div id="domainHorizonFog" style="position:absolute;inset:0;pointer-events:none;z-index:9999;opacity:0;background:linear-gradient(180deg,rgba(24,42,28,0.92) 0%,rgba(38,64,42,0.62) 20%,rgba(68,104,68,0.20) 44%,rgba(68,104,68,0) 68%);transition:opacity 0.1s linear;"></div>
+        <div id="domainHorizonFog" style="position:absolute;inset:0;pointer-events:none;z-index:9999;opacity:0;background:linear-gradient(180deg,rgba(13,32,16,0.96) 0%,rgba(19,44,22,0.68) 22%,rgba(34,68,36,0.22) 48%,rgba(34,68,36,0) 72%);transition:opacity 0.1s linear;"></div>
       </div>
 
       <div class="domain-zoom-controls">
@@ -10269,7 +10270,7 @@ function buildDomainWorldV2Html() {
   // Ground layer (pure flat CSS radial gradients so iOS WebKit handles 4400x4400 smoothly with zero memory bloat!)
   const groundHtml = `
     <div style="position:absolute;inset:0;background:
-      radial-gradient(circle at 50% 50%, #A2DF7C 0%, #7DC35D 34%, #65AD4B 45%, #356B2F 50%, #1F4722 64%, #153118 82%, #0D2010 100%);
+      radial-gradient(circle closest-side at 50% 50%, #A2DF7C 0%, #7DC35D 36%, #65AD4B 48%, #356B2F 55%, #1F4722 68%, #132C16 82%, #0D2010 96%, #0D2010 100%);
       pointer-events:none;"></div>
     <!-- Long dirt stepping paths -->
     <div style="position:absolute;left:${C - 26}px;top:${C - 1840}px;width:52px;height:3680px;border-radius:26px;background:rgba(181,155,116,0.34);pointer-events:none;"></div>
@@ -11590,6 +11591,15 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:16",
+    title: "Realms 맵 끝-배경 경계선 완전 제거 (무한 숲 연결)",
+    items: [
+      ".domain-shell / .domain-viewport 배경색을 맵 외곽 끝 색(#0D2010)과 100% 일치시켜 상하좌우 경계선 제거",
+      "바닥 그라데이션이 사각형 끝(100%)에 닿기 전에 #0D2010으로 완전히 녹아들도록 조정",
+      "거리 안개 상단 색도 #0D2010(rgba(13,32,16,0.96))으로 통일"
+    ]
+  },
   {
     dt: "2026-12-30 16:13",
     title: "Realms 나무·촛불·생명체 진짜 깊이 정렬(가려짐) 적용",
