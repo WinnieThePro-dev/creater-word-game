@@ -9174,7 +9174,7 @@ function openFriendProfileById(id, backFnName) {
         </div>
         ${(ownerProfile && p.id !== ownerProfile.id)
           ? `<button class="px-btn magic wide" style="margin-top:12px;" onclick="openSendDustGiftModal('${esc(p.id)}','${esc(p.name)}','${backFnName}')">✦ 마법가루 날려주기</button>
-             <button class="px-btn good wide" style="margin-top:8px;" ${hasSentDomainRequest(p.id) ? "disabled" : ""} onclick="requestFriendDomainEntry('${esc(p.id)}','${esc(p.name)}','${backFnName}')">${hasSentDomainRequest(p.id) ? `${esc(p.name)}의 영지 입장 요청됨 ✓` : `${esc(p.name)}의 영지 입장 요청하기`}</button>`
+             <button class="px-btn good wide" style="margin-top:8px;" onclick="requestFriendDomainEntry('${esc(p.id)}','${esc(p.name)}','${backFnName}')">${hasSentDomainRequest(p.id) ? `${esc(p.name)}의 영지 입장 다시 요청하기` : `${esc(p.name)}의 영지 입장 요청하기`}</button>`
           : ""}
       </div>
     </div>
@@ -11115,6 +11115,13 @@ async function inviteFriendToDomain(fid) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:38",
+    title: "친구 프로필 영지 입장 다시 요청하기 버튼 활성화",
+    items: [
+      "이미 한 번 눌렀던 친구도 다시 요청하기 버튼을 눌러 Supabase domain_requests로 재전송 가능하도록 변경"
+    ]
+  },
   {
     dt: "2026-12-30 15:37",
     title: "영지 입장 요청하기 버튼 Supabase 실시간 전송 연결",
