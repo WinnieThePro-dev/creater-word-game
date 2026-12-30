@@ -6165,10 +6165,12 @@ function renderYard() {
             ${buildDomainWorldV2Html()}
           </div>
         </div>
-        <div id="domainScreenOverlay" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:12;"></div>
-        <div id="domainHorizonFog" style="position:absolute;inset:0;pointer-events:none;z-index:16;opacity:0;background:linear-gradient(180deg,rgba(24,42,28,0.92) 0%,rgba(38,64,42,0.62) 20%,rgba(68,104,68,0.20) 44%,rgba(68,104,68,0) 68%);transition:opacity 0.1s linear;"></div>
-        <div id="domainRemoteLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:14;"></div>
-        <div id="domainCreaturesLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:15;"></div>
+        <div id="domainDepthLayer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:12;">
+          <div id="domainScreenOverlay" style="position:absolute;inset:0;pointer-events:none;"></div>
+          <div id="domainRemoteLayer" style="position:absolute;inset:0;pointer-events:none;"></div>
+          <div id="domainCreaturesLayer" style="position:absolute;inset:0;pointer-events:none;"></div>
+        </div>
+        <div id="domainHorizonFog" style="position:absolute;inset:0;pointer-events:none;z-index:9999;opacity:0;background:linear-gradient(180deg,rgba(24,42,28,0.92) 0%,rgba(38,64,42,0.62) 20%,rgba(68,104,68,0.20) 44%,rgba(68,104,68,0) 68%);transition:opacity 0.1s linear;"></div>
       </div>
 
       <div class="domain-zoom-controls">
@@ -10893,7 +10895,7 @@ function startDomainLoop() {
           const p = projectDomainWorldToScreen(r.x, r.y);
           const u = Math.max(0.22, Math.min(2.2, domainCam.scale * p.persp * 1.18));
           el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
-          el.style.zIndex = String(Math.max(10, (p.sy | 0) + 5));
+          el.style.zIndex = String(Math.max(1, (p.sy | 0)));
           applyCreatureHeadingTransform(el, !!r.facingRight);
         }
       });
@@ -11559,7 +11561,7 @@ function syncDomainCreaturesOverlay() {
       el.style.top = "0px";
       el.style.transformOrigin = "50% 88%";
       el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
-      el.style.zIndex = String(Math.max(10, (p.sy | 0) + 5));
+      el.style.zIndex = String(Math.max(1, (p.sy | 0)));
       applyCreatureHeadingTransform(el, !!r.facingRight);
     });
   }
@@ -11576,7 +11578,7 @@ function syncDomainCreaturesOverlay() {
       el.style.top = "0px";
       el.style.transformOrigin = "50% 88%";
       el.style.transform = `translate3d(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px,0) translate(-50%,-88%) scale(${u.toFixed(3)})`;
-      el.style.zIndex = String(Math.max(10, (p.sy | 0) + 5));
+      el.style.zIndex = String(Math.max(1, (p.sy | 0)));
     });
   }
 }
@@ -11588,6 +11590,14 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:13",
+    title: "Realms 나무·촛불·생명체 진짜 깊이 정렬(가려짐) 적용",
+    items: [
+      "분리돼 있던 나무·촛불/내 생명/친구 생명 레이어를 단일 깊이 레이어(#domainDepthLayer)로 통합해 발끝 Y좌표 기준 자연스러운 앞/뒤 가려짐 구현",
+      "거리 안개 레이어를 최상단(z-index: 9999)으로 올려 멀리 있는 생명체도 안개 속으로 자연스럽게 흐려지도록 개선"
+    ]
+  },
   {
     dt: "2026-12-30 16:12",
     title: "Realms 바깥 숲 면적 2배 확장 (기존 요소 전부 유지)",
