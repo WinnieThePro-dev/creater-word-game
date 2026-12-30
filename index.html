@@ -6035,7 +6035,7 @@ function renderRoom() {
 
   document.getElementById("main").innerHTML = `
     <div class="room-meta" style="visibility:${isMoving ? "hidden" : "visible"};pointer-events:${isMoving ? "none" : "auto"};">
-      <div class="scroll-hint"><span class="sh-arrow">←</span><span>좌우 스크롤 · 길게 눌러 편집</span><span class="sh-arrow">→</span></div>
+      <div class="scroll-hint" style="color:#FFF9EE !important;"><span class="sh-arrow" style="color:#FFD08A !important;">←</span><span style="color:#FFF9EE !important;opacity:1 !important;">좌우 스크롤 · 길게 눌러 편집</span><span class="sh-arrow" style="color:#FFD08A !important;">→</span></div>
       <div class="room-theme-pill">${esc(themeObj.name)}</div>
     </div>
 
@@ -9630,10 +9630,11 @@ function applyAutoContrast() {
     const lum = getLuminanceFromRgb(bgObj.r, bgObj.g, bgObj.b);
     const inv = lum > 0.48 ? "#1B120C" : "#FFF6E8";
     document.querySelectorAll("div, p, span").forEach(el => {
+      if (el.closest(".scroll-hint")) return;
       if (el.children.length === 0 && /좌우\s*스크롤|꾹\s*눌러\s*편집/.test(el.textContent || "")) {
-        el.style.setProperty("color", inv, "important");
-        el.style.setProperty("opacity", "0.92", "important");
-        el.style.setProperty("text-shadow", lum > 0.48 ? "none" : "0 1px 4px rgba(0,0,0,0.65)", "important");
+        el.style.setProperty("color", "#FFF9EE", "important");
+        el.style.setProperty("opacity", "1", "important");
+        el.style.setProperty("text-shadow", "0 1px 4px rgba(0,0,0,0.75)", "important");
       }
     });
   }
@@ -9716,6 +9717,14 @@ function getDecoIcon(id, cat) {
 /* UPDATE_LOG_JS_INSTALLED */
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 14:54",
+    title: "방 안내 바(좌우 스크롤 · 길게 눌러 편집) 글씨 밝기 버그 수정",
+    items: [
+      "자동 대비 스크립트(applyAutoContrast)가 캡슐 안 글씨를 어두운 색(#1B120C)으로 덮어쓰던 버그 수정",
+      "항상 선명하고 밝은 아이보리 화이트(#FFF9EE) 글씨와 앰버 골드 화살표로 고정"
+    ]
+  },
   {
     dt: "2026-12-30 14:29",
     title: "방 안내 바(좌우 스크롤 · 길게 눌러 편집) 디자인 개선",
