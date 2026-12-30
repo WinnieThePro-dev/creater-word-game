@@ -10891,8 +10891,6 @@ function attachDomainGestures() {
 function openDomainBowlModal() {
   playSfx("tap");
   domainState = loadDomainState();
-  const _freshCreatures = readJSON(LS.creatures, null);
-  if (Array.isArray(_freshCreatures) && _freshCreatures.length >= creatures.length) creatures = _freshCreatures;
   const root = document.getElementById("modalRoot");
   const releasedIds = new Set(domainState.released.map(r => r.id));
   const count = domainState.released.length;
@@ -10942,7 +10940,7 @@ function releaseCreatureToDomain(id) {
   }
   const ang = Math.random() * Math.PI * 2;
   const rad = 60 + Math.random() * 140;
-  domainState.released.push({
+  const _newRec = {
     id,
     x: DOMAIN_CENTER + Math.cos(ang) * rad,
     y: DOMAIN_CENTER + Math.sin(ang) * rad,
@@ -10950,8 +10948,10 @@ function releaseCreatureToDomain(id) {
     targetX: null,
     targetY: null,
     waitUntil: Date.now() + 1200
-  });
+  };
+  domainState.released.push(_newRec);
   saveDomainState();
+  if (typeof dmPushCreature === "function") dmPushCreature(_newRec);
   playSfx("correct");
   renderDomainCreatures();
   updateDomainBowlBadge();
@@ -10967,6 +10967,7 @@ function recallCreatureFromDomain(id) {
     renderDomainJoystick();
   }
   saveDomainState();
+  if (typeof dmRemoveCreature === "function") dmRemoveCreature(id);
   playSfx("tap");
   renderDomainCreatures();
   updateDomainBowlBadge();
@@ -10982,6 +10983,9 @@ async function openDomainInviteModal() {
   playSfx("tap");
   domainState = loadDomainState();
   loadFriendsList();
+  try {
+    if (typeof refreshFriendsOverview === "function") await refreshFriendsOverview();
+  } catch (e) {}
   await dmFetchOverview();
   const root = document.getElementById("modalRoot");
   const myId = _ensureOwnerId();
@@ -11064,18 +11068,36 @@ function visitDomainOwner(ownerId, ownerName) {
 }
 
 
-function inviteFriendToDomain(fid) {
+async function inviteFriendToDomain(fid) {
   domainState = loadDomainState();
   if (!domainState.invitedFriendIds.includes(fid)) {
     domainState.invitedFriendIds.push(fid);
     saveDomainState();
   }
+  const _tf = (friendsList || []).find(f => f.id === fid);
+  const _tName = _tf ? _tf.name : "친구";
+  if (typeof dmInviteMember === "function") {
+    await dmInviteMember(fid, _tName);
+  }
   playSfx("correct");
+  if (typeof showTtsFallbackToastSafe === "function") {
+    showTtsFallbackToastSafe(`${_tName}님을 영지에 초대했어요!`, 2400);
+  }
   openDomainInviteModal();
 }
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:34",
+    title: "영지 생명 소환·친구 초대 누락 버그 4건 완전 수정",
+    items: [
+      "친구 초대 모달 열 때 Supabase 실제 친구 목록(refreshFriendsOverview)을 먼저 불러오도록 수정",
+      "친구 초대하기 클릭 시 Supabase domain_members에 실제로 저장(dmInviteMember)되도록 연결",
+      "생명 풀어놓기/다시 담기 시 Supabase domain_creatures에 실제로 동기화(dmPushCreature/dmRemoveCreature)되도록 연결",
+      "내 생명 리스트에서 존재하지 않던 LS.creatures 참조 제거 및 slot 기반 전체 로딩 안정화"
+    ]
+  },
   {
     dt: "2026-12-30 15:30",
     title: "영지 v4 — 전체 생명 인식(slot)·친구 초대 완성·3D 나무 비율 수정·초밀집 외곽 숲",
