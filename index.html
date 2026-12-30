@@ -6212,7 +6212,8 @@ function saveOwnerName(openProfileAfter) {
   const input = document.getElementById("ownerNameInput");
   const err = document.getElementById("ownerNameErr");
   const raw = (input ? input.value : "").trim();
-  if (raw.length < 2 || raw.length > 12) {
+  const isCreatorSpecial = (raw === "윈");
+  if (!isCreatorSpecial && (raw.length < 2 || raw.length > 12)) {
     if (err) err.textContent = "이름은 2~12자로 입력해 주세요.";
     return;
   }
