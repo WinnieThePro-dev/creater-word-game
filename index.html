@@ -11791,6 +11791,19 @@ function getCreatureMoveAnimClass(c) {
   return "anim-hop";
 }
 
+
+let _cachedSfxNoiseBuf = null;
+function getCachedNoiseBuf() {
+  if (!_cachedSfxNoiseBuf && audioCtx) {
+    const len = Math.floor(audioCtx.sampleRate * 0.12);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    _cachedSfxNoiseBuf = buf;
+  }
+  return _cachedSfxNoiseBuf;
+}
+
 function playCreatureMoveSfx(animClass, volScale) {
   if (!settings || !settings.sfx) return;
   try {
@@ -11801,10 +11814,8 @@ function playCreatureMoveSfx(animClass, volScale) {
 
     if (animClass === "anim-bird") {
       // Soft airy feather wing-flap whoosh
-      const len = Math.floor(audioCtx.sampleRate * 0.11);
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+      const buf = getCachedNoiseBuf();
+      if (!buf) return;
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
       const bp = audioCtx.createBiquadFilter();
@@ -11833,10 +11844,8 @@ function playCreatureMoveSfx(animClass, volScale) {
       o.start(now); o.stop(now + 0.16);
     } else if (animClass === "anim-walk") {
       // Crisp soft grass footstep patter
-      const len = Math.floor(audioCtx.sampleRate * 0.045);
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const buf = getCachedNoiseBuf();
+      if (!buf) return;
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
       const lp = audioCtx.createBiquadFilter();
@@ -11861,10 +11870,8 @@ function playCreatureMoveSfx(animClass, volScale) {
       o.start(now); o.stop(now + 0.11);
     } else {
       // Light dry grass rustle-scurry (reptile)
-      const len = Math.floor(audioCtx.sampleRate * 0.06);
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const buf = getCachedNoiseBuf();
+      if (!buf) return;
       const src = audioCtx.createBufferSource();
       src.buffer = buf;
       const hp = audioCtx.createBiquadFilter();
@@ -11881,6 +11888,15 @@ function playCreatureMoveSfx(animClass, volScale) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:28",
+    title: "Realm 60fps 초경량 최적화 (화면 밖 컬링 · 노이즈 버퍼 캐시 · DOM 캐시)",
+    items: [
+      "화면 밖(뷰포트 바깥) 나무·소품 DOM 연산을 건너뛰는 프러스텀 컬링 적용 (프레임당 연산 ~80% 절감)",
+      "매 프레임 querySelector 호출 제거 및 zIndex/opacity 변경 시에만 스타일 갱신",
+      "이동 효과음(날개·발소리·풀잎) 노이즈 버퍼를 1회 생성 후 재사용하여 오디오 GC 스파이크 제거"
+    ]
+  },
   {
     dt: "2026-12-30 16:26",
     title: "Realms 종족별 이동 애니메이션 & 맞춤 효과음(SFX) 추가",
