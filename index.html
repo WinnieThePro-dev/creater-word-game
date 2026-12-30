@@ -6431,7 +6431,9 @@ function renderFriendSearchResults() {
     const myName = ownerProfile.name.toLowerCase();
     const myCode = String(ownerProfile.code || "").toLowerCase();
     const myCodeBare = myCode.replace(/^#/, "");
-    if (myName.includes(ql) || (qCode && myCodeBare.includes(qCode))) {
+    const exactName = (myName === ql);
+    const exactCode = (/^\d{4}$/.test(qCode) && myCodeBare === qCode);
+    if (exactName || exactCode) {
       rows.push(`
         <div style="display:flex;align-items:center;gap:9px;padding:8px;background:#FBF4E6;border:2px solid #8E603A;border-radius:6px;">
           ${renderCreatorAvatar(ownerProfile, 44)}
