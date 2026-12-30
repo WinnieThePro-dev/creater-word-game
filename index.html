@@ -3722,8 +3722,10 @@ function renderTitle() {
         </div>
         <div class="title-window"></div>
         <h1 class="title-logo">조물주,<br>영단어를 곁들인</h1>
-        <div class="title-sprite-stage">
-          ${renderPixelCreature(previewCreature, 156)}
+        <div class="title-sprite-stage" id="titleSpriteStage" style="position:relative;cursor:pointer;" onclick="spawnTitleWordBurst(this)" aria-label="캐릭터 터치하여 배운 영단어 띄우기">
+          <div id="titleSpriteInner" style="display:inline-block;transition:transform 0.14s cubic-bezier(0.3,1.5,0.5,1);">
+            ${renderPixelCreature(previewCreature, 156)}
+          </div>
         </div>
       </div>
 
@@ -6884,6 +6886,69 @@ try {
     if (typeof render === "function") render();
   }
 } catch (e) {}
+
+// ── TITLE CHARACTER TAP: random learned English word burst with accelerating drift ──
+function spawnTitleWordBurst(stageEl) {
+  playSfx("squish");
+  const inner = document.getElementById("titleSpriteInner");
+  if (inner) {
+    inner.style.transform = "scale(1.13, 0.87)";
+    setTimeout(() => { if (inner) inner.style.transform = "scale(0.96, 1.04)"; }, 95);
+    setTimeout(() => { if (inner) inner.style.transform = "scale(1, 1)"; }, 190);
+  }
+  const rect = (stageEl || document.body).getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  const words = (Array.isArray(notebook) ? notebook : []).map(n => (typeof n === "string" ? n : (n && n.word))).filter(Boolean);
+  const label = words.length > 0
+    ? words[Math.floor(Math.random() * words.length)]
+    : "✦";
+
+  const el = document.createElement("div");
+  el.textContent = label;
+  el.style.cssText = `
+    position:fixed;
+    left:${cx}px;
+    top:${cy}px;
+    transform:translate(-50%,-50%) scale(0.32);
+    font-family:'Press Start 2P','Galmuri11',monospace;
+    font-size:${words.length > 0 ? 15 : 22}px;
+    font-weight:800;
+    color:#FFF6DC;
+    text-shadow:2px 2px 0 #3C2415,-1px -1px 0 #3C2415,1px -1px 0 #3C2415,-1px 1px 0 #3C2415,0 4px 12px rgba(90,48,176,0.55);
+    white-space:nowrap;
+    pointer-events:none;
+    z-index:9000;
+    opacity:1;
+    will-change:transform,opacity;
+  `;
+  document.body.appendChild(el);
+
+  // Random direction around the character
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 125 + Math.random() * 85;
+  const dx = Math.cos(angle) * dist;
+  const dy = Math.sin(angle) * dist - 18;
+  const rot = (Math.random() - 0.5) * 28;
+
+  if (el.animate) {
+    const anim = el.animate([
+      { transform: "translate(-50%, -50%) scale(0.35) rotate(0deg)", opacity: 1, offset: 0 },
+      { transform: `translate(calc(-50% + ${dx * 0.06}px), calc(-50% + ${dy * 0.06}px)) scale(1.22) rotate(${rot * 0.12}deg)`, opacity: 1, offset: 0.12 },
+      { transform: `translate(calc(-50% + ${dx * 0.14}px), calc(-50% + ${dy * 0.14}px)) scale(1.06) rotate(${rot * 0.25}deg)`, opacity: 0.96, offset: 0.30 },
+      { transform: `translate(calc(-50% + ${dx * 0.42}px), calc(-50% + ${dy * 0.42}px)) scale(0.82) rotate(${rot * 0.6}deg)`, opacity: 0.72, offset: 0.65 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.28) rotate(${rot}deg)`, opacity: 0, offset: 1 }
+    ], {
+      duration: 1850,
+      easing: "cubic-bezier(0.55, 0.02, 0.88, 0.28)",
+      fill: "forwards"
+    });
+    anim.onfinish = () => { if (el.parentNode) el.remove(); };
+  } else {
+    setTimeout(() => { if (el.parentNode) el.remove(); }, 1850);
+  }
+}
 </script>
 </body>
 </html>
