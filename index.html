@@ -3351,8 +3351,8 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   position: absolute;
   left: 0;
   top: 0;
-  width: 4400px;
-  height: 4400px;
+  width: 6200px;
+  height: 6200px;
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -10103,8 +10103,8 @@ function getDecoIcon(id, cat) {
 // ═══ DOMAIN_V1_SYSTEM ═══
 const LS_DOMAIN_STATE = "creator_v3_domain_state";
 const LS_DOMAIN_REQUESTS = "creator_v3_domain_requests";
-const DOMAIN_SIZE = 4400;
-const DOMAIN_CENTER = 2200;
+const DOMAIN_SIZE = 6200;
+const DOMAIN_CENTER = 3100;
 const DOMAIN_MAX_PER_PLAYER = 3;
 
 let domainState = null;
@@ -10141,6 +10141,14 @@ function loadDomainState() {
       r.y += 1500;
     }
   });
+  if (!raw._forest2xMigrated) {
+    raw.released.forEach(r => {
+      if (typeof r.x === "number") r.x += 900;
+      if (typeof r.y === "number") r.y += 900;
+    });
+    raw._forest2xMigrated = true;
+    try { writeJSON(LS_DOMAIN_STATE, raw); } catch (e) {}
+  }
   return raw;
 }
 function saveDomainState() {
@@ -10221,8 +10229,8 @@ function loadAllRoomCreaturesForDomain() {
 }
 
 // ═══ DOMAIN_V2_PARAMS ═══
-const DOMAIN_V2_SIZE = 4400;
-const DOMAIN_V2_CENTER = 2200;
+const DOMAIN_V2_SIZE = 6200;
+const DOMAIN_V2_CENTER = 3100;
 let domainTiltDeg = 0;       // 0 = top-down, up to 62 = low-angle Apple Maps style
 let domainYawDeg = 0;        // 360-degree horizontal rotation (rotateZ)
 let domainVel = { x: 0, y: 0 };
@@ -10259,11 +10267,11 @@ function buildDomainWorldV2Html() {
   // Ground layer (pure flat CSS radial gradients so iOS WebKit handles 4400x4400 smoothly with zero memory bloat!)
   const groundHtml = `
     <div style="position:absolute;inset:0;background:
-      radial-gradient(circle at 50% 50%, #A2DF7C 0%, #7DC35D 48%, #65AD4B 64%, #356B2F 70%, #1F4722 82%, #132E16 100%);
+      radial-gradient(circle at 50% 50%, #A2DF7C 0%, #7DC35D 34%, #65AD4B 45%, #356B2F 50%, #1F4722 64%, #153118 82%, #0D2010 100%);
       pointer-events:none;"></div>
     <!-- Long dirt stepping paths -->
-    <div style="position:absolute;left:${C - 26}px;top:360px;width:52px;height:${DOMAIN_V2_SIZE - 720}px;border-radius:26px;background:rgba(181,155,116,0.34);pointer-events:none;"></div>
-    <div style="position:absolute;top:${C - 26}px;left:360px;height:52px;width:${DOMAIN_V2_SIZE - 720}px;border-radius:26px;background:rgba(181,155,116,0.34);pointer-events:none;"></div>
+    <div style="position:absolute;left:${C - 26}px;top:${C - 1840}px;width:52px;height:3680px;border-radius:26px;background:rgba(181,155,116,0.34);pointer-events:none;"></div>
+    <div style="position:absolute;top:${C - 26}px;left:${C - 1840}px;height:52px;width:3680px;border-radius:26px;background:rgba(181,155,116,0.34);pointer-events:none;"></div>
     <!-- Subtle inner meadow ring -->
     <div style="position:absolute;left:${C - 820}px;top:${C - 820}px;width:1640px;height:1640px;border-radius:50%;border:2px dashed rgba(255,248,214,0.16);pointer-events:none;"></div>
     <!-- Center stone arena (440x440) -->
@@ -10320,6 +10328,27 @@ function buildDomainWorldV2Html() {
         <circle cx="45" cy="29" r="16" fill="${c1}"/>
         <circle cx="32" cy="19" r="19" fill="${c2}"/>
         <circle cx="26" cy="13" r="6" fill="rgba(176,232,140,0.30)"/>
+      </svg>
+    </div>`);
+  }
+
+  // NEW outer deep ancient forest ring (2x total map area, keeps everything inside untouched!)
+  for (let i = 0; i < 160; i++) {
+    const ang = rand() * Math.PI * 2;
+    const rad = 2160 + rand() * 880;
+    const tx = Math.round(C + Math.cos(ang) * rad);
+    const ty = Math.round(C + Math.sin(ang) * rad);
+    const sc = (1.35 + rand() * 0.85).toFixed(2);
+    const c1 = i % 3 === 0 ? "#143218" : (i % 3 === 1 ? "#1B4220" : "#0F2712");
+    const c2 = i % 3 === 0 ? "#245429" : (i % 3 === 1 ? "#2F6634" : "#1C4621");
+    props.push(`<div class="domain-prop-3d" data-sc="${sc}" style="left:${tx}px;top:${ty}px;z-index:${Math.round(ty / 10)};">
+      <svg width="64" height="60" viewBox="0 0 64 60" style="overflow:visible;">
+        <ellipse cx="32" cy="56" rx="20" ry="5" fill="rgba(8,18,6,0.38)"/>
+        <rect x="26" y="36" width="12" height="20" rx="3" fill="#4B311D" stroke="#28180B" stroke-width="1.5"/>
+        <circle cx="19" cy="29" r="16" fill="${c1}"/>
+        <circle cx="45" cy="29" r="16" fill="${c1}"/>
+        <circle cx="32" cy="19" r="19" fill="${c2}"/>
+        <circle cx="26" cy="13" r="6" fill="rgba(140,200,115,0.22)"/>
       </svg>
     </div>`);
   }
@@ -10474,7 +10503,7 @@ function applyDomainTransform() {
   if (!world || !vp) return;
   const vw = vp.clientWidth || 360;
   const vh = vp.clientHeight || 520;
-  const minScale = Math.max(0.16, Math.min(vw, vh) / DOMAIN_SIZE);
+  const minScale = Math.max(0.10, Math.min(vw, vh) / DOMAIN_SIZE);
   domainCam.scale = Math.max(minScale, Math.min(2.0, domainCam.scale));
   const maxW = DOMAIN_SIZE * domainCam.scale;
   const maxH = DOMAIN_SIZE * domainCam.scale;
@@ -10831,7 +10860,7 @@ function startDomainLoop() {
             const speed = 210;
             r.x = Math.max(90, Math.min(DOMAIN_SIZE - 90, r.x + domainJoyVec.x * speed * dt));
             r.y = Math.max(90, Math.min(DOMAIN_SIZE - 90, r.y + domainJoyVec.y * speed * dt));
-            if (Math.abs(domainJoyVec.x) > 0.1) if (Math.abs(domainJoyVec.x) > 0.08) r.facingRight = domainJoyVec.x > 0;
+            if (Math.abs(domainJoyVec.x) > 0.08) r.facingRight = domainJoyVec.x > 0;
             dirty = true;
           }
         } else {
@@ -10959,7 +10988,7 @@ function attachDomainGestures() {
       if (lastPinchDist && dist > 10) {
         const factor = dist / lastPinchDist;
         const oldScale = domainCam.scale;
-        const minScale = Math.max(0.16, Math.min(vp.clientWidth || 360, vp.clientHeight || 520) / DOMAIN_SIZE);
+        const minScale = Math.max(0.10, Math.min(vp.clientWidth || 360, vp.clientHeight || 520) / DOMAIN_SIZE);
         const newScale = Math.max(minScale, Math.min(2.0, oldScale * factor));
         const mx = mid.x - rect.left;
         const my = mid.y - rect.top;
@@ -11559,6 +11588,15 @@ function syncDomainScreenOverlay(force) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 16:12",
+    title: "Realms 바깥 숲 면적 2배 확장 (기존 요소 전부 유지)",
+    items: [
+      "결투장·초원·들꽃·기존 180그루 숲은 그대로 유지하고 전체 맵을 4400×4400 → 6200×6200(면적 약 2배)으로 확장",
+      "바깥 구역(r=2160~3040)에 더 깊은 톤의 고목 숲 160그루 추가",
+      "기존에 풀어놓은 생명 좌표 자동 보정(+900, +900) 및 더 넓은 줌아웃(minScale 0.10) 지원"
+    ]
+  },
   {
     dt: "2026-12-30 16:09",
     title: "Realms 원판 떨림 제거 · 72° 저각 3D 시점 · 거리 안개(Fog) 추가",
