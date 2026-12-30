@@ -11412,11 +11412,24 @@ function openDomainBowlModal() {
                 <div style="flex:0 0 auto;">${renderPixelCreature(c, 46)}</div>
                 <div style="flex:1;min-width:0;">
                   <div style="font-size:13px;font-weight:800;color:#1E140B;">${esc(c.name)}</div>
-                  <div style="font-size:10.5px;color:#6A5038;">${esc(stage)} · ${isOut ? "영지에 소환됨" : "그릇 안"}</div>
+                  ${(() => {
+                    const _rec = domainState.released.find(r => r.id === dk);
+                    const _loc = _rec ? _getRecRealmOwnerId(_rec) : "";
+                    const _here = _loc && _loc === _getCurRealmOwnerId();
+                    const _other = _loc && !_here;
+                    const _otherName = (_rec && _rec.realmOwnerName) || "다른";
+                    return `<div style="font-size:10.5px;color:#6A5038;">${esc(stage)} · ${_here ? "이 Realm에 소환됨" : (_other ? `📍 ${esc(_otherName)}의 Realm에 있음` : "그릇 안")}</div>`;
+                  })()}
                 </div>
-                ${isOut
-                  ? `<button class="px-btn small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="recallCreatureFromDomain('${esc(dk)}')">그릇에 다시 담기</button>`
-                  : `<button class="px-btn good small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="releaseCreatureToDomain('${esc(dk)}')">이 영지에 풀어놓기</button>`}
+                ${(() => {
+                    const _rec = domainState.released.find(r => r.id === dk);
+                    const _loc = _rec ? _getRecRealmOwnerId(_rec) : "";
+                    const _here = _loc && _loc === _getCurRealmOwnerId();
+                    const _other = _loc && !_here;
+                    if (_here) return `<button class="px-btn small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="recallCreatureFromDomain('${esc(dk)}')">그릇에 다시 담기</button>`;
+                    if (_other) return `<div style="display:flex;gap:5px;flex:0 0 auto;"><button class="px-btn small" style="padding:6px 8px;font-size:10.5px;" onclick="recallCreatureFromDomain('${esc(dk)}')">회수</button><button class="px-btn good small" style="padding:6px 9px;font-size:10.5px;" onclick="releaseCreatureToDomain('${esc(dk)}')">이곳으로 옮기기</button></div>`;
+                    return `<button class="px-btn good small" style="flex:0 0 auto;padding:6px 10px;font-size:11px;" onclick="releaseCreatureToDomain('${esc(dk)}')">이 Realm에 풀어놓기</button>`;
+                })()}
               </div>`;
             }).join("");
           })()}
@@ -11426,9 +11439,56 @@ function openDomainBowlModal() {
   `;
 }
 
+
+function _getCurRealmOwnerId() {
+  return domainActiveOwnerId || ((typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "");
+}
+function _getCurRealmOwnerName() {
+  const myId = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  if (domainActiveOwnerId && domainActiveOwnerId !== myId) return domainActiveOwnerName || "친구";
+  const me = (typeof _safeOwnerProfile === "function") ? _safeOwnerProfile() : null;
+  return (me && me.name) || "나";
+}
+function _getRecRealmOwnerId(r) {
+  return (r && r.realmOwnerId) || ((typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "");
+}
+async function _deleteCreatureFromOtherRealms(creatureId, keepOwnerId) {
+  const myId = (typeof _ensureOwnerId === "function") ? _ensureOwnerId() : "";
+  if (!myId || !creatureId) return;
+  try {
+    if (typeof SB_URL !== "undefined" && typeof SB_KEY !== "undefined") {
+      await fetch(`${SB_URL}/rest/v1/domain_creatures?player_id=eq.${encodeURIComponent(myId)}&creature_id=eq.${encodeURIComponent(creatureId)}&owner_id=neq.${encodeURIComponent(keepOwnerId)}`, {
+        method: "DELETE",
+        headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
+      });
+    }
+  } catch (e) {}
+}
+
 function releaseCreatureToDomain(id) {
   domainState = loadDomainState();
-  if (domainState.released.some(r => r.id === id)) return;
+  const _curRO = _getCurRealmOwnerId();
+  const _curRN = _getCurRealmOwnerName();
+  const _existing = domainState.released.find(r => r.id === id);
+  if (_existing) {
+    if (_getRecRealmOwnerId(_existing) === _curRO) return;
+    // Move atomically from old Realm into this Realm!
+    _existing.realmOwnerId = _curRO;
+    _existing.realmOwnerName = _curRN;
+    _existing.x = DOMAIN_CENTER + (Math.random() - 0.5) * 180;
+    _existing.y = DOMAIN_CENTER + (Math.random() - 0.5) * 180;
+    _existing.targetX = null;
+    _existing.targetY = null;
+    saveDomainState();
+    _deleteCreatureFromOtherRealms(id, _curRO);
+    if (typeof dmPushCreature === "function") dmPushCreature(_existing);
+    playSfx("correct");
+    renderDomainCreatures();
+    updateDomainBowlBadge();
+    if (typeof playSatisfyingPop === "function") playSatisfyingPop();
+    closeModal();
+    return;
+  }
   if (domainState.released.length >= DOMAIN_MAX_PER_PLAYER) {
     playSfx("wrong");
     if (typeof showTtsFallbackToastSafe === "function") {
@@ -11440,6 +11500,8 @@ function releaseCreatureToDomain(id) {
   const rad = 60 + Math.random() * 140;
   const _newRec = {
     id,
+    realmOwnerId: _curRO,
+    realmOwnerName: _curRN,
     x: DOMAIN_CENTER + Math.cos(ang) * rad,
     y: DOMAIN_CENTER + Math.sin(ang) * rad,
     facing: 1,
@@ -11449,6 +11511,7 @@ function releaseCreatureToDomain(id) {
   };
   domainState.released.push(_newRec);
   saveDomainState();
+  _deleteCreatureFromOtherRealms(id, _curRO);
   if (typeof dmPushCreature === "function") dmPushCreature(_newRec);
   playSfx("correct");
   renderDomainCreatures();
@@ -12825,6 +12888,15 @@ function renderRealmDuelModal() {
 }
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 17:30",
+    title: "생명체 1마리 = 단 1개의 Realm에만 존재 규칙 적용",
+    items: [
+      "각 소환 생명에 현재 머무는 realmOwnerId·realmOwnerName을 기록해 다른 Realm에 동시에 중복 존재하지 않도록 제한",
+      "그릇 모달에서 다른 Realm에 있는 생명은 '📍 {주인}의 Realm에 있음' 표시와 함께 '이곳으로 옮기기' / '회수' 버튼 제공",
+      "이곳으로 옮기기·풀어놓기 시 Supabase 이전 Realm의 동일 생명 기록을 자동 삭제(DELETE)해 두 기기에서도 공존 방지"
+    ]
+  },
   {
     dt: "2026-12-30 17:27",
     title: "Realm 결투·제목·Supabase 정밀 점검 및 4대 치명적 버그 완전 해결",
