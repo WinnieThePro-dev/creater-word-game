@@ -3351,8 +3351,8 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   position: absolute;
   left: 0;
   top: 0;
-  width: 1400px;
-  height: 1400px;
+  width: 4400px;
+  height: 4400px;
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -3507,6 +3507,34 @@ input.px-input::placeholder, textarea.px-input::placeholder {
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
+}
+
+
+
+/* ═══ DOMAIN_V2_TILT_AND_INERTIA ═══ */
+.domain-viewport {
+  perspective: 950px;
+  perspective-origin: 50% 58%;
+}
+.domain-tilt-stage {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% 58%;
+  will-change: transform;
+}
+.domain-world {
+  transform-style: preserve-3d;
+}
+.domain-prop-3d {
+  position: absolute;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+.domain-creature {
+  transform-origin: 50% 90%;
+  will-change: transform;
 }
 
 </style>
@@ -6080,19 +6108,22 @@ function renderYard() {
       </div>
 
       <div class="domain-viewport" id="domainViewport">
-        <div class="domain-world" id="domainWorld">
-          ${buildDomainWorldSvg()}
-          <div id="domainCreaturesLayer" style="position:absolute;inset:0;"></div>
+        <div class="domain-tilt-stage" id="domainTiltStage">
+          <div class="domain-world" id="domainWorld">
+            ${buildDomainWorldV2Html()}
+            <div id="domainCreaturesLayer" style="position:absolute;inset:0;transform-style:preserve-3d;"></div>
+          </div>
         </div>
       </div>
 
       <div class="domain-zoom-controls">
-        <button class="domain-zoom-btn" onclick="zoomDomainBy(1.22)" aria-label="확대">+</button>
-        <button class="domain-zoom-btn" onclick="zoomDomainBy(0.82)" aria-label="축소">−</button>
-        <button class="domain-zoom-btn" style="font-size:13px;" onclick="centerDomainCamera(0.72)" aria-label="중앙으로">⌖</button>
+        <button class="domain-zoom-btn" id="domainTiltBtn" style="font-size:11px;" onclick="toggleDomainTilt()" aria-label="2D/3D 시점">2D</button>
+        <button class="domain-zoom-btn" onclick="zoomDomainBy(1.25)" aria-label="확대">+</button>
+        <button class="domain-zoom-btn" onclick="zoomDomainBy(0.80)" aria-label="축소">−</button>
+        <button class="domain-zoom-btn" style="font-size:13px;" onclick="domainTiltDeg=0;centerDomainCamera(0.68)" aria-label="중앙으로">⌖</button>
       </div>
 
-      <div class="domain-hint-bottom">두 손가락 줌 · 내 생명 터치 시 조이스틱</div>
+      <div class="domain-hint-bottom">밀기(관성) · 두 손가락 줌/위아래 3D 시점</div>
     </div>
   `;
 
@@ -10013,8 +10044,8 @@ function getDecoIcon(id, cat) {
 // ═══ DOMAIN_V1_SYSTEM ═══
 const LS_DOMAIN_STATE = "creator_v3_domain_state";
 const LS_DOMAIN_REQUESTS = "creator_v3_domain_requests";
-const DOMAIN_SIZE = 1400;
-const DOMAIN_CENTER = 700;
+const DOMAIN_SIZE = 4400;
+const DOMAIN_CENTER = 2200;
 const DOMAIN_MAX_PER_PLAYER = 3;
 
 let domainState = null;
@@ -10038,6 +10069,12 @@ function loadDomainState() {
   if (!Array.isArray(raw.released)) raw.released = [];
   if (!Array.isArray(raw.invitedFriendIds)) raw.invitedFriendIds = [];
   if (!Array.isArray(raw.members)) raw.members = [];
+  raw.released.forEach(r => {
+    if (typeof r.x === "number" && r.x < 1050 && typeof r.y === "number" && r.y < 1050) {
+      r.x += 1500;
+      r.y += 1500;
+    }
+  });
   return raw;
 }
 function saveDomainState() {
@@ -10077,6 +10114,133 @@ function stopDomainLoop() {
     cancelAnimationFrame(domainRafId);
     domainRafId = null;
   }
+}
+
+
+// ═══ DOMAIN_V2_PARAMS ═══
+const DOMAIN_V2_SIZE = 4400;
+const DOMAIN_V2_CENTER = 2200;
+let domainTiltDeg = 0;       // 0 = top-down, up to 56 = low-angle Apple Maps style
+let domainVel = { x: 0, y: 0 };
+
+function updateDomainBillboards() {
+  const world = document.getElementById("domainWorld");
+  if (!world) return;
+  const counter = `rotateX(${(-domainTiltDeg).toFixed(1)}deg)`;
+  world.querySelectorAll(".domain-prop-3d").forEach(el => {
+    const s = el.getAttribute("data-sc") || "1";
+    el.style.transform = `translate(-50%, -100%) ${counter} scale(${s})`;
+  });
+  world.querySelectorAll(".domain-creature").forEach(el => {
+    el.style.transform = counter;
+  });
+  const tb = document.getElementById("domainTiltBtn");
+  if (tb) tb.textContent = domainTiltDeg > 10 ? "3D" : "2D";
+}
+
+function toggleDomainTilt() {
+  playSfx("tap");
+  domainTiltDeg = domainTiltDeg > 15 ? 0 : 42;
+  applyDomainTransform();
+}
+
+function buildDomainWorldV2Html() {
+  let seed = 20261230;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const C = DOMAIN_V2_CENTER;
+  const slabs = [];
+  for (let i = 0; i < 16; i++) {
+    const a1 = (i / 16) * Math.PI * 2;
+    const x1 = 220 + Math.cos(a1) * 76;
+    const y1 = 220 + Math.sin(a1) * 76;
+    const x2 = 220 + Math.cos(a1) * 194;
+    const y2 = 220 + Math.sin(a1) * 194;
+    slabs.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(90,78,66,0.45)" stroke-width="2.5"/>`);
+  }
+
+  // Ground layer (pure flat CSS radial gradients so iOS WebKit handles 4400x4400 smoothly with zero memory bloat!)
+  const groundHtml = `
+    <div style="position:absolute;inset:0;background:
+      radial-gradient(circle at 50% 50%, #98D773 0%, #76BC58 26%, #579B42 40%, #3E7733 52%, #244D27 72%, #18361B 100%);
+      pointer-events:none;"></div>
+    <!-- Long dirt stepping paths -->
+    <div style="position:absolute;left:${C - 26}px;top:360px;width:52px;height:${DOMAIN_V2_SIZE - 720}px;border-radius:26px;background:rgba(181,155,116,0.34);pointer-events:none;"></div>
+    <div style="position:absolute;top:${C - 26}px;left:360px;height:52px;width:${DOMAIN_V2_SIZE - 720}px;border-radius:26px;background:rgba(181,155,116,0.34);pointer-events:none;"></div>
+    <!-- Subtle inner meadow ring -->
+    <div style="position:absolute;left:${C - 820}px;top:${C - 820}px;width:1640px;height:1640px;border-radius:50%;border:2px dashed rgba(255,248,214,0.16);pointer-events:none;"></div>
+    <!-- Center stone arena (440x440) -->
+    <svg width="440" height="440" viewBox="0 0 440 440" style="position:absolute;left:${C - 220}px;top:${C - 220}px;pointer-events:none;">
+      <defs>
+        <radialGradient id="arenaStoneV2" cx="46%" cy="42%" r="55%">
+          <stop offset="0%" stop-color="#E2D9CB"/>
+          <stop offset="58%" stop-color="#C2B6A4"/>
+          <stop offset="88%" stop-color="#968978"/>
+          <stop offset="100%" stop-color="#6B6054"/>
+        </radialGradient>
+      </defs>
+      <circle cx="220" cy="226" r="214" fill="rgba(18,30,14,0.36)"/>
+      <circle cx="220" cy="220" r="208" fill="#7D7163" stroke="#4D4339" stroke-width="6"/>
+      <circle cx="220" cy="220" r="194" fill="url(#arenaStoneV2)" stroke="#5E5245" stroke-width="3"/>
+      ${slabs.join("")}
+      <circle cx="220" cy="220" r="142" fill="none" stroke="rgba(110,94,76,0.45)" stroke-width="3"/>
+      <circle cx="220" cy="220" r="76" fill="rgba(196,184,166,0.42)" stroke="rgba(96,80,62,0.55)" stroke-width="3"/>
+      <circle cx="220" cy="220" r="18" fill="#E3D9C8" stroke="#8C7B68" stroke-width="3"/>
+    </svg>
+  `;
+
+  // 3D Billboarded Props: 4 Arena Torches + 150 Rich Trees across the massive 10x forest/meadow
+  const props = [];
+  const torchCoords = [
+    [C, C - 216], [C + 216, C], [C, C + 216], [C - 216, C]
+  ];
+  torchCoords.forEach(([tx, ty]) => {
+    props.push(`<div class="domain-prop-3d" data-sc="1" style="left:${tx}px;top:${ty}px;z-index:10;">
+      <svg width="42" height="58" viewBox="0 0 42 58" style="overflow:visible;">
+        <circle cx="21" cy="20" r="22" fill="rgba(255,168,68,0.28)"/>
+        <rect x="15" y="24" width="12" height="30" rx="3" fill="#63564A" stroke="#2D251E" stroke-width="2"/>
+        <ellipse cx="21" cy="54" rx="10" ry="4" fill="rgba(14,22,10,0.40)"/>
+        <path d="M21 6 C29 14 28 24 21 26 C14 24 13 14 21 6 Z" fill="#FF9F38"/>
+        <path d="M21 12 C25 17 25 22 21 23 C17 22 17 17 21 12 Z" fill="#FFF2A8"/>
+      </svg>
+    </div>`);
+  });
+
+  // Forest ring trees (r from 860 to 2060) — evenly rich, super lightweight DOM
+  for (let i = 0; i < 160; i++) {
+    const ang = rand() * Math.PI * 2;
+    const rad = i < 24 ? (560 + rand() * 320) : (880 + rand() * 1160);
+    const tx = Math.round(C + Math.cos(ang) * rad);
+    const ty = Math.round(C + Math.sin(ang) * rad);
+    const sc = (0.85 + rand() * 0.72).toFixed(2);
+    const c1 = i % 3 === 0 ? "#24542B" : (i % 3 === 1 ? "#2F6836" : "#1F4926");
+    const c2 = i % 3 === 0 ? "#3E8044" : (i % 3 === 1 ? "#4B914E" : "#34723B");
+    props.push(`<div class="domain-prop-3d" data-sc="${sc}" style="left:${tx}px;top:${ty}px;z-index:${Math.round(ty / 10)};">
+      <svg width="58" height="72" viewBox="0 0 58 72" style="overflow:visible;">
+        <ellipse cx="29" cy="67" rx="18" ry="6" fill="rgba(10,22,8,0.34)"/>
+        <rect x="23" y="42" width="12" height="25" rx="3" fill="#5D3E26" stroke="#362111" stroke-width="1.5"/>
+        <circle cx="17" cy="34" r="16" fill="${c1}"/>
+        <circle cx="41" cy="34" r="16" fill="${c1}"/>
+        <circle cx="29" cy="21" r="20" fill="${c2}"/>
+        <circle cx="23" cy="14" r="7" fill="rgba(176,232,140,0.30)"/>
+      </svg>
+    </div>`);
+  }
+
+  // Scattered meadow wildflowers (pure tiny divs for zero SVG overhead)
+  const fCols = ["#FFF5C2", "#FFD1DC", "#D8F2FF", "#FFE49E"];
+  for (let i = 0; i < 90; i++) {
+    const ang = rand() * Math.PI * 2;
+    const rad = 265 + rand() * 620;
+    const fx = Math.round(C + Math.cos(ang) * rad);
+    const fy = Math.round(C + Math.sin(ang) * rad);
+    const col = fCols[i % fCols.length];
+    props.push(`<div style="position:absolute;left:${fx}px;top:${fy}px;width:7px;height:7px;border-radius:50%;background:${col};box-shadow:0 0 0 1.5px rgba(232,164,42,0.55);pointer-events:none;"></div>`);
+  }
+
+  return groundHtml + props.join("");
 }
 
 function buildDomainWorldSvg() {
@@ -10210,12 +10374,13 @@ function getTiltedBowlSvg() {
 
 function applyDomainTransform() {
   const world = document.getElementById("domainWorld");
+  const stage = document.getElementById("domainTiltStage");
   const vp = document.getElementById("domainViewport");
   if (!world || !vp) return;
   const vw = vp.clientWidth || 360;
   const vh = vp.clientHeight || 520;
-  const minScale = Math.max(0.38, Math.min(vw, vh) / DOMAIN_SIZE);
-  domainCam.scale = Math.max(minScale, Math.min(1.9, domainCam.scale));
+  const minScale = Math.max(0.16, Math.min(vw, vh) / DOMAIN_SIZE);
+  domainCam.scale = Math.max(minScale, Math.min(2.0, domainCam.scale));
   const maxW = DOMAIN_SIZE * domainCam.scale;
   const maxH = DOMAIN_SIZE * domainCam.scale;
   if (maxW <= vw) {
@@ -10228,7 +10393,12 @@ function applyDomainTransform() {
   } else {
     domainCam.y = Math.min(0, Math.max(vh - maxH, domainCam.y));
   }
+  domainTiltDeg = Math.max(0, Math.min(56, domainTiltDeg));
+  if (stage) {
+    stage.style.transform = `rotateX(${domainTiltDeg.toFixed(1)}deg)`;
+  }
   world.style.transform = `translate3d(${domainCam.x.toFixed(1)}px, ${domainCam.y.toFixed(1)}px, 0) scale(${domainCam.scale.toFixed(3)})`;
+  updateDomainBillboards();
 }
 
 function centerDomainCamera(targetScale) {
@@ -10372,6 +10542,19 @@ function startDomainLoop() {
     const dt = Math.min(0.06, Math.max(0.008, (now - domainLastTick) / 1000));
     domainLastTick = now;
 
+    // Smooth inertia coasting after one-finger drag
+    if (Math.abs(domainVel.x) > 0.25 || Math.abs(domainVel.y) > 0.25) {
+      domainCam.x += domainVel.x;
+      domainCam.y += domainVel.y;
+      const damp = Math.pow(0.91, dt * 60);
+      domainVel.x *= damp;
+      domainVel.y *= damp;
+      applyDomainTransform();
+    } else {
+      domainVel.x = 0;
+      domainVel.y = 0;
+    }
+
     if (domainState && Array.isArray(domainState.released)) {
       let dirty = false;
       domainState.released.forEach(r => {
@@ -10441,8 +10624,10 @@ function attachDomainGestures() {
   vp.addEventListener("pointerdown", e => {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+    domainVel.x = 0;
+    domainVel.y = 0;
     if (pointers.size === 1) {
-      lastPan = { x: e.clientX, y: e.clientY };
+      lastPan = { x: e.clientX, y: e.clientY, t: performance.now() };
       movedDist = 0;
     } else if (pointers.size === 2) {
       const pts = Array.from(pointers.values());
@@ -10459,17 +10644,31 @@ function attachDomainGestures() {
       movedDist += Math.hypot(dx, dy);
       domainCam.x += dx;
       domainCam.y += dy;
-      lastPan = { x: e.clientX, y: e.clientY };
+      // Record smooth velocity for momentum coasting
+      domainVel.x = domainVel.x * 0.45 + dx * 0.55;
+      domainVel.y = domainVel.y * 0.45 + dy * 0.55;
+      lastPan = { x: e.clientX, y: e.clientY, t: performance.now() };
       applyDomainTransform();
     } else if (pointers.size >= 2) {
       const pts = Array.from(pointers.values()).slice(0, 2);
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
       const rect = vp.getBoundingClientRect();
+
+      // Two-finger vertical swipe together => tilt camera (up = tilt down to horizon view, seeing tree/creature sides!)
+      if (lastPinchMid) {
+        const dyMid = mid.y - lastPinchMid.y;
+        const distChange = lastPinchDist ? Math.abs(dist - lastPinchDist) : 0;
+        if (Math.abs(dyMid) > 1.2 && Math.abs(dyMid) > distChange * 0.45) {
+          domainTiltDeg = Math.max(0, Math.min(56, domainTiltDeg - dyMid * 0.28));
+        }
+      }
+
       if (lastPinchDist && dist > 10) {
         const factor = dist / lastPinchDist;
         const oldScale = domainCam.scale;
-        const newScale = Math.max(0.42, Math.min(1.9, oldScale * factor));
+        const minScale = Math.max(0.16, Math.min(vp.clientWidth || 360, vp.clientHeight || 520) / DOMAIN_SIZE);
+        const newScale = Math.max(minScale, Math.min(2.0, oldScale * factor));
         const mx = mid.x - rect.left;
         const my = mid.y - rect.top;
         const wx = (mx - domainCam.x) / oldScale;
@@ -10477,12 +10676,8 @@ function attachDomainGestures() {
         domainCam.scale = newScale;
         domainCam.x = mx - wx * newScale;
         domainCam.y = my - wy * newScale;
-        if (lastPinchMid) {
-          domainCam.x += (mid.x - lastPinchMid.x);
-          domainCam.y += (mid.y - lastPinchMid.y);
-        }
-        applyDomainTransform();
       }
+      applyDomainTransform();
       lastPinchDist = dist;
       lastPinchMid = mid;
     }
@@ -10496,7 +10691,9 @@ function attachDomainGestures() {
     }
     if (pointers.size === 1) {
       const rem = Array.from(pointers.values())[0];
-      lastPan = { x: rem.x, y: rem.y };
+      lastPan = { x: rem.x, y: rem.y, t: performance.now() };
+      domainVel.x = 0;
+      domainVel.y = 0;
     } else {
       lastPan = null;
     }
@@ -10511,9 +10708,12 @@ function attachDomainGestures() {
   vp.addEventListener("pointercancel", endPtr);
 }
 
+
 function openDomainBowlModal() {
   playSfx("tap");
   domainState = loadDomainState();
+  const _freshCreatures = readJSON(LS.creatures, null);
+  if (Array.isArray(_freshCreatures) && _freshCreatures.length >= creatures.length) creatures = _freshCreatures;
   const root = document.getElementById("modalRoot");
   const releasedIds = new Set(domainState.released.map(r => r.id));
   const count = domainState.released.length;
@@ -10644,6 +10844,16 @@ function inviteFriendToDomain(fid) {
 
 
 const UPDATE_LOGS = [
+  {
+    dt: "2026-12-30 15:19",
+    title: "영지 v2 — 10배 면적 확장 · 관성 이동 · 3D 틸트 시점",
+    items: [
+      "들판과 나무숲을 면적 기준 약 10배(1400×1400 → 4400×4400)로 대폭 확장",
+      "한 손가락 드래그 후 손을 떼면 부드럽게 미끄러지는 관성(Inertia) 추가",
+      "두 손가락을 함께 위/아래로 밀면 애플 지도처럼 시점이 내려가는 3D 틸트(0°~56°) 구현 (나무·횃불·생명 옆면 입체 빌보드)",
+      "45° 그릇 버튼의 내 생명 리스트에 현재 방의 모든 생명이 빠짐없이 표시되도록 보강"
+    ]
+  },
   {
     dt: "2026-12-30 15:10",
     title: "영지(Domain) v1 오픈 — 결투장·초원·숲·조이스틱·45° 그릇",
